@@ -1,0 +1,13 @@
+{
+  "itemGroup.drismp": "Example Mod Tab",
+  "block.drismp.example_block": "Example Block",
+  "item.drismp.example_item": "Example Item",
+
+  "drismp.configuration.title": "DriSMP Configs",
+  "drismp.configuration.section.drismp.common.toml": "DriSMP Configs",
+  "drismp.configuration.section.drismp.common.toml.title": "DriSMP Configs",
+  "drismp.configuration.items": "Item List",
+  "drismp.configuration.logDirtBlock": "Log Dirt Block",
+  "drismp.configuration.magicNumberIntroduction": "Magic Number Text",
+  "drismp.configuration.magicNumber": "Magic Number"
+}
