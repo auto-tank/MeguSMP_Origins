@@ -1,0 +1,29 @@
+package com.drigohhh.drismp.registry.tests;
+
+import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.entity.tests.BloodCircleEntity;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.function.Supplier;
+
+public class TestEntities {
+    public static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, DriSMP.MODID);
+
+    public static final Supplier<EntityType<BloodCircleEntity>> BLOOD_CIRCLE = ENTITIES.register(
+            "test_blood_circle",
+            () -> EntityType.Builder.<BloodCircleEntity>of(BloodCircleEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f)
+                    .clientTrackingRange(8)
+                    .updateInterval(2)
+                    .build("test_blood_circle")
+    );
+
+    public static void register(IEventBus modBus) {
+        ENTITIES.register(modBus);
+    }
+}
