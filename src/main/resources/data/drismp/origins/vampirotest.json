@@ -1,0 +1,12 @@
+{
+  "powers": [
+    "drismp:tests/blood_drain_circle"
+  ],
+  "icon": {
+    "id": "minecraft:redstone"
+  },
+  "order": 1,
+  "impact": 2,
+  "name": "Vampiro (Teste)",
+  "description": "Classe de teste para habilidades de manipulação de sangue."
+}
