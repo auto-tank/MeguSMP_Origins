@@ -1,16 +1,12 @@
 package com.drigohhh.drismp.admin;
 
+import com.drigohhh.drismp.DriSMP;
 import com.mojang.authlib.GameProfile;
-import com.mojang.brigadier.CommandDispatcher;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.GameProfileArgument;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
@@ -19,28 +15,17 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 
-// Esconde jogadores só da lista do Tab. Eles continuam no mundo, com skin e nome normais.
+// /tabhide e /tabshow: esconde jogadores só da lista do Tab, para todos (inclusive eles mesmos).
+// Eles continuam no mundo, com skin e nome normais.
 // Usa a flag "listed" do protocolo (1.19.3+): tudo roda no servidor.
-public class TabHide {
+@EventBusSubscriber(modid = DriSMP.MODID)
+public final class TabHide {
 
-    public static void register() {
-        NeoForge.EVENT_BUS.register(TabHide.class);
-    }
+    private TabHide() {}
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
-
-        dispatcher.register(Commands.literal("tabhide")
-                .requires(source -> source.hasPermission(2))
-                .executes(ctx -> listHidden(ctx.getSource()))
-                .then(Commands.argument("targets", GameProfileArgument.gameProfile())
-                        .executes(ctx -> setHidden(ctx.getSource(), GameProfileArgument.getGameProfiles(ctx, "targets"), true))));
-
-        dispatcher.register(Commands.literal("tabshow")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.argument("targets", GameProfileArgument.gameProfile())
-                        .executes(ctx -> setHidden(ctx.getSource(), GameProfileArgument.getGameProfiles(ctx, "targets"), false))));
+        HideCommands.register(event.getDispatcher(), "tabhide", "tabshow", "no Tab", TabHide::setHidden, TabHide::hiddenNames);
     }
 
     @SubscribeEvent
@@ -55,56 +40,30 @@ public class TabHide {
         TabHideData data = TabHideData.get(server);
 
         if (data.isHidden(joined.getUUID())) {
-            broadcastListed(server, joined, false);
+            server.getPlayerList().broadcastAll(listedPacket(joined.getUUID(), false));
         }
 
         for (ServerPlayer other : server.getPlayerList().getPlayers()) {
             if (other != joined && data.isHidden(other.getUUID())) {
-                joined.connection.send(createListedPacket(other, false));
+                joined.connection.send(listedPacket(other.getUUID(), false));
             }
         }
     }
 
-    private static int setHidden(CommandSourceStack source, Collection<GameProfile> profiles, boolean hide) {
-        MinecraftServer server = source.getServer();
-        TabHideData data = TabHideData.get(server);
-        int changed = 0;
-
-        for (GameProfile profile : profiles) {
-            if (!data.setHidden(profile.getId(), hide)) {
-                continue;
-            }
-            changed++;
-
-            ServerPlayer online = server.getPlayerList().getPlayer(profile.getId());
-            if (online != null) {
-                broadcastListed(server, online, !hide);
-            }
+    private static boolean setHidden(MinecraftServer server, GameProfile profile, boolean hide) {
+        if (!TabHideData.get(server).setHidden(profile.getId(), hide)) {
+            return false;
         }
-
-        String action = hide ? "escondido(s) do" : "visível(is) no";
-        if (changed == 0) {
-            source.sendFailure(Component.literal("Nada mudou: o(s) jogador(es) já estava(m) " + (hide ? "escondido(s)." : "visível(is).")));
-        } else {
-            int count = changed;
-            source.sendSuccess(() -> Component.literal(count + " jogador(es) agora " + action + " Tab."), true);
+        if (server.getPlayerList().getPlayer(profile.getId()) != null) {
+            server.getPlayerList().broadcastAll(listedPacket(profile.getId(), !hide));
         }
-        return changed;
+        return true;
     }
 
-    private static int listHidden(CommandSourceStack source) {
-        MinecraftServer server = source.getServer();
-        List<String> names = TabHideData.get(server).getHidden().stream()
+    private static Collection<String> hiddenNames(MinecraftServer server) {
+        return TabHideData.get(server).getHidden().stream()
                 .map(uuid -> nameOf(server, uuid))
-                .sorted(String.CASE_INSENSITIVE_ORDER)
                 .toList();
-
-        if (names.isEmpty()) {
-            source.sendSuccess(() -> Component.literal("Nenhum jogador escondido do Tab."), false);
-        } else {
-            source.sendSuccess(() -> Component.literal("Escondidos do Tab (" + names.size() + "): " + String.join(", ", names)), false);
-        }
-        return names.size();
     }
 
     private static String nameOf(MinecraftServer server, UUID uuid) {
@@ -118,30 +77,13 @@ public class TabHide {
         return uuid.toString();
     }
 
-    // Manda para todos (menos o próprio jogador, que continua se vendo no Tab)
-    private static void broadcastListed(MinecraftServer server, ServerPlayer target, boolean listed) {
-        ClientboundPlayerInfoUpdatePacket packet = createListedPacket(target, listed);
-        for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
-            if (viewer != target) {
-                viewer.connection.send(packet);
-            }
-        }
-    }
-
-    private static ClientboundPlayerInfoUpdatePacket createListedPacket(ServerPlayer player, boolean listed) {
+    private static ClientboundPlayerInfoUpdatePacket listedPacket(UUID playerId, boolean listed) {
         // O construtor vanilla sempre marca "listed = true", então trocamos a entrada pela nossa.
+        // Com a ação UPDATE_LISTED só o UUID e o "listed" são lidos; o resto da entrada fica vazio.
         // O campo "entries" é liberado em META-INF/accesstransformer.cfg.
         ClientboundPlayerInfoUpdatePacket packet = new ClientboundPlayerInfoUpdatePacket(
                 EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED), List.of());
-        packet.entries = List.of(new ClientboundPlayerInfoUpdatePacket.Entry(
-                player.getUUID(),
-                player.getGameProfile(),
-                listed,
-                player.connection.latency(),
-                player.gameMode.getGameModeForPlayer(),
-                player.getTabListDisplayName(),
-                null
-        ));
+        packet.entries = List.of(new ClientboundPlayerInfoUpdatePacket.Entry(playerId, null, listed, 0, null, null, null));
         return packet;
     }
 }

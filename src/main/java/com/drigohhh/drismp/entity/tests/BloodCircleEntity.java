@@ -19,8 +19,8 @@ import java.util.List;
 public class BloodCircleEntity extends Entity {
     private Player caster;
     private float currentRadius = 0.5f;
-    private final float maxRadius = 7.5f;
-    private final float expansionRate = 0.4f;
+    private static final float MAX_RADIUS = 7.5f;
+    private static final float EXPANSION_RATE = 0.4f;
 
     public BloodCircleEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -40,7 +40,7 @@ public class BloodCircleEntity extends Entity {
                 this.caster = this.level().getNearestPlayer(this, 3.0);
             }
 
-            this.currentRadius += expansionRate;
+            this.currentRadius += EXPANSION_RATE;
             spawnRingParticles();
 
             AABB searchBox = this.getBoundingBox().inflate(currentRadius, 1.2, currentRadius);
@@ -59,7 +59,7 @@ public class BloodCircleEntity extends Entity {
                 }
             }
 
-            if (this.currentRadius >= maxRadius) {
+            if (this.currentRadius >= MAX_RADIUS) {
                 this.discard();
             }
         }
