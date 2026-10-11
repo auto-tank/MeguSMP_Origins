@@ -1,7 +1,9 @@
 {
   "powers": [
     "drismp:tests/blood_drain_circle",
-    "drismp:tests/blood_sphere"
+    "drismp:tests/blood_sphere",
+    "drismp:tests/plasma_bite",
+    "drismp:tests/plasma_bite_cooldown"
   ],
   "icon": {
     "id": "minecraft:redstone"

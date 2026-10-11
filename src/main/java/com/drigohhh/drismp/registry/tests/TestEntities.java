@@ -3,6 +3,7 @@ package com.drigohhh.drismp.registry.tests;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.entity.tests.BloodCircleEntity;
 import com.drigohhh.drismp.entity.tests.BloodSphereEntity;
+import com.drigohhh.drismp.entity.tests.PlasmaBiteEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -33,6 +34,16 @@ public class TestEntities {
                     .clientTrackingRange(8)
                     .updateInterval(2)
                     .build("test_blood_sphere")
+    );
+
+    public static final Supplier<EntityType<PlasmaBiteEntity>> PLASMA_BITE = ENTITIES.register(
+            "test_plasma_bite",
+            () -> EntityType.Builder.<PlasmaBiteEntity>of(PlasmaBiteEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f)
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(2)
+                    .build("test_plasma_bite")
     );
 
     public static void register(IEventBus modBus) {

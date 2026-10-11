@@ -1,0 +1,83 @@
+{
+  "type": "neoorigins:active_ability",
+  "key": 1,
+  "cooldown_icon": "minecraft:redstone",
+  "cooldown_ticks": 200,
+  "cooldown_resource": "drismp:tests/plasma_bite_cooldown",
+  "entity_action": {
+    "type": "neoorigins:raycast",
+    "distance": 3.0,
+    "entity": true,
+    "block": true,
+    "bientity_action": {
+      "type": "neoorigins:and",
+      "actions": [
+        {
+          "type": "neoorigins:actor_action",
+          "action": {
+            "type": "neoorigins:and",
+            "actions": [
+              {
+                "type": "neoorigins:set_resource",
+                "resource": "drismp:tests/plasma_bite_cooldown",
+                "value": 1800
+              },
+              {
+                "type": "neoorigins:execute_command",
+                "command": "tag @s add drismp_biter"
+              },
+              {
+                "type": "neoorigins:apply_effect",
+                "effect": "minecraft:resistance",
+                "duration": 60,
+                "amplifier": 3
+              }
+            ]
+          }
+        },
+        {
+          "type": "neoorigins:target_action",
+          "action": {
+            "type": "neoorigins:play_sound",
+            "sound": "minecraft:entity.fox.bite",
+            "volume": 1.2,
+            "pitch": 0.6
+          }
+        }
+      ]
+    },
+    "command_at_hit": "summon drismp:test_plasma_bite ~ ~ ~",
+    "block_action": {
+      "type": "neoorigins:and",
+      "actions": [
+        {
+          "type": "neoorigins:set_resource",
+          "resource": "drismp:tests/plasma_bite_cooldown",
+          "value": 200
+        },
+        {
+          "type": "neoorigins:play_sound",
+          "sound": "minecraft:entity.player.attack.nodamage",
+          "pitch": 0.8
+        }
+      ]
+    },
+    "miss_action": {
+      "type": "neoorigins:and",
+      "actions": [
+        {
+          "type": "neoorigins:set_resource",
+          "resource": "drismp:tests/plasma_bite_cooldown",
+          "value": 200
+        },
+        {
+          "type": "neoorigins:play_sound",
+          "sound": "minecraft:entity.player.attack.nodamage",
+          "pitch": 0.8
+        }
+      ]
+    }
+  },
+  "name": "Mordida Plasmática (Teste)",
+  "description": "Morde o alvo à sua frente (até 3 blocos). Se acertar, ele sangra por 2s, você ganha Resistência IV por 3s e recupera a vida que tirou dele (até 4 corações). Recarga: 10s se errar, 1min30s se acertar."
+}
