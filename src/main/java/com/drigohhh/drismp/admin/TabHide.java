@@ -15,7 +15,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 
-// /tabhide e /tabshow: esconde jogadores só da lista do Tab, para todos (inclusive eles mesmos).
+// /hidetab e /showtab: esconde jogadores só da lista do Tab, para todos (inclusive eles mesmos).
 // Eles continuam no mundo, com skin e nome normais.
 // Usa a flag "listed" do protocolo (1.19.3+): tudo roda no servidor.
 @EventBusSubscriber(modid = DriSMP.MODID)
@@ -25,7 +25,7 @@ public final class TabHide {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        HideCommands.register(event.getDispatcher(), "tabhide", "tabshow", "no Tab", TabHide::setHidden, TabHide::hiddenNames);
+        HideCommands.register(event.getDispatcher(), "hidetab", "showtab", "no Tab", TabHide::setHidden, TabHide::hiddenNames);
     }
 
     @SubscribeEvent
