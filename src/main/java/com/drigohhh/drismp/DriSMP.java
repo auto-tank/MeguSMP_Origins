@@ -1,5 +1,6 @@
 package com.drigohhh.drismp;
 
+import com.drigohhh.drismp.admin.TabHide;
 import com.drigohhh.drismp.registry.tests.TestEntities;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
@@ -17,6 +18,9 @@ public class DriSMP {
 
         // === MÓDULO: SKILLS DE TESTE ===
         TestEntities.register(modEventBus);
+
+        // === MÓDULO: ADMIN ===
+        TabHide.register();
 
         // === FUTUROS MÓDULOS DE CLASSES / JOGADORES ===
         // PaladinSounds.register(modEventBus);
