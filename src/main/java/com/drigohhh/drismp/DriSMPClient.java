@@ -13,5 +13,6 @@ public class DriSMPClient {
     @SubscribeEvent
     public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(TestEntities.BLOOD_CIRCLE.get(), NoopRenderer::new);
+        event.registerEntityRenderer(TestEntities.BLOOD_SPHERE.get(), NoopRenderer::new);
     }
 }
