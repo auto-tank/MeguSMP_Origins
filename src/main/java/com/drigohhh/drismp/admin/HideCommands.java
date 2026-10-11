@@ -15,7 +15,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Function;
 
-// Base comum dos pares de comandos "esconder/mostrar" (tabhide/tabshow, hidename/showname).
+// Base comum dos pares de comandos "esconder/mostrar" (hidetab/showtab, hidename/showname).
 // Avisos vão só para quem usou o comando e para os jogadores afetados, nunca para o servidor todo.
 final class HideCommands {
 
