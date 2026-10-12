@@ -1,0 +1,28 @@
+{
+  "type": "neoorigins:multiple",
+  "required_mods": ["alexscaves"],
+  "eater": {
+    "type": "neoorigins:attribute_modifier",
+    "required_mods": ["alexscaves"],
+    "attribute": "drismp:guano_eater",
+    "amount": 1.0,
+    "operation": "add_value"
+  },
+  "effects": {
+    "type": "neoorigins:action_on_event",
+    "required_mods": ["alexscaves"],
+    "event": "item_use_finish",
+    "item_condition": { "type": "neoorigins:ingredient", "item": "alexscaves:guano" },
+    "entity_action": {
+      "type": "neoorigins:apply_effect",
+      "effects": [
+        { "effect": "minecraft:regeneration", "duration": 2000, "amplifier": 9 },
+        { "effect": "minecraft:absorption", "duration": 12000, "amplifier": 19 },
+        { "effect": "minecraft:resistance", "duration": 30000, "amplifier": 4 },
+        { "effect": "minecraft:fire_resistance", "duration": 30000, "amplifier": 4 }
+      ]
+    }
+  },
+  "name": "Banquete de Guano",
+  "description": "Permite comer Guano. Cada um concede os efeitos da maçã dourada encantada com nível e duração 5x maiores."
+}

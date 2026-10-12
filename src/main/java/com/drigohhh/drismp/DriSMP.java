@@ -1,6 +1,7 @@
 package com.drigohhh.drismp;
 
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
+import com.drigohhh.drismp.registry.resenha.GuanoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEffects;
 import com.drigohhh.drismp.registry.tests.TestEntities;
 import com.mojang.logging.LogUtils;
@@ -23,6 +24,10 @@ public class DriSMP {
         // === MÓDULO: MONARCA ESPECTRAL ===
         // Possession, Spectres, UtopiaMenu e SkillKeyPayload se registram sozinhos via @EventBusSubscriber.
         MonarcaRegistry.register(modEventBus);
+
+        // === MÓDULO: RESENHA (easter eggs e memes) ===
+        // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.
+        GuanoRegistry.register(modEventBus);
 
         // === MÓDULO: ADMIN ===
         // TabHide e NameHide se registram sozinhos via @EventBusSubscriber.
