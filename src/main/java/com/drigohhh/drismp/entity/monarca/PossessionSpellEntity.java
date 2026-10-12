@@ -164,7 +164,7 @@ public class PossessionSpellEntity extends Entity {
         float seconds = Math.min(this.chargeTicks, MAX_CHARGE_TICKS) / 20.0f;
         float damage = BASE_DAMAGE * (float) Math.pow(2, seconds);
 
-        Possession.mark(this.target);
+        Possession.mark(this.target, this.caster);
         this.target.hurt(this.level().damageSources().indirectMagic(this, this.caster), damage);
 
         serverLevel().sendParticles(ParticleTypes.SOUL, this.target.getX(), this.target.getY() + this.target.getBbHeight() / 2,

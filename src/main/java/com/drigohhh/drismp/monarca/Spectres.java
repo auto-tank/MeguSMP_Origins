@@ -158,8 +158,9 @@ public final class Spectres {
         return count;
     }
 
+    // Dono do espectro (ou do vex de um evocador espectral); null se a entidade não for espectro. Só no servidor.
     @Nullable
-    private static ServerPlayer ownerOf(@Nullable Entity entity) {
+    public static ServerPlayer ownerOf(@Nullable Entity entity) {
         Spectre spectre = entity == null ? null : ACTIVE.get(entity.getUUID());
         return spectre == null ? null : spectre.owner();
     }

@@ -18,5 +18,5 @@
     ]
   },
   "name": "Utopia Assombrada: Fábula do Absurdo",
-  "description": "Abre a sua Utopia Assombrada. Clique numa besta para convocar o espectro dela (até 4 ao mesmo tempo, por 60s). Coloque Orbes Espectrais nos espaços vazios para guardá-los e aperte Q duas vezes num orbe para tirá-lo."
+  "description": "Abre a sua Utopia Assombrada. Clique esquerdo numa besta convoca o espectro dela (até 4 ao mesmo tempo, por 60s); clique direito pega o orbe para mover ou soltar na lixeira, que o apaga para sempre. Shift+clique guarda Orbes Espectrais do inventário e Q duas vezes num orbe o tira da Utopia."
 }
