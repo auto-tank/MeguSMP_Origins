@@ -1,6 +1,7 @@
 {
   "replace": false,
   "origins": [
-    "drismp:vampirotest"
+    "drismp:vampirotest",
+    "drismp:monarca_espectral"
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "powers": [
+    "drismp:monarca/posse_do_absurdo",
+    "drismp:monarca/posse_do_absurdo_cooldown",
+    "drismp:monarca/utopia_assombrada"
+  ],
+  "icon": {
+    "id": "minecraft:soul_lantern"
+  },
+  "order": 2,
+  "impact": 3,
+  "name": "Monarca Espectral",
+  "description": "Captura as almas dos monstros que derrota e as convoca como espectros para lutar ao seu lado."
+}

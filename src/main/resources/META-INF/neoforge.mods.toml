@@ -46,7 +46,7 @@ authors="Drigohhh"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Mod para de biblioteca e entidades do origins para o modpack do SMP do drigo.
+Addon do NeoOrigins com as classes, poderes e entidades do modpack do SMP do drigo.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
@@ -84,6 +84,14 @@ file="META-INF/accesstransformer.cfg"
     # This version range declares a minimum of the current minecraft version up to but not including the next major version
     versionRange="${minecraft_version_range}"
     ordering="NONE"
+    side="BOTH"
+
+# DriSMP é um addon do NeoOrigins: os poderes e origens em data/ só funcionam com ele
+[[dependencies.${mod_id}]]
+    modId="neoorigins"
+    type="required"
+    versionRange="${neoorigins_version_range}"
+    ordering="AFTER"
     side="BOTH"
 
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares

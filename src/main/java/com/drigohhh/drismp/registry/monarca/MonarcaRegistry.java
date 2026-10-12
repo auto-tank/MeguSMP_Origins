@@ -1,0 +1,61 @@
+package com.drigohhh.drismp.registry.monarca;
+
+import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.entity.monarca.PossessionSpellEntity;
+import com.drigohhh.drismp.item.monarca.SpectralOrbItem;
+import com.drigohhh.drismp.monarca.UtopiaStorage;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+import java.util.function.Supplier;
+
+// Registros do Monarca Espectral (Posse do Absurdo e Utopia Assombrada)
+public class MonarcaRegistry {
+    public static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, DriSMP.MODID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DriSMP.MODID);
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, DriSMP.MODID);
+
+    public static final Supplier<EntityType<PossessionSpellEntity>> POSSESSION_SPELL = ENTITIES.register(
+            "possession_spell",
+            () -> EntityType.Builder.<PossessionSpellEntity>of(PossessionSpellEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f)
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(2)
+                    .build("possession_spell")
+    );
+
+    public static final DeferredItem<SpectralOrbItem> SPECTRAL_ORB = ITEMS.register(
+            "spectral_orb",
+            () -> new SpectralOrbItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant())
+    );
+
+    // Orbes guardados na Utopia Assombrada de cada jogador (salvos com o jogador e mantidos ao morrer)
+    public static final Supplier<AttachmentType<UtopiaStorage>> UTOPIA = ATTACHMENTS.register(
+            "haunted_utopia",
+            () -> AttachmentType.serializable(UtopiaStorage::new).copyOnDeath().build()
+    );
+
+    // Mobs hostis que a Posse do Absurdo não captura (chefes etc.), editável por datapack
+    public static final TagKey<EntityType<?>> UNCAPTURABLE =
+            TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "uncapturable"));
+
+    public static void register(IEventBus modBus) {
+        ENTITIES.register(modBus);
+        ITEMS.register(modBus);
+        ATTACHMENTS.register(modBus);
+    }
+}

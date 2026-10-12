@@ -99,6 +99,12 @@ public class BloodCircleEntity extends Entity {
         }
     }
 
+    // O círculo é temporário: não fica salvo no mundo
+    @Override
+    public boolean shouldBeSaved() {
+        return false;
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {}
 
