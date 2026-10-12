@@ -1,6 +1,5 @@
 {
   "type": "neoorigins:active_ability",
-  "key": 1,
   "cooldown_icon": "minecraft:redstone",
   "cooldown_ticks": 200,
   "cooldown_resource": "drismp:tests/plasma_bite_cooldown",

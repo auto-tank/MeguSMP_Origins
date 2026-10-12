@@ -1,26 +1,21 @@
 {
-  "type": "origins:active_self",
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:red_stained_glass",
+  "cooldown_ticks": 900,
   "entity_action": {
-    "type": "origins:and",
+    "type": "neoorigins:and",
     "actions": [
       {
-        "type": "origins:execute_command",
+        "type": "neoorigins:execute_command",
         "command": "summon drismp:test_blood_sphere ~ ~ ~"
       },
       {
-        "type": "origins:play_sound",
+        "type": "neoorigins:play_sound",
         "sound": "minecraft:block.amethyst_block.resonate",
         "volume": 1.0,
         "pitch": 0.6
       }
     ]
-  },
-  "cooldown": 900,
-  "hud_render": {
-    "should_render": false
-  },
-  "key": {
-    "key": "key.origins.secondary_active"
   },
   "name": "Esfera Sangrenta (Teste)",
   "description": "Convoca um escudo de sangue que engloba seu corpo por 20s, bloqueando ataques físicos e projéteis até absorver 20 de dano. Ataques mágicos o quebram na hora."
