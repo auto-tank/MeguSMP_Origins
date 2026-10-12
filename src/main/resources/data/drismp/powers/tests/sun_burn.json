@@ -1,0 +1,120 @@
+{
+  "type": "neoorigins:condition_passive",
+  "interval": 1,
+  "condition": {
+    "type": "neoorigins:and",
+    "conditions": [
+      { "type": "neoorigins:time_of_day", "comparison": "<", "compare_to": 12000 },
+      { "type": "neoorigins:exposed_to_sky" },
+      { "type": "neoorigins:weather", "state": "clear" },
+      { "type": "neoorigins:not", "condition": { "type": "neoorigins:passenger" } },
+      { "type": "neoorigins:not", "condition": { "type": "neoorigins:in_water" } },
+      { "type": "neoorigins:not", "condition": { "type": "neoorigins:creative_mode" } }
+    ]
+  },
+  "entity_action": {
+    "type": "neoorigins:and",
+    "actions": [
+      {
+        "type": "neoorigins:set_on_fire",
+        "ticks": 10
+      },
+      {
+        "type": "neoorigins:if_else",
+        "condition": { "type": "neoorigins:on_fire" },
+        "if_action": {
+          "type": "neoorigins:and",
+          "actions": [
+            {
+              "type": "neoorigins:if_else",
+              "condition": { "type": "neoorigins:resource", "resource": "drismp:tests/sun_burn_flag", "comparison": "<", "compare_to": 1 },
+              "if_action": {
+                "type": "neoorigins:play_sound",
+                "sound": "minecraft:item.firecharge.use",
+                "volume": 0.8,
+                "pitch": 0.9
+              }
+            },
+            {
+              "type": "neoorigins:change_resource",
+              "resource": "drismp:tests/sun_burn_flag",
+              "change": 1
+            },
+            {
+              "type": "neoorigins:if_else",
+              "condition": { "type": "neoorigins:resource", "resource": "drismp:tests/sun_burn_flag", "comparison": ">=", "compare_to": 21 },
+              "if_action": {
+                "type": "neoorigins:and",
+                "actions": [
+                  {
+                    "type": "neoorigins:damage",
+                    "amount": 2.0,
+                    "damage_type": "minecraft:on_fire"
+                  },
+                  {
+                    "type": "neoorigins:set_resource",
+                    "resource": "drismp:tests/sun_burn_flag",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "neoorigins:spawn_particles",
+              "particle": "minecraft:smoke",
+              "count": 1,
+              "speed": 0.02,
+              "offset_y": 1.0,
+              "spread": { "x": 0.3, "y": 0.5, "z": 0.3 }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "else_action": {
+    "type": "neoorigins:if_else",
+    "condition": { "type": "neoorigins:resource", "resource": "drismp:tests/sun_burn_flag", "comparison": ">=", "compare_to": 1 },
+    "if_action": {
+      "type": "neoorigins:if_else",
+      "condition": { "type": "neoorigins:not", "condition": { "type": "neoorigins:exposed_to_sky" } },
+      "if_action": {
+        "type": "neoorigins:and",
+        "actions": [
+          {
+            "type": "neoorigins:if_else",
+            "condition": { "type": "neoorigins:on_fire" },
+            "if_action": {
+              "type": "neoorigins:and",
+              "actions": [
+                { "type": "neoorigins:extinguish" },
+                {
+                  "type": "neoorigins:play_sound",
+                  "sound": "minecraft:block.fire.extinguish",
+                  "volume": 0.6,
+                  "pitch": 1.2
+                }
+              ]
+            }
+          },
+          {
+            "type": "neoorigins:set_resource",
+            "resource": "drismp:tests/sun_burn_flag",
+            "value": 0
+          }
+        ]
+      },
+      "else_action": {
+        "type": "neoorigins:if_else",
+        "condition": { "type": "neoorigins:not", "condition": { "type": "neoorigins:on_fire" } },
+        "if_action": {
+          "type": "neoorigins:set_resource",
+          "resource": "drismp:tests/sun_burn_flag",
+          "value": 0
+        }
+      }
+    }
+  },
+  "name": "Maldição Solar (Teste)",
+  "description": "Sob a luz direta do sol você pega fogo. Nem capacete te protege: só sombra, chuva ou água. Ao entrar debaixo de um bloco o fogo do sol apaga na hora."
+}

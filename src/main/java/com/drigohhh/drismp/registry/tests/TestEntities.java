@@ -49,5 +49,6 @@ public class TestEntities {
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
         NeoForge.EVENT_BUS.addListener(BloodSphereEntity::onIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(BloodCircleEntity::onCasterDamaged);
     }
 }

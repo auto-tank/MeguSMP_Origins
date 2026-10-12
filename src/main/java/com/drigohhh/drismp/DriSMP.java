@@ -1,6 +1,7 @@
 package com.drigohhh.drismp;
 
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
+import com.drigohhh.drismp.registry.tests.TestEffects;
 import com.drigohhh.drismp.registry.tests.TestEntities;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
@@ -17,6 +18,7 @@ public class DriSMP {
 
         // === MÓDULO: SKILLS DE TESTE ===
         TestEntities.register(modEventBus);
+        TestEffects.register(modEventBus);
 
         // === MÓDULO: MONARCA ESPECTRAL ===
         // Possession, Spectres, UtopiaMenu e SkillKeyPayload se registram sozinhos via @EventBusSubscriber.

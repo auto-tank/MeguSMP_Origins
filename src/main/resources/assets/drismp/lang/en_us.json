@@ -2,6 +2,10 @@
   "entity.drismp.test_blood_circle": "Blood Circle (Test)",
   "entity.drismp.test_blood_sphere": "Blood Sphere (Test)",
   "entity.drismp.test_plasma_bite": "Plasma Bite (Test)",
+  "effect.drismp.test_heal_cut": "Heal Cut (Test)",
+  "death.attack.drismp.blood_siphon": "%1$s had their blood drained by %2$s",
+  "death.attack.drismp.blood_siphon.item": "%1$s had their blood drained by %2$s using %3$s",
+  "death.attack.drismp.blood_siphon.player": "%1$s had their blood drained while fighting %2$s",
   "entity.drismp.possession_spell": "Possession of the Absurd",
   "item.drismp.spectral_orb": "Spectral Orb",
   "item.drismp.spectral_orb.named": "Orb: %s"

@@ -1,8 +1,19 @@
 {
   "type": "origins:active_self",
   "entity_action": {
-    "type": "origins:execute_command",
-    "command": "summon drismp:test_blood_circle ~ ~ ~"
+    "type": "origins:and",
+    "actions": [
+      {
+        "type": "origins:execute_command",
+        "command": "summon drismp:test_blood_circle ~ ~ ~"
+      },
+      {
+        "type": "origins:play_sound",
+        "sound": "minecraft:block.pointed_dripstone.drip_water_into_cauldron",
+        "volume": 1.5,
+        "pitch": 0.5
+      }
+    ]
   },
   "cooldown": 200,
   "hud_render": {
@@ -11,6 +22,6 @@
   "key": {
     "key": "key.origins.primary_active"
   },
-  "name": "Círculo Drenador (Teste)",
-  "description": "Expande um anel de sangue ao seu redor. Ao tocar um alvo, drena a vida dele para curar você."
+  "name": "Sifão Rúbeo (Teste)",
+  "description": "Uma onda de sangue se espalha pelo chão ao seu redor (até 7,5 blocos) e prende com laços de sangue todos que alcançar. Após 3s, os laços drenam 2 corações de cada alvo (ignorando armadura), cortam a cura deles por 5s e devolvem até 4 corações a você. Se te acertarem antes disso, os laços se rompem."
 }
