@@ -33,6 +33,7 @@ import java.util.Arrays;
 // tratados no servidor. As 3 primeiras linhas são os orbes guardados; a última é uma linha de controle com a lixeira.
 // - Clique esquerdo num orbe: invoca o espectro da besta.
 // - Clique direito num orbe: pega o orbe para mover de lugar ou arrastar até a lixeira.
+//   Se a besta estiver em campo, dois cliques direitos seguidos desfazem a invocação (o espectro some).
 // - Clique num espaço vazio segurando um orbe, ou Shift+clique no orbe do inventário: guarda o orbe na Utopia.
 // - Soltar um orbe na lixeira: apaga o orbe para sempre.
 // - Q duas vezes seguidas no mesmo orbe: tira a besta da Utopia (o orbe cai no chão, como o Q normal).
@@ -44,11 +45,14 @@ public class UtopiaMenu extends ChestMenu {
     private static final int MENU_SIZE = ROWS * 9;
     private static final int HELP_SLOT = UtopiaStorage.SIZE;
     private static final int TRASH_SLOT = MENU_SIZE - 1;
-    private static final int RELEASE_WINDOW_TICKS = 10;
+    // Tempo máximo entre os dois toques do Q duplo e do clique direito duplo
+    private static final int DOUBLE_PRESS_TICKS = 10;
 
     private final Container storage;
     private int lastThrowSlot = -1;
     private int lastThrowTick;
+    private int lastDismissSlot = -1;
+    private int lastDismissTick;
 
     private UtopiaMenu(int containerId, Inventory inventory, Container storage) {
         super(MenuType.GENERIC_9x4, containerId, inventory, new CompoundContainer(storage, controlRow()), ROWS);
@@ -80,6 +84,7 @@ public class UtopiaMenu extends ChestMenu {
         row.setItem(HELP_SLOT - UtopiaStorage.SIZE, icon(Items.PAPER, Component.literal("Como usar").withStyle(ChatFormatting.AQUA),
                 Component.literal("Clique esquerdo: convoca a besta"),
                 Component.literal("Clique direito: pega o orbe para mover"),
+                Component.literal("Clique direito 2x numa besta em campo: desfaz a invocação"),
                 Component.literal("Shift+clique no inventário: guarda o orbe"),
                 Component.literal("Q duas vezes: tira o orbe da Utopia")));
         row.setItem(TRASH_SLOT - UtopiaStorage.SIZE, icon(Items.BARRIER, Component.literal("Descartar orbe").withStyle(ChatFormatting.RED),
@@ -128,15 +133,17 @@ public class UtopiaMenu extends ChestMenu {
                 this.setCarried(orb);
                 playStoreSound(player);
             } else if (!orb.isEmpty() && carried.isEmpty()) {
-                if (button == 1) {
+                if (button != 1) {
+                    Spectres.summon(player, orb);
+                } else if (Spectres.isInField(SpectralOrbItem.beastId(orb))) {
+                    rightClickInField(slotId, orb, player);
+                } else {
                     this.storage.setItem(slotId, ItemStack.EMPTY);
                     this.setCarried(orb);
-                } else {
-                    Spectres.summon(player, orb);
                 }
             }
         } else if (clickType == ClickType.THROW && !orb.isEmpty()) {
-            if (slotId == this.lastThrowSlot && player.tickCount - this.lastThrowTick <= RELEASE_WINDOW_TICKS) {
+            if (slotId == this.lastThrowSlot && player.tickCount - this.lastThrowTick <= DOUBLE_PRESS_TICKS) {
                 this.lastThrowSlot = -1;
                 this.storage.setItem(slotId, ItemStack.EMPTY);
                 Spectres.dismiss(SpectralOrbItem.beastId(orb));
@@ -150,6 +157,20 @@ public class UtopiaMenu extends ChestMenu {
             }
         }
         // Outros cliques (trocar com a hotbar, arrastar, Shift+clique...) não mexem nos orbes da Utopia
+    }
+
+    // Besta em campo: o orbe fica no lugar e o clique direito duplo desfaz a invocação
+    private void rightClickInField(int slotId, ItemStack orb, ServerPlayer player) {
+        if (slotId == this.lastDismissSlot && player.tickCount - this.lastDismissTick <= DOUBLE_PRESS_TICKS) {
+            this.lastDismissSlot = -1;
+            Spectres.dismiss(SpectralOrbItem.beastId(orb));
+            player.displayClientMessage(orb.getHoverName().copy().append(" voltou para a Utopia."), true);
+        } else {
+            this.lastDismissSlot = slotId;
+            this.lastDismissTick = player.tickCount;
+            player.displayClientMessage(Component.literal("Clique direito de novo para desfazer a invocação de ")
+                    .append(orb.getHoverName()).append("."), true);
+        }
     }
 
     // Lixeira: o orbe segurado some para sempre, junto com o espectro dele se estiver em campo

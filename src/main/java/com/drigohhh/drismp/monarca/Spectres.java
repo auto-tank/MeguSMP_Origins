@@ -110,6 +110,10 @@ public final class Spectres {
         }
     }
 
+    public static boolean isInField(@Nullable UUID beastId) {
+        return beastId != null && findBeast(beastId) != null;
+    }
+
     // Só no servidor: no singleplayer o cliente roda em outra thread e não pode mexer em ACTIVE
     public static boolean isSpectre(Entity entity) {
         if (entity.level().isClientSide) {
