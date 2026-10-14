@@ -1,0 +1,6 @@
+{
+  "type": "neoorigins:prevent_action",
+  "action": "FALL_DAMAGE",
+  "name": "Entrelinhas",
+  "description": "Seu corpo é feito de traços e vazios. Quando cai, suas linhas se dispersam antes do impacto: você não sofre dano de queda."
+}

@@ -1,0 +1,14 @@
+{
+  "powers": [
+    "drismp:inacabado/traco_de_retorno",
+    "drismp:inacabado/fora_do_rascunho",
+    "drismp:inacabado/entrelinhas"
+  ],
+  "icon": {
+    "id": "minecraft:paper"
+  },
+  "order": 3,
+  "impact": 2,
+  "name": "O Inacabado",
+  "description": "Um desenho tentando ocupar um lugar no mundo. Sua forma nunca está firme: ele pode apagá-la e refazê-la, mas nem sempre consegue se refazer inteiro."
+}

@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:paper",
+  "cooldown_ticks": 400,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_out_of_draft"
+  },
+  "name": "Fora do Rascunho",
+  "description": "Enquanto segura a tecla, você deixa de ocupar a realidade: anda bem devagar, nada te causa dano e você não fere nada. A partir de 4s começa a se desfazer, perdendo 2 de vida, depois 4, 8, 16... a cada segundo, direto na vida. Recarga: 20s a partir do uso."
+}

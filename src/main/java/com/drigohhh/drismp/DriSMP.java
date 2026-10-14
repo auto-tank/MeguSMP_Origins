@@ -25,6 +25,9 @@ public class DriSMP {
         // Possession, Spectres, UtopiaMenu e SkillKeyPayload se registram sozinhos via @EventBusSubscriber.
         MonarcaRegistry.register(modEventBus);
 
+        // === MÓDULO: O INACABADO ===
+        // ReturnTrace, LagGlitches e OutOfDraft se registram sozinhos via @EventBusSubscriber (sem registros próprios).
+
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.
         GuanoRegistry.register(modEventBus);
