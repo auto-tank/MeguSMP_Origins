@@ -1,78 +1,10 @@
 {
   "type": "neoorigins:active_ability",
-  "cooldown_icon": "minecraft:soul_lantern",
-  "cooldown_ticks": 400,
-  "cooldown_resource": "drismp:monarca/posse_do_absurdo_cooldown",
+  "cooldown_ticks": 0,
   "entity_action": {
-    "type": "neoorigins:raycast",
-    "distance": 32.0,
-    "entity": true,
-    "block": true,
-    "bientity_action": {
-      "type": "neoorigins:and",
-      "actions": [
-        {
-          "type": "neoorigins:actor_action",
-          "action": {
-            "type": "neoorigins:and",
-            "actions": [
-              {
-                "type": "neoorigins:set_resource",
-                "resource": "drismp:monarca/posse_do_absurdo_cooldown",
-                "value": 400
-              },
-              {
-                "type": "neoorigins:execute_command",
-                "command": "tag @s add drismp_possessor"
-              }
-            ]
-          }
-        },
-        {
-          "type": "neoorigins:target_action",
-          "action": {
-            "type": "neoorigins:play_sound",
-            "sound": "minecraft:entity.vex.ambient",
-            "volume": 1.0,
-            "pitch": 0.5
-          }
-        }
-      ]
-    },
-    "command_at_hit": "summon drismp:possession_spell ~ ~ ~",
-    "block_action": {
-      "type": "neoorigins:and",
-      "actions": [
-        {
-          "type": "neoorigins:set_resource",
-          "resource": "drismp:monarca/posse_do_absurdo_cooldown",
-          "value": 40
-        },
-        {
-          "type": "neoorigins:play_sound",
-          "sound": "minecraft:block.fire.extinguish",
-          "volume": 0.6,
-          "pitch": 1.2
-        }
-      ]
-    },
-    "miss_action": {
-      "type": "neoorigins:and",
-      "actions": [
-        {
-          "type": "neoorigins:set_resource",
-          "resource": "drismp:monarca/posse_do_absurdo_cooldown",
-          "value": 40
-        },
-        {
-          "type": "neoorigins:play_sound",
-          "sound": "minecraft:block.fire.extinguish",
-          "volume": 0.6,
-          "pitch": 1.2
-        }
-      ]
-    }
+    "type": "neoorigins:execute_command",
+    "command": "drismp_possess"
   },
   "name": "Posse do Absurdo",
-  "description": "Marca o alvo à sua frente (até 32 blocos) e carrega uma magia enquanto segura a tecla (até 5s), ficando lento. Ao soltar, a magia persegue o alvo e o dano dobra a cada segundo de carga. Um monstro que você ou um espectro seu matar em até 3s depois do golpe vira um Orbe Espectral que só você pode pegar. Recarga: 2s se errar, 20s se acertar."
+  "description": "Marca o alvo à sua frente (até 32 blocos) e canaliza enquanto segura a tecla (até 10s), ficando lento. O dano cresce de forma exponencial de 2 (toque rápido) até 30 (10s), disparando por volta dos 7s, e no máximo a magia dispara sozinha e persegue o alvo. Qualquer dano que você sofrer interrompe a canalização. Um monstro que você ou um espectro seu matar em até 3s depois do golpe vira um Orbe Espectral que só você pode pegar. Recarga: 20s depois do disparo ou da interrupção por dano; 2s se não mirar em ninguém ou se o alvo morrer ou sair do alcance antes do disparo."
 }

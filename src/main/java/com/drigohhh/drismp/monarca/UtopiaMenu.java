@@ -2,6 +2,7 @@ package com.drigohhh.drismp.monarca;
 
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.item.monarca.SpectralOrbItem;
+import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
@@ -130,7 +131,7 @@ public class UtopiaMenu extends ChestMenu {
             if (SpectralOrbItem.isOrb(carried)) {
                 // Guarda o orbe segurado; se o espaço já tinha um, os dois trocam de lugar
                 this.storage.setItem(slotId, carried);
-                this.setCarried(orb);
+                this.setCarried(unmarked(orb));
                 playStoreSound(player);
             } else if (!orb.isEmpty() && carried.isEmpty()) {
                 if (button != 1) {
@@ -139,7 +140,7 @@ public class UtopiaMenu extends ChestMenu {
                     rightClickInField(slotId, orb, player);
                 } else {
                     this.storage.setItem(slotId, ItemStack.EMPTY);
-                    this.setCarried(orb);
+                    this.setCarried(unmarked(orb));
                 }
             }
         } else if (clickType == ClickType.THROW && !orb.isEmpty()) {
@@ -147,7 +148,7 @@ public class UtopiaMenu extends ChestMenu {
                 this.lastThrowSlot = -1;
                 this.storage.setItem(slotId, ItemStack.EMPTY);
                 Spectres.dismiss(SpectralOrbItem.beastId(orb));
-                player.drop(orb, true);
+                player.drop(unmarked(orb), true);
                 player.displayClientMessage(orb.getHoverName().copy().append(" saiu da sua Utopia Assombrada."), true);
             } else {
                 this.lastThrowSlot = slotId;
@@ -205,6 +206,33 @@ public class UtopiaMenu extends ChestMenu {
     private static void playStoreSound(ServerPlayer player) {
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 0.8f, 1.2f);
+    }
+
+    // Chamado todo tick enquanto o baú está aberto: marca os orbes cujas bestas estão em campo (o cliente desenha um
+    // contorno branco neles) e desmarca os outros. O vanilla compara os itens e manda só os slots que mudaram.
+    @Override
+    public void broadcastChanges() {
+        for (int i = 0; i < UtopiaStorage.SIZE; i++) {
+            ItemStack orb = this.storage.getItem(i);
+            if (!SpectralOrbItem.isOrb(orb)) {
+                continue;
+            }
+            boolean inField = Spectres.isInField(SpectralOrbItem.beastId(orb));
+            if (inField != orb.has(MonarcaRegistry.IN_FIELD.get())) {
+                if (inField) {
+                    orb.set(MonarcaRegistry.IN_FIELD.get(), true);
+                } else {
+                    unmarked(orb);
+                }
+            }
+        }
+        super.broadcastChanges();
+    }
+
+    // Orbe saindo da Utopia não leva a marca de "em campo"
+    private static ItemStack unmarked(ItemStack orb) {
+        orb.remove(MonarcaRegistry.IN_FIELD.get());
+        return orb;
     }
 
     // Arrastar o mouse espalhando itens não pode colocar nada no baú da Utopia

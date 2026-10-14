@@ -6,6 +6,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -41,6 +42,10 @@ public class SpectralOrbItem extends Item {
             return ItemStack.EMPTY;
         }
         STRIPPED_KEYS.forEach(beast::remove);
+        // O bloco que o enderman segurava ficaria no orbe e cairia de novo a cada invocação
+        if (mob instanceof EnderMan) {
+            beast.remove("carriedBlockState");
+        }
 
         CompoundTag data = new CompoundTag();
         data.put(KEY_BEAST, beast);
@@ -86,6 +91,10 @@ public class SpectralOrbItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("Guarde na sua Utopia Assombrada").withStyle(ChatFormatting.DARK_AQUA));
+        if (stack.has(MonarcaRegistry.IN_FIELD.get())) {
+            tooltip.add(Component.literal("Em campo (clique direito 2x para desfazer)").withStyle(ChatFormatting.WHITE));
+        } else {
+            tooltip.add(Component.literal("Guarde na sua Utopia Assombrada").withStyle(ChatFormatting.DARK_AQUA));
+        }
     }
 }

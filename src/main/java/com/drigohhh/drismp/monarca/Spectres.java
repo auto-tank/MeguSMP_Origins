@@ -2,6 +2,7 @@ package com.drigohhh.drismp.monarca;
 
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.item.monarca.SpectralOrbItem;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -9,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,13 +18,21 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.target.TargetGoal;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
@@ -40,20 +50,15 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
-// Espectros da Utopia Assombrada: o mob do orbe volta com a IA original dele (o esqueleto atira, a aranha pula...),
-// mas só escolhe como alvo quem ataca o dono ou quem o dono ataca, e segue o dono.
+// Espectros da Utopia Assombrada: o mob do orbe volta com a IA original de luta dele (o esqueleto atira, a aranha
+// pula...), mas escolhe alvos e segue o dono como um lobo domesticado: ataca quem atinge o dono, quem o dono atinge
+// e quem atinge o próprio espectro.
 // Espectros são temporários: não deixam drops nem XP, não se dividem, não se convertem e somem com o tempo,
 // se o dono morrer, sair do servidor ou trocar de dimensão.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class Spectres {
     public static final int MAX_ACTIVE = 4;
     private static final int LIFETIME_TICKS = 60 * 20;
-    private static final double FOLLOW_DISTANCE = 6;
-    private static final double LEASH_DISTANCE = 16;
-    private static final double TELEPORT_DISTANCE = 24;
-    private static final double TARGET_RANGE = 32;
-    // Quanto tempo depois de um golpe o dono ainda "está em combate" com aquele alvo
-    private static final int COMBAT_MEMORY_TICKS = 100;
 
     // Marca salva no mob: se o mundo salvar um espectro, ele é descartado ao carregar
     private static final String KEY_OWNER = "drismp_spectre_owner";
@@ -127,15 +132,21 @@ public final class Spectres {
         mob.setGlowingTag(true);
         mob.setCanPickUpLoot(false);
         mob.setPersistenceRequired();
+        // Enderman espectral sempre de mãos vazias (também limpa orbes capturados antes dessa regra)
+        if (mob instanceof EnderMan enderman) {
+            enderman.setCarriedBlock(null);
+        }
         // Zumbis espectrais não chamam reforços (que seriam zumbis de verdade)
         AttributeInstance reinforcements = mob.getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE);
         if (reinforcements != null) {
             reinforcements.setBaseValue(0);
         }
 
-        // Troca só a escolha de alvo; os goals de ataque e movimento do mob continuam os originais
+        // Troca a escolha de alvo pela do lobo domesticado; os goals de ataque e movimento do mob continuam os originais
         mob.targetSelector.removeAllGoals(goal -> true);
-        mob.targetSelector.addGoal(1, new DefendOwnerGoal(mob, owner));
+        mob.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(mob, owner));
+        mob.targetSelector.addGoal(2, new OwnerHurtTargetGoal(mob, owner));
+        mob.targetSelector.addGoal(3, new RetaliateGoal(mob, owner));
         mob.goalSelector.addGoal(0, new FollowOwnerGoal(mob, owner));
         mob.setTarget(null);
 
@@ -213,10 +224,6 @@ public final class Spectres {
                 continue;
             }
 
-            if (mob.distanceToSqr(owner) > TELEPORT_DISTANCE * TELEPORT_DISTANCE) {
-                mob.getNavigation().stop();
-                mob.teleportTo(owner.getX(), owner.getY(), owner.getZ());
-            }
             LivingEntity target = mob.getTarget();
             if (target != null && (!target.isAlive() || areAllies(mob, target))) {
                 mob.setTarget(null);
@@ -277,6 +284,15 @@ public final class Spectres {
         }
     }
 
+    // Enderman espectral não pega nem coloca blocos, para nunca voltar a segurar algo.
+    // Só o enderman: creepers espectrais continuam quebrando blocos ao explodir, como antes.
+    @SubscribeEvent
+    public static void onMobGriefing(EntityMobGriefingEvent event) {
+        if (event.getEntity() instanceof EnderMan && isSpectre(event.getEntity())) {
+            event.setCanGrief(false);
+        }
+    }
+
     // Slimes e magma cubes espectrais não se dividem em mobs de verdade
     @SubscribeEvent
     public static void onSplit(MobSplitEvent event) {
@@ -314,101 +330,210 @@ public final class Spectres {
         ACTIVE.clear();
     }
 
-    // Escolhe como alvo quem atacou o dono, quem o dono atacou ou quem atacou o próprio espectro
-    private static class DefendOwnerGoal extends Goal {
-        private final Mob mob;
-        private final Player owner;
-        private LivingEntity candidate;
+    // A partir daqui, a IA é a do lobo domesticado do vanilla (Wolf, OwnerHurtByTargetGoal, OwnerHurtTargetGoal,
+    // HurtByTargetGoal, FollowOwnerGoal e o teleporte do TamableAnimal), adaptada para qualquer Mob.
+    // As classes do vanilla exigem TamableAnimal/PathfinderMob, por isso as versões abaixo.
 
-        DefendOwnerGoal(Mob mob, Player owner) {
-            this.mob = mob;
+    // Igual ao Wolf.wantsToAttack, menos a recusa a creepers e ghasts (espectros atacam os dois normalmente, por escolha)
+    private static boolean wantsToAttack(LivingEntity target, Player owner, Mob mob) {
+        if (target instanceof ArmorStand || areAllies(mob, target)) {
+            return false;
+        }
+        return !(target instanceof Player player) || owner.canHarmPlayer(player);
+    }
+
+    // Mesmas regras do TargetingConditions.forCombat() do vanilla, menos o Mob.canAttackType, que proíbe todo mob de
+    // mirar ghasts. Mob.canAttack já recusa jogadores em criativo/espectador e no pacífico; isAlliedTo cobre times.
+    private static TargetingConditions combatConditions(Mob mob) {
+        return TargetingConditions.forNonCombat()
+                .selector(target -> mob.canAttack(target) && !mob.isAlliedTo(target));
+    }
+
+    // Prioridade 1: ataca quem atingiu o dono (OwnerHurtByTargetGoal)
+    private static class OwnerHurtByTargetGoal extends TargetGoal {
+        private final Player owner;
+        private LivingEntity ownerLastHurtBy;
+        private int timestamp;
+
+        OwnerHurtByTargetGoal(Mob mob, Player owner) {
+            super(mob, false);
+            this.owner = owner;
+            // Golpes de antes da invocação não contam
+            this.timestamp = owner.getLastHurtByMobTimestamp();
+            this.setFlags(EnumSet.of(Flag.TARGET));
+        }
+
+        @Override
+        public boolean canUse() {
+            this.ownerLastHurtBy = this.owner.getLastHurtByMob();
+            return this.owner.getLastHurtByMobTimestamp() != this.timestamp
+                    && this.canAttack(this.ownerLastHurtBy, combatConditions(this.mob))
+                    && wantsToAttack(this.ownerLastHurtBy, this.owner, this.mob);
+        }
+
+        @Override
+        public void start() {
+            this.mob.setTarget(this.ownerLastHurtBy);
+            this.timestamp = this.owner.getLastHurtByMobTimestamp();
+            super.start();
+        }
+    }
+
+    // Prioridade 2: ataca quem o dono atingiu (OwnerHurtTargetGoal)
+    private static class OwnerHurtTargetGoal extends TargetGoal {
+        private final Player owner;
+        private LivingEntity ownerLastHurt;
+        private int timestamp;
+
+        OwnerHurtTargetGoal(Mob mob, Player owner) {
+            super(mob, false);
+            this.owner = owner;
+            this.timestamp = owner.getLastHurtMobTimestamp();
+            this.setFlags(EnumSet.of(Flag.TARGET));
+        }
+
+        @Override
+        public boolean canUse() {
+            this.ownerLastHurt = this.owner.getLastHurtMob();
+            return this.owner.getLastHurtMobTimestamp() != this.timestamp
+                    && this.canAttack(this.ownerLastHurt, combatConditions(this.mob))
+                    && wantsToAttack(this.ownerLastHurt, this.owner, this.mob);
+        }
+
+        @Override
+        public void start() {
+            this.mob.setTarget(this.ownerLastHurt);
+            this.timestamp = this.owner.getLastHurtMobTimestamp();
+            super.start();
+        }
+    }
+
+    // Prioridade 3: revida quem atingiu o próprio espectro (HurtByTargetGoal, que no vanilla só aceita PathfinderMob)
+    private static class RetaliateGoal extends TargetGoal {
+        private final Player owner;
+        private int timestamp;
+
+        RetaliateGoal(Mob mob, Player owner) {
+            super(mob, true);
             this.owner = owner;
             this.setFlags(EnumSet.of(Flag.TARGET));
         }
 
         @Override
         public boolean canUse() {
-            if (this.mob.tickCount % 10 != 0) {
-                return false;
-            }
-            this.candidate = pick();
-            return this.candidate != null && this.candidate != this.mob.getTarget();
-        }
-
-        @Override
-        public boolean canContinueToUse() {
-            return false;
+            LivingEntity attacker = this.mob.getLastHurtByMob();
+            return this.mob.getLastHurtByMobTimestamp() != this.timestamp
+                    && this.canAttack(attacker, combatConditions(this.mob).ignoreLineOfSight().ignoreInvisibilityTesting())
+                    && wantsToAttack(attacker, this.owner, this.mob);
         }
 
         @Override
         public void start() {
-            this.mob.setTarget(this.candidate);
-        }
-
-        @Nullable
-        private LivingEntity pick() {
-            LivingEntity attacker = this.owner.getLastHurtByMob();
-            if (isValid(attacker)) {
-                return attacker;
-            }
-            LivingEntity attacked = this.owner.getLastHurtMob();
-            if (this.owner.tickCount - this.owner.getLastHurtMobTimestamp() < COMBAT_MEMORY_TICKS && isValid(attacked)) {
-                return attacked;
-            }
-            LivingEntity ownAttacker = this.mob.getLastHurtByMob();
-            return isValid(ownAttacker) ? ownAttacker : null;
-        }
-
-        private boolean isValid(@Nullable LivingEntity target) {
-            if (target == null || !target.isAlive() || target.level() != this.mob.level() || areAllies(this.mob, target)) {
-                return false;
-            }
-            if (target instanceof Player player && (player.isCreative() || player.isSpectator())) {
-                return false;
-            }
-            return this.mob.distanceToSqr(target) < TARGET_RANGE * TARGET_RANGE;
+            this.mob.setTarget(this.mob.getLastHurtByMob());
+            this.targetMob = this.mob.getTarget();
+            this.timestamp = this.mob.getLastHurtByMobTimestamp();
+            this.unseenMemoryTicks = 300;
+            super.start();
         }
     }
 
-    // Volta para perto do dono quando fica longe (mais longe ainda se estiver lutando)
+    // Segue o dono (FollowOwnerGoal do lobo: começa a 10 blocos, para a 2, teleporta a partir de 24;
+    // o lobo teleporta a partir de 12, mas 24 deixa o espectro andar mais antes de "pular" até o dono).
+    // No lobo, o ataque tem prioridade maior que seguir; aqui os goals de ataque são os do próprio mob e cada mob usa
+    // uma prioridade diferente, então o equivalente é: enquanto houver alvo vivo, o espectro luta em vez de seguir.
     private static class FollowOwnerGoal extends Goal {
+        private static final float START_DISTANCE = 10.0f;
+        private static final float STOP_DISTANCE = 2.0f;
+        private static final double TELEPORT_DISTANCE_SQR = 24.0 * 24.0;
+        private static final double SPEED = 1.0;
+
         private final Mob mob;
         private final Player owner;
+        private int timeToRecalcPath;
+        private float oldWaterCost;
 
         FollowOwnerGoal(Mob mob, Player owner) {
             this.mob = mob;
             this.owner = owner;
-            this.setFlags(EnumSet.of(Flag.MOVE));
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
         public boolean canUse() {
-            double limit = this.mob.getTarget() == null ? FOLLOW_DISTANCE : LEASH_DISTANCE;
-            return this.owner.isAlive() && this.owner.level() == this.mob.level()
-                    && this.mob.distanceToSqr(this.owner) > limit * limit;
+            return !isFighting() && !unableToMoveToOwner()
+                    && this.mob.distanceToSqr(this.owner) >= START_DISTANCE * START_DISTANCE;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return this.owner.isAlive() && this.owner.level() == this.mob.level()
-                    && this.mob.distanceToSqr(this.owner) > 3 * 3;
+            return !this.mob.getNavigation().isDone() && !isFighting() && !unableToMoveToOwner()
+                    && this.mob.distanceToSqr(this.owner) > STOP_DISTANCE * STOP_DISTANCE;
         }
 
         @Override
         public void start() {
-            this.mob.getNavigation().moveTo(this.owner, 1.2);
-        }
-
-        @Override
-        public void tick() {
-            if (this.mob.tickCount % 10 == 0) {
-                this.mob.getNavigation().moveTo(this.owner, 1.2);
-            }
+            this.timeToRecalcPath = 0;
+            this.oldWaterCost = this.mob.getPathfindingMalus(PathType.WATER);
+            this.mob.setPathfindingMalus(PathType.WATER, 0.0f);
         }
 
         @Override
         public void stop() {
             this.mob.getNavigation().stop();
+            this.mob.setPathfindingMalus(PathType.WATER, this.oldWaterCost);
+        }
+
+        @Override
+        public void tick() {
+            boolean teleport = this.mob.distanceToSqr(this.owner) >= TELEPORT_DISTANCE_SQR;
+            if (!teleport) {
+                this.mob.getLookControl().setLookAt(this.owner, 10.0f, this.mob.getMaxHeadXRot());
+            }
+            if (--this.timeToRecalcPath <= 0) {
+                this.timeToRecalcPath = this.adjustedTickDelay(10);
+                if (teleport) {
+                    teleportAroundOwner();
+                } else {
+                    this.mob.getNavigation().moveTo(this.owner, SPEED);
+                }
+            }
+        }
+
+        private boolean isFighting() {
+            LivingEntity target = this.mob.getTarget();
+            return target != null && target.isAlive();
+        }
+
+        private boolean unableToMoveToOwner() {
+            return !this.owner.isAlive() || this.owner.level() != this.mob.level() || this.owner.isSpectator()
+                    || this.mob.isPassenger() || this.mob.mayBeLeashed();
+        }
+
+        // TamableAnimal.teleportToAroundBlockPos: 10 tentativas num anel de 2 a 3 blocos em volta do dono
+        private void teleportAroundOwner() {
+            BlockPos center = this.owner.blockPosition();
+            RandomSource random = this.mob.getRandom();
+            for (int i = 0; i < 10; i++) {
+                int dx = random.nextIntBetweenInclusive(-3, 3);
+                int dz = random.nextIntBetweenInclusive(-3, 3);
+                if (Math.abs(dx) >= 2 || Math.abs(dz) >= 2) {
+                    int dy = random.nextIntBetweenInclusive(-1, 1);
+                    if (maybeTeleportTo(center.offset(dx, dy, dz))) {
+                        return;
+                    }
+                }
+            }
+        }
+
+        private boolean maybeTeleportTo(BlockPos pos) {
+            if (WalkNodeEvaluator.getPathTypeStatic(this.mob, pos) != PathType.WALKABLE
+                    || this.mob.level().getBlockState(pos.below()).getBlock() instanceof LeavesBlock
+                    || !this.mob.level().noCollision(this.mob, this.mob.getBoundingBox().move(pos.subtract(this.mob.blockPosition())))) {
+                return false;
+            }
+            this.mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, this.mob.getYRot(), this.mob.getXRot());
+            this.mob.getNavigation().stop();
+            return true;
         }
     }
 }

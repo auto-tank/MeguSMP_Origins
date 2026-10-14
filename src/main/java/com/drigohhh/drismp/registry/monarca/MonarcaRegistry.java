@@ -4,7 +4,9 @@ import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.entity.monarca.PossessionSpellEntity;
 import com.drigohhh.drismp.item.monarca.SpectralOrbItem;
 import com.drigohhh.drismp.monarca.UtopiaStorage;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -25,6 +27,7 @@ public class MonarcaRegistry {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, DriSMP.MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DriSMP.MODID);
+    public static final DeferredRegister.DataComponents DATA_COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, DriSMP.MODID);
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, DriSMP.MODID);
 
@@ -43,6 +46,13 @@ public class MonarcaRegistry {
             () -> new SpectralOrbItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant())
     );
 
+    // Marca do orbe cuja besta está em campo (contorno branco no baú da Utopia). Só vai pela rede, não é salva:
+    // o menu da Utopia recalcula a marca a cada tick a partir dos espectros vivos.
+    public static final Supplier<DataComponentType<Boolean>> IN_FIELD = DATA_COMPONENTS.registerComponentType(
+            "in_field",
+            builder -> builder.networkSynchronized(ByteBufCodecs.BOOL)
+    );
+
     // Orbes guardados na Utopia Assombrada de cada jogador (salvos com o jogador e mantidos ao morrer)
     public static final Supplier<AttachmentType<UtopiaStorage>> UTOPIA = ATTACHMENTS.register(
             "haunted_utopia",
@@ -56,6 +66,7 @@ public class MonarcaRegistry {
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
+        DATA_COMPONENTS.register(modBus);
         ATTACHMENTS.register(modBus);
     }
 }
