@@ -12,5 +12,7 @@
   "item.drismp.spectral_orb.named": "Orb: %s",
   "death.attack.drismp.unraveling": "%1$s came undone and could not redraw themselves",
   "death.attack.drismp.unraveling.player": "%1$s came undone and could not redraw themselves while escaping %2$s",
-  "effect.drismp.out_of_draft": "Out of the Draft"
+  "effect.drismp.out_of_draft": "Out of the Draft",
+  "entity.drismp.rift_portal": "Rift",
+  "biome.drismp.the_hollow": "The Hollow"
 }

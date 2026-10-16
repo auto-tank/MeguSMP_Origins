@@ -1,0 +1,12 @@
+{
+  "powers": [
+    "drismp:voidwalker/riftwalk"
+  ],
+  "icon": {
+    "id": "minecraft:ender_eye"
+  },
+  "order": 4,
+  "impact": 2,
+  "name": "Voidwalker (Teste)",
+  "description": "Caminha entre realidades, abrindo fendas para um vazio que só ele conhece."
+}

@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:ender_eye",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_riftwalk"
+  },
+  "name": "Riftwalk",
+  "description": "Abre uma fenda entre duas realidades. Canaliza por 10s com Lentidão III e, ao concluir, uma fenda se abre 2 blocos à sua frente por 5s. Quem atravessar a fenda vai para o The Hollow. Qualquer dano que você sofrer interrompe a canalização. Recarga: 10s depois de abrir a fenda ou da interrupção."
+}

@@ -5,6 +5,9 @@ import com.drigohhh.drismp.monarca.PossessionHud;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.tests.TestEntities;
+import com.drigohhh.drismp.registry.voidwalker.VoidwalkerRegistry;
+import com.drigohhh.drismp.voidwalker.TheHollow;
+import com.drigohhh.drismp.voidwalker.client.HollowEffects;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -19,6 +22,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -41,6 +45,13 @@ public class DriSMPClient {
         event.registerEntityRenderer(TestEntities.BLOOD_SPHERE.get(), NoopRenderer::new);
         event.registerEntityRenderer(TestEntities.PLASMA_BITE.get(), NoopRenderer::new);
         event.registerEntityRenderer(MonarcaRegistry.POSSESSION_SPELL.get(), NoopRenderer::new);
+        event.registerEntityRenderer(VoidwalkerRegistry.RIFT_PORTAL.get(), NoopRenderer::new);
+    }
+
+    // Céu roxo e vazio do The Hollow (o dimension_type aponta para este id em "effects")
+    @SubscribeEvent
+    public static void registerDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {
+        event.register(TheHollow.EFFECTS, new HollowEffects());
     }
 
     // Avisa o servidor assim que a tecla muda (ver SkillKeyPayload); o tick cobre telas abertas soltando as teclas

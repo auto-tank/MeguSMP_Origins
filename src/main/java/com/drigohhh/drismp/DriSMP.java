@@ -5,6 +5,7 @@ import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.resenha.GuanoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEffects;
 import com.drigohhh.drismp.registry.tests.TestEntities;
+import com.drigohhh.drismp.registry.voidwalker.VoidwalkerRegistry;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -29,6 +30,10 @@ public class DriSMP {
         // === MÓDULO: O INACABADO ===
         // ReturnTrace, LagGlitches e OutOfDraft se registram sozinhos via @EventBusSubscriber.
         InacabadoRegistry.register(modEventBus);
+
+        // === MÓDULO: VOIDWALKER ===
+        // Riftwalk e TheHollow se registram sozinhos via @EventBusSubscriber.
+        VoidwalkerRegistry.register(modEventBus);
 
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.

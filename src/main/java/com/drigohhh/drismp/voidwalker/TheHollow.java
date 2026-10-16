@@ -1,0 +1,386 @@
+package com.drigohhh.drismp.voidwalker;
+
+import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.registry.voidwalker.VoidwalkerRegistry;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundInitializeBorderPacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.border.BorderChangeListener;
+import net.minecraft.world.level.border.WorldBorder;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import java.util.List;
+
+// The Hollow: dimensão vazia do Voidwalker (dimension, dimension_type e biome nos JSONs de data/drismp; o céu e a
+// border invisível ficam em voidwalker/client). O espaço usável é o cubo de blocos de -10 a +10 em X, Y e Z:
+// - chão de bedrock em y = -10, colocado uma vez na primeira vez que o servidor sobe com a dimensão;
+// - world border de 21 blocos em volta (invisível no cliente), e nada fora dela;
+// - só dá para colocar blocos dentro do cubo, e o jogador é mantido dentro dele (inclusive no teto, que a border não cobre);
+// - a fenda do Riftwalk traz o jogador para cá (bringIn), na frente do Ponto Zero;
+// - no Ponto Zero (0, -8, 0) um portal que nunca fecha devolve o jogador para onde ele estava antes de entrar,
+//   gravado no instante em que ele viaja para cá (por qualquer meio: fenda, comando etc.).
+@EventBusSubscriber(modid = DriSMP.MODID)
+public final class TheHollow {
+    public static final ResourceKey<Level> LEVEL =
+            ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "the_hollow"));
+    // Mesmo id do "effects" do dimension_type: é por ele que o cliente acha o HollowEffects
+    public static final ResourceLocation EFFECTS = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "the_hollow");
+
+    // Limites do cubo, em coordenadas de bloco (inclusivos)
+    public static final int MIN = -10;
+    public static final int MAX = 10;
+    private static final int BORDER_SIZE = MAX - MIN + 1;
+    // Folga antes de empurrar o jogador de volta, para não brigar com arredondamentos do cliente encostado na border
+    private static final double CLAMP_TOLERANCE = 0.05;
+
+    // Portal do Ponto Zero: centro do bloco (0, -8, 0), com a base encostando no chão (topo da bedrock, y = -9),
+    // virado para o eixo Z (yaw 0, largura ao longo de X)
+    private static final Vec3 PORTAL_CENTER = new Vec3(0.5, -7.5, 0.5);
+    private static final float PORTAL_YAW = 0;
+    private static final AABB PORTAL_AREA = new AABB(
+            PORTAL_CENTER.x - RiftParticles.RADIUS_X, PORTAL_CENTER.y - RiftParticles.RADIUS_Y, PORTAL_CENTER.z - 0.25,
+            PORTAL_CENTER.x + RiftParticles.RADIUS_X, PORTAL_CENTER.y + RiftParticles.RADIUS_Y, PORTAL_CENTER.z + 0.25);
+    // Quem chega pela fenda aparece em pé no chão, 2 blocos à frente do portal e olhando para ele (yaw 180 = norte)
+    private static final Vec3 ARRIVAL = new Vec3(0.5, MIN + 1, 2.5);
+    private static final float ARRIVAL_YAW = 180;
+
+    private TheHollow() {}
+
+    public static boolean isHollow(Level level) {
+        return level.dimension() == LEVEL;
+    }
+
+    public static boolean isInside(BlockPos pos) {
+        return pos.getX() >= MIN && pos.getX() <= MAX
+                && pos.getY() >= MIN && pos.getY() <= MAX
+                && pos.getZ() >= MIN && pos.getZ() <= MAX;
+    }
+
+    // === Montagem da dimensão ===
+
+    @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        MinecraftServer server = event.getServer();
+        ServerLevel hollow = server.getLevel(LEVEL);
+        if (hollow == null) {
+            DriSMP.LOGGER.error("[DriSMP] Dimensão {} não carregou: confira os JSONs de dimension/dimension_type", LEVEL.location());
+            return;
+        }
+        applyBorder(hollow);
+        // O vanilla repassa toda mudança da border do Overworld (/worldborder) para as outras dimensões; este listener
+        // vem depois do repasse e devolve a border do The Hollow ao tamanho dela
+        server.overworld().getWorldBorder().addListener(new OverworldBorderListener(server));
+        buildFloorOnce(hollow);
+    }
+
+    // A border das outras dimensões não é salva pelo vanilla, então é reaplicada a cada vez que o servidor sobe.
+    // Sem aviso (vinheta vermelha): o cubo é tão pequeno que o jogador estaria sempre perto dela.
+    private static void applyBorder(ServerLevel hollow) {
+        WorldBorder border = hollow.getWorldBorder();
+        border.setCenter(0.5, 0.5);
+        border.setSize(BORDER_SIZE);
+        border.setWarningBlocks(0);
+        border.setWarningTime(0);
+    }
+
+    // O vanilla manda para o cliente sempre a border do Overworld; quem está no The Hollow precisa receber a dele
+    private static void sendBorder(ServerPlayer player) {
+        player.connection.send(new ClientboundInitializeBorderPacket(player.serverLevel().getWorldBorder()));
+    }
+
+    private static void buildFloorOnce(ServerLevel hollow) {
+        HollowData data = hollow.getDataStorage().computeIfAbsent(HollowData.FACTORY, HollowData.NAME);
+        if (data.floorBuilt) {
+            return;
+        }
+        for (int x = MIN; x <= MAX; x++) {
+            for (int z = MIN; z <= MAX; z++) {
+                hollow.setBlock(new BlockPos(x, MIN, z), Blocks.BEDROCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        data.floorBuilt = true;
+        data.setDirty();
+    }
+
+    // === Limites do cubo ===
+
+    @SubscribeEvent
+    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (event.getLevel() instanceof Level level && isHollow(level) && !isInside(event.getPos())) {
+            event.setCanceled(true);
+        }
+    }
+
+    // A border segura X e Z; aqui o jogador também fica entre o chão (topo da bedrock) e o teto (topo do bloco y = 10),
+    // e volta para dentro se escapar por outro meio (pérola, voo no criativo...)
+    @SubscribeEvent
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !isHollow(player.level()) || player.isSpectator()) {
+            return;
+        }
+        double halfWidth = player.getBbWidth() / 2;
+        double x = clamp(player.getX(), MIN + halfWidth, MAX + 1 - halfWidth);
+        double y = clamp(player.getY(), MIN + 1, MAX + 1 - player.getBbHeight());
+        double z = clamp(player.getZ(), MIN + halfWidth, MAX + 1 - halfWidth);
+        Vec3 from = player.position();
+        if (x != from.x || y != from.y || z != from.z) {
+            Vec3 motion = player.getDeltaMovement();
+            player.teleportTo(player.serverLevel(), x, y, z, player.getYRot(), player.getXRot());
+            player.setDeltaMovement(x != from.x ? 0 : motion.x, y != from.y ? 0 : motion.y, z != from.z ? 0 : motion.z);
+            player.resetFallDistance();
+        }
+    }
+
+    // Só mexe no valor se ele passou do limite mais que a folga
+    private static double clamp(double value, double min, double max) {
+        if (value < min - CLAMP_TOLERANCE) {
+            return min;
+        }
+        if (value > max + CLAMP_TOLERANCE) {
+            return max;
+        }
+        return value;
+    }
+
+    // === Entrada e saída ===
+
+    // Disparado antes da troca de dimensão, com o jogador ainda no lugar de onde saiu
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onTravel(EntityTravelToDimensionEvent event) {
+        if (event.isCanceled() || event.getDimension() != LEVEL || !(event.getEntity() instanceof ServerPlayer player)
+                || isHollow(player.level())) {
+            return;
+        }
+        player.setData(VoidwalkerRegistry.RETURN_POINT,
+                new ReturnPoint(player.level().dimension(), player.position(), player.getYRot(), player.getXRot()));
+    }
+
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (event.getTo() == LEVEL) {
+            sendBorder(player);
+        } else if (event.getFrom() == LEVEL) {
+            // Saiu (pelo portal ou por qualquer outro meio): o ponto de retorno não vale mais
+            player.removeData(VoidwalkerRegistry.RETURN_POINT);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && isHollow(player.level())) {
+            sendBorder(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && isHollow(player.level())) {
+            sendBorder(player);
+        }
+    }
+
+    // === Portal do Ponto Zero ===
+
+    @SubscribeEvent
+    public static void onLevelTick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !isHollow(level) || level.players().isEmpty()) {
+            return;
+        }
+        long tick = level.getGameTime();
+        RiftParticles.draw(level, PORTAL_CENTER, PORTAL_YAW, 1, tick, level.getRandom());
+        if (tick % 40 == 0) {
+            level.playSound(null, PORTAL_CENTER.x, PORTAL_CENTER.y, PORTAL_CENTER.z,
+                    SoundEvents.PORTAL_AMBIENT, SoundSource.BLOCKS, 0.6f, 0.5f);
+        }
+
+        // Cópia: quem atravessa sai da lista de jogadores da dimensão no meio do laço
+        for (ServerPlayer player : List.copyOf(level.players())) {
+            if (player.isAlive() && !player.isSpectator() && !player.isOnPortalCooldown()
+                    && player.getBoundingBox().intersects(PORTAL_AREA)) {
+                sendBack(player);
+            }
+        }
+    }
+
+    private static void sendBack(ServerPlayer player) {
+        MinecraftServer server = player.server;
+        ReturnPoint point = player.hasData(VoidwalkerRegistry.RETURN_POINT) ? player.getData(VoidwalkerRegistry.RETURN_POINT) : null;
+        ServerLevel target = point == null ? null : server.getLevel(point.dimension());
+        Vec3 position;
+        float yRot = player.getYRot();
+        float xRot = player.getXRot();
+        if (target == null) {
+            // Sem ponto de retorno (ou a dimensão de origem não existe mais): vai para o spawn do Overworld
+            target = server.overworld();
+            position = Vec3.atBottomCenterOf(target.getSharedSpawnPos());
+        } else {
+            position = point.position();
+            yRot = point.yRot();
+            xRot = point.xRot();
+        }
+        travel(player, target, findSafeSpot(target, player, position), yRot, xRot);
+        player.removeData(VoidwalkerRegistry.RETURN_POINT);
+    }
+
+    // Chamado pela fenda do Riftwalk: leva o jogador para a frente do Ponto Zero. O ponto de retorno é gravado
+    // pelo onTravel, com a posição em que ele estava ao atravessar a fenda.
+    public static void bringIn(ServerPlayer player) {
+        ServerLevel hollow = player.server.getLevel(LEVEL);
+        if (hollow == null || isHollow(player.level())) {
+            return;
+        }
+        travel(player, hollow, findSafeSpot(hollow, player, ARRIVAL), ARRIVAL_YAW, 0);
+    }
+
+    // Teleporte com partículas e som nas duas pontas. A recarga de portal do vanilla evita que o jogador
+    // seja mandado de volta logo de cara se chegar encostado num portal.
+    private static void travel(ServerPlayer player, ServerLevel target, Vec3 destination, float yRot, float xRot) {
+        ServerLevel from = player.serverLevel();
+        from.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0, player.getZ(),
+                30, 0.3, 0.6, 0.3, 0.1);
+        from.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.6f);
+
+        player.teleportTo(target, destination.x, destination.y, destination.z, yRot, xRot);
+        player.setDeltaMovement(Vec3.ZERO);
+        player.hurtMarked = true;
+        player.resetFallDistance();
+        player.setPortalCooldown();
+
+        target.sendParticles(ParticleTypes.REVERSE_PORTAL, destination.x, destination.y + 1.0, destination.z,
+                30, 0.3, 0.6, 0.3, 0.1);
+        target.playSound(null, destination.x, destination.y, destination.z,
+                SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.8f);
+    }
+
+    // A posição exata, se couber; senão o bloco de cima, e o de cima, até achar onde o jogador (em pé) caiba sem
+    // ficar dentro de blocos, de lava ou de fogo. Se a coluna inteira estiver tomada, vai para o topo dela.
+    private static Vec3 findSafeSpot(ServerLevel level, ServerPlayer player, Vec3 position) {
+        for (double y = position.y; y + player.getBbHeight() <= level.getMaxBuildHeight();
+             y = y == position.y ? Math.floor(position.y) + 1 : y + 1) {
+            AABB box = player.getDimensions(Pose.STANDING).makeBoundingBox(position.x, y, position.z);
+            loadChunks(level, box);
+            if (isSafe(level, player, box)) {
+                return new Vec3(position.x, y, position.z);
+            }
+        }
+        BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, BlockPos.containing(position));
+        return new Vec3(position.x, top.getY(), position.z);
+    }
+
+    private static boolean isSafe(ServerLevel level, ServerPlayer player, AABB box) {
+        return level.noCollision(player, box) && level.getBlockStatesIfLoaded(box)
+                .noneMatch(state -> state.getFluidState().is(FluidTags.LAVA) || state.is(BlockTags.FIRE));
+    }
+
+    // A checagem de colisão trata chunk não carregado como vazio, então carrega antes os chunks que a caixa toca
+    private static void loadChunks(ServerLevel level, AABB box) {
+        for (int cx = SectionPos.blockToSectionCoord(box.minX); cx <= SectionPos.blockToSectionCoord(box.maxX); cx++) {
+            for (int cz = SectionPos.blockToSectionCoord(box.minZ); cz <= SectionPos.blockToSectionCoord(box.maxZ); cz++) {
+                level.getChunk(cx, cz);
+            }
+        }
+    }
+
+    // Devolve a border do The Hollow depois que uma mudança na do Overworld foi repassada para ela,
+    // e reenvia para quem está lá dentro (o vanilla acabou de mandar a do Overworld para todo mundo)
+    private record OverworldBorderListener(MinecraftServer server) implements BorderChangeListener {
+        private void restore() {
+            ServerLevel hollow = this.server.getLevel(LEVEL);
+            if (hollow == null) {
+                return;
+            }
+            applyBorder(hollow);
+            for (ServerPlayer player : hollow.players()) {
+                sendBorder(player);
+            }
+        }
+
+        @Override
+        public void onBorderSizeSet(WorldBorder border, double size) {
+            restore();
+        }
+
+        @Override
+        public void onBorderSizeLerping(WorldBorder border, double oldSize, double newSize, long time) {
+            restore();
+        }
+
+        @Override
+        public void onBorderCenterSet(WorldBorder border, double x, double z) {
+            restore();
+        }
+
+        @Override
+        public void onBorderSetWarningTime(WorldBorder border, int warningTime) {
+            restore();
+        }
+
+        @Override
+        public void onBorderSetWarningBlocks(WorldBorder border, int warningBlocks) {
+            restore();
+        }
+
+        @Override
+        public void onBorderSetDamagePerBlock(WorldBorder border, double damagePerBlock) {
+            restore();
+        }
+
+        @Override
+        public void onBorderSetDamageSafeZOne(WorldBorder border, double damageSafeZone) {
+            restore();
+        }
+    }
+
+    // Salvo junto com a dimensão: se o chão de bedrock já foi colocado (para não recolocar a cada vez que o servidor sobe)
+    private static final class HollowData extends SavedData {
+        static final String NAME = DriSMP.MODID + "_the_hollow";
+        static final SavedData.Factory<HollowData> FACTORY = new SavedData.Factory<>(HollowData::new, HollowData::load, null);
+
+        boolean floorBuilt;
+
+        static HollowData load(CompoundTag tag, HolderLookup.Provider registries) {
+            HollowData data = new HollowData();
+            data.floorBuilt = tag.getBoolean("floor_built");
+            return data;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+            tag.putBoolean("floor_built", this.floorBuilt);
+            return tag;
+        }
+    }
+}
