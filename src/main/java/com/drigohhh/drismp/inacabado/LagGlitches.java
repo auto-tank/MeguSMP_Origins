@@ -132,10 +132,15 @@ public final class LagGlitches {
         }
     }
 
+    // Os traços que se soltam do corpo do Inacabado (também usados enquanto o Fora do Rascunho está ativo)
+    public static void traceParticles(ServerPlayer player) {
+        player.serverLevel().sendParticles(ParticleTypes.WHITE_ASH,
+                player.getX(), player.getY() + 1.0, player.getZ(), 8, 0.2, 0.5, 0.2, 0.0);
+    }
+
     private static void teleport(ServerPlayer player, Vec3 to) {
         ServerLevel level = player.serverLevel();
-        Vec3 from = player.position();
-        level.sendParticles(ParticleTypes.WHITE_ASH, from.x, from.y + 1.0, from.z, 8, 0.2, 0.5, 0.2, 0.0);
+        traceParticles(player);
         player.teleportTo(level, to.x, to.y, to.z, player.getYRot(), player.getXRot());
         player.resetFallDistance();
         level.playSound(null, to.x, to.y, to.z, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.3f, 1.8f);

@@ -3,5 +3,6 @@
   "item.drismp.spectral_orb": "Orbe Espectral",
   "item.drismp.spectral_orb.named": "Orbe: %s",
   "death.attack.drismp.unraveling": "%1$s se desfez e não conseguiu se refazer",
-  "death.attack.drismp.unraveling.player": "%1$s se desfez e não conseguiu se refazer enquanto fugia de %2$s"
+  "death.attack.drismp.unraveling.player": "%1$s se desfez e não conseguiu se refazer enquanto fugia de %2$s",
+  "effect.drismp.out_of_draft": "Fora do Rascunho"
 }

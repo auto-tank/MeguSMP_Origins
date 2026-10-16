@@ -1,5 +1,6 @@
 package com.drigohhh.drismp;
 
+import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.resenha.GuanoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEffects;
@@ -26,7 +27,8 @@ public class DriSMP {
         MonarcaRegistry.register(modEventBus);
 
         // === MÓDULO: O INACABADO ===
-        // ReturnTrace, LagGlitches e OutOfDraft se registram sozinhos via @EventBusSubscriber (sem registros próprios).
+        // ReturnTrace, LagGlitches e OutOfDraft se registram sozinhos via @EventBusSubscriber.
+        InacabadoRegistry.register(modEventBus);
 
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.
