@@ -1,6 +1,7 @@
 package com.drigohhh.drismp;
 
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
+import com.drigohhh.drismp.registry.itens.ItensRegistry;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.resenha.GuanoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEffects;
@@ -38,6 +39,9 @@ public class DriSMP {
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.
         GuanoRegistry.register(modEventBus);
+
+        // === MÓDULO: ITENS EXCLUSIVOS (só criativo / comando) ===
+        ItensRegistry.register(modEventBus);
 
         // === MÓDULO: ADMIN ===
         // TabHide e NameHide se registram sozinhos via @EventBusSubscriber.
