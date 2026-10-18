@@ -1,10 +1,11 @@
 package com.drigohhh.drismp;
 
+import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.drismp.registry.itens.ItensRegistry;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.resenha.GuanoRegistry;
-import com.drigohhh.drismp.registry.tests.TestEffects;
+import com.drigohhh.drismp.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.drismp.registry.tests.TestEntities;
 import com.drigohhh.drismp.registry.voidwalker.VoidwalkerRegistry;
 import com.mojang.logging.LogUtils;
@@ -20,9 +21,11 @@ public class DriSMP {
     public DriSMP(IEventBus modEventBus) {
         LOGGER.info("[DriSMP] Inicializando registros modulares...");
 
+        // === MÓDULO: EFEITOS COMPARTILHADOS (Corta-Cura etc.) ===
+        EfeitosRegistry.register(modEventBus);
+
         // === MÓDULO: SKILLS DE TESTE ===
         TestEntities.register(modEventBus);
-        TestEffects.register(modEventBus);
 
         // === MÓDULO: MONARCA ESPECTRAL ===
         // Possession, Spectres, UtopiaMenu e SkillKeyPayload se registram sozinhos via @EventBusSubscriber.
@@ -35,6 +38,10 @@ public class DriSMP {
         // === MÓDULO: VOIDWALKER ===
         // Riftwalk e TheHollow se registram sozinhos via @EventBusSubscriber.
         VoidwalkerRegistry.register(modEventBus);
+
+        // === MÓDULO: SCULK DEMON ===
+        // KeenHearing, AtrophiedEyes, CorruptedHeart, OldSeal e os do cliente se registram sozinhos via @EventBusSubscriber.
+        SculkDemonRegistry.register(modEventBus);
 
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.

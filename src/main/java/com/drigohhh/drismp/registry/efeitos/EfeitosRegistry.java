@@ -1,4 +1,4 @@
-package com.drigohhh.drismp.registry.tests;
+package com.drigohhh.drismp.registry.efeitos;
 
 import com.drigohhh.drismp.DriSMP;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -10,19 +10,21 @@ import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-public class TestEffects {
+// Efeitos usados por mais de uma origem
+public class EfeitosRegistry {
     public static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(BuiltInRegistries.MOB_EFFECT, DriSMP.MODID);
 
-    // Corta-Cura: enquanto durar, o alvo não recupera vida de nenhuma fonte (regeneração natural, poções, skills)
+    // Corta-Cura: enquanto durar, o alvo não recupera vida de nenhuma fonte (regeneração natural, poções, skills).
+    // Usado pelo Sifão Rúbeo (Vampiro) e pela ametista do Velho Selo (Sculk Demon).
     public static final DeferredHolder<MobEffect, MobEffect> HEAL_CUT = EFFECTS.register(
-            "test_heal_cut",
+            "heal_cut",
             () -> new MobEffect(MobEffectCategory.HARMFUL, 0x6B0000) {}
     );
 
     public static void register(IEventBus modBus) {
         EFFECTS.register(modBus);
-        NeoForge.EVENT_BUS.addListener(TestEffects::onHeal);
+        NeoForge.EVENT_BUS.addListener(EfeitosRegistry::onHeal);
     }
 
     private static void onHeal(LivingHealEvent event) {

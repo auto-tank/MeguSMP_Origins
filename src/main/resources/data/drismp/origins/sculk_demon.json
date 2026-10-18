@@ -1,0 +1,15 @@
+{
+  "powers": [
+    "drismp:sculk_demon/audicao_agucada",
+    "drismp:sculk_demon/coracao_corrompido",
+    "drismp:sculk_demon/velho_selo",
+    "drismp:sculk_demon/forma_alongada"
+  ],
+  "icon": {
+    "id": "minecraft:sculk_shrieker"
+  },
+  "order": 5,
+  "impact": 3,
+  "name": "Sculk Demon",
+  "description": "Uma criatura que passou tempo demais isolada na escuridão das profundezas. Seus olhos atrofiaram, e agora é o som que mostra o mundo."
+}

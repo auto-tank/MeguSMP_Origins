@@ -1,0 +1,24 @@
+{
+  "type": "neoorigins:multiple",
+  "hearing": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "drismp:keen_hearing",
+    "amount": 1.0,
+    "operation": "add_value"
+  },
+  "atrophied_eyes": {
+    "type": "neoorigins:condition_passive",
+    "interval": 20,
+    "entity_action": {
+      "type": "neoorigins:apply_effect",
+      "effect": "minecraft:blindness",
+      "duration": 60,
+      "amplifier": 0,
+      "is_ambient": false,
+      "show_particles": false,
+      "show_icon": false
+    }
+  },
+  "name": "Audição Aguçada",
+  "description": "Seus olhos atrofiaram: você vive cego e só enxerga bem de perto, mas ainda corre (pela tecla de correr) e dá golpes críticos. Em troca, toda entidade que fizer barulho (as mesmas vibrações que o Warden sente) a até 16 blocos fica destacada em ciano por 6s, e só você vê. Quem anda agachado não faz barulho."
+}

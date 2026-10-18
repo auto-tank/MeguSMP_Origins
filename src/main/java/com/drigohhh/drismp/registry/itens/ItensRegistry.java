@@ -21,7 +21,7 @@ public class ItensRegistry {
     // Raridade RARE deixa o nome ciano; resistente a fogo/lava (explosões ficam no próprio item)
     public static final DeferredItem<YgvarCrystalItem> YGVAR_CRYSTAL = ITEMS.register(
             "ygvar_crystal",
-            () -> new YgvarCrystalItem(new Item.Properties().rarity(Rarity.RARE).fireResistant())
+            () -> new YgvarCrystalItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant())
     );
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> DRISMP_TAB = CREATIVE_TABS.register(

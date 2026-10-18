@@ -17,11 +17,6 @@ public class YgvarCrystalItem extends Item {
         super(properties);
     }
 
-    @Override
-    public boolean isFoil(ItemStack stack) {
-        return true;
-    }
-
     // Caído no chão, resiste a explosões (o fogo já é coberto por fireResistant nas propriedades)
     @Override
     public boolean canBeHurtBy(ItemStack stack, DamageSource source) {

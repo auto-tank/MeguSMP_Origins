@@ -1,7 +1,7 @@
 package com.drigohhh.drismp.entity.tests;
 
 import com.drigohhh.drismp.DriSMP;
-import com.drigohhh.drismp.registry.tests.TestEffects;
+import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -216,7 +216,7 @@ public class BloodCircleEntity extends Entity {
             serverLevel().sendParticles(BLOOD_SPLASH, target.getX(), chest(target).y, target.getZ(),
                     20, 0.2, 0.2, 0.2, 0.15);
             if (target.isAlive()) {
-                target.addEffect(new MobEffectInstance(TestEffects.HEAL_CUT, HEAL_CUT_TICKS), this.caster);
+                target.addEffect(new MobEffectInstance(EfeitosRegistry.HEAL_CUT, HEAL_CUT_TICKS), this.caster);
             }
         }
 
