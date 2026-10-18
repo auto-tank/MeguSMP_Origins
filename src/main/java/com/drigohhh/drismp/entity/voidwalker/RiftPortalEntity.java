@@ -23,9 +23,9 @@ import java.util.UUID;
 
 // Fenda do Riftwalk: aberta por Riftwalk ao fim da canalização, 2 blocos à frente do Voidwalker e de frente para ele.
 // É uma elipse em pé desenhada com partículas pelo servidor (o cliente não renderiza nada, ver RiftParticles). Abre
-// crescendo, fica aberta e se fecha encolhendo. Quem atravessa enquanto ela está aberta vai para o The Hollow.
+// crescendo, fica aberta pelo mesmo tempo que o Voidwalker canalizou e se fecha encolhendo. Quem atravessa enquanto
+// ela está aberta vai para o The Hollow.
 public class RiftPortalEntity extends Entity {
-    public static final int LIFETIME_TICKS = 5 * 20;
     private static final int GROW_TICKS = 10;
     private static final double FORWARD_DISTANCE = 2.0;
 
@@ -34,6 +34,8 @@ public class RiftPortalEntity extends Entity {
     // gameTime do mundo em que a fenda fecha. O relógio do mundo anda mesmo quando o chunk da fenda para de ser
     // processado (ninguém por perto, por exemplo com o Voidwalker no The Hollow), então ela fecha na hora certa.
     private long closesAt;
+    // Quanto tempo ela fica aberta (o mesmo tempo que o Voidwalker canalizou, ver Riftwalk)
+    private int lifetime;
     private int age;
     // Quem já atravessou esta fenda: se voltar do The Hollow enquanto ela ainda está aberta, não é puxado de novo
     private final Set<UUID> transported = new HashSet<>();
@@ -43,14 +45,15 @@ public class RiftPortalEntity extends Entity {
         this.noPhysics = true;
     }
 
-    public static void open(ServerPlayer owner) {
+    public static void open(ServerPlayer owner, int lifetimeTicks) {
         RiftPortalEntity portal = new RiftPortalEntity(VoidwalkerRegistry.RIFT_PORTAL.get(), owner.level());
         portal.owner = owner.getUUID();
         // 2 blocos à frente, na direção horizontal para onde o Voidwalker olha
         Vec3 forward = Vec3.directionFromRotation(0, owner.getYRot()).scale(FORWARD_DISTANCE);
         portal.setPos(owner.getX() + forward.x, owner.getY(), owner.getZ() + forward.z);
         portal.setYRot(owner.getYRot());
-        portal.closesAt = owner.level().getGameTime() + LIFETIME_TICKS;
+        portal.lifetime = lifetimeTicks;
+        portal.closesAt = owner.level().getGameTime() + lifetimeTicks;
         if (!owner.level().addFreshEntity(portal)) {
             return;
         }
@@ -90,7 +93,7 @@ public class RiftPortalEntity extends Entity {
             close();
             return;
         }
-        this.age = LIFETIME_TICKS - (int) remaining;
+        this.age = this.lifetime - (int) remaining;
         RiftParticles.draw(serverLevel(), center(), this.getYRot(), scale(), this.age, this.random);
         if (this.age % 40 == 0) {
             playSound(SoundEvents.PORTAL_AMBIENT, 0.6f, 0.5f);
@@ -130,7 +133,7 @@ public class RiftPortalEntity extends Entity {
     // Tamanho de 0 a 1: cresce nos primeiros GROW_TICKS e encolhe nos últimos
     private double scale() {
         double opening = Math.min(1, this.age / (double) GROW_TICKS);
-        double closing = Math.min(1, (LIFETIME_TICKS - this.age) / (double) GROW_TICKS);
+        double closing = Math.min(1, (this.lifetime - this.age) / (double) GROW_TICKS);
         double t = Math.min(opening, closing);
         return 1 - (1 - t) * (1 - t);
     }

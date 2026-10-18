@@ -6,6 +6,7 @@ import com.drigohhh.drismp.registry.itens.ItensRegistry;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.resenha.GuanoRegistry;
 import com.drigohhh.drismp.registry.sculkdemon.SculkDemonRegistry;
+import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEntities;
 import com.drigohhh.drismp.registry.voidwalker.VoidwalkerRegistry;
 import com.mojang.logging.LogUtils;
@@ -42,6 +43,10 @@ public class DriSMP {
         // === MÓDULO: SCULK DEMON ===
         // KeenHearing, AtrophiedEyes, CorruptedHeart, OldSeal e os do cliente se registram sozinhos via @EventBusSubscriber.
         SculkDemonRegistry.register(modEventBus);
+
+        // === MÓDULO: TECELÃO DE ILUSÕES ===
+        // DuplicateProjection, CloneStrikePayload e CloneStrikeInput se registram sozinhos via @EventBusSubscriber.
+        TecelaoRegistry.register(modEventBus);
 
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.

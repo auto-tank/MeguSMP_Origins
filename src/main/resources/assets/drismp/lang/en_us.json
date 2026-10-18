@@ -21,5 +21,6 @@
   "death.attack.drismp.unraveling.player": "%1$s came undone and could not redraw themselves while escaping %2$s",
   "effect.drismp.out_of_draft": "Out of the Draft",
   "entity.drismp.rift_portal": "Rift",
+  "entity.drismp.illusion_clone": "Decoy",
   "biome.drismp.the_hollow": "The Hollow"
 }
