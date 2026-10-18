@@ -70,7 +70,8 @@ public class IllusionCloneEntity extends LivingEntity {
     // Só no servidor
     private double reach;
     private int hitsTaken;
-    private long lastHitTaken = Long.MIN_VALUE;
+    // Ticks até poder contar outro golpe recebido
+    private int hitCooldown;
     private final Map<UUID, Long> lastStrikes = new HashMap<>();
 
     public IllusionCloneEntity(EntityType<? extends IllusionCloneEntity> type, Level level) {
@@ -135,6 +136,9 @@ public class IllusionCloneEntity extends LivingEntity {
         // LivingEntity sozinha não anda a animação do golpe (quem faz isso são Mob e Player)
         updateSwingTime();
         lockRotation();
+        if (hitCooldown > 0) {
+            hitCooldown--;
+        }
         if (!level().isClientSide && !DuplicateProjection.isActive(this)) {
             discard();
         }
@@ -228,11 +232,10 @@ public class IllusionCloneEntity extends LivingEntity {
                 || amount <= 0) {
             return false;
         }
-        long now = level().getGameTime();
-        if (now - lastHitTaken < HIT_INTERVAL_TICKS) {
+        if (hitCooldown > 0) {
             return false;
         }
-        lastHitTaken = now;
+        hitCooldown = HIT_INTERVAL_TICKS;
         level().broadcastDamageEvent(this, source);
         if (++hitsTaken >= HITS_TO_BREAK) {
             dissolve();
