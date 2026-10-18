@@ -40,7 +40,8 @@ public class DriSMP {
         VoidwalkerRegistry.register(modEventBus);
 
         // === MÓDULO: SCULK DEMON ===
-        // KeenHearing, AtrophiedEyes, CorruptedHeart, OldSeal e os do cliente se registram sozinhos via @EventBusSubscriber.
+        // KeenHearing, AtrophiedEyes, CorruptedHeart, OldSeal, SubterraneanHaunt e os do cliente se registram sozinhos
+        // via @EventBusSubscriber.
         SculkDemonRegistry.register(modEventBus);
 
         // === MÓDULO: RESENHA (easter eggs e memes) ===

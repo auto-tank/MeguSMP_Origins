@@ -2,6 +2,7 @@ package com.drigohhh.drismp.sculkdemon.client;
 
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.sculkdemon.KeenHearing;
+import com.drigohhh.drismp.sculkdemon.SubterraneanHaunt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.FogRenderer;
@@ -24,6 +25,8 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
 public final class AtrophiedEyesClient {
     private static final float SIGHT_RANGE = 7.0f;
+    // Submerso num tapete de sculk (Assombração Subterrânea) a visão se expande
+    private static final float SCULK_SIGHT_RANGE = 32.0f;
     // Mesmo limite do vanilla para começar a correr (LocalPlayer.hasEnoughImpulseToStartSprinting)
     private static final float SPRINT_IMPULSE = 0.8f;
     private static final float SPRINT_MIN_FOOD = 6.0f;
@@ -37,18 +40,19 @@ public final class AtrophiedEyesClient {
     // LOWEST: depois de qualquer outro mod que mexa na névoa, para os 7 blocos serem a palavra final
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onRenderFog(ViewportEvent.RenderFog event) {
+        LocalPlayer me = Minecraft.getInstance().player;
         // Lava e neve em pó têm névoa própria, mais curta, que vem antes da Cegueira no vanilla
-        if (!isAtrophied(Minecraft.getInstance().player)
-                || event.getType() == FogType.LAVA || event.getType() == FogType.POWDER_SNOW) {
+        if (!isAtrophied(me) || event.getType() == FogType.LAVA || event.getType() == FogType.POWDER_SNOW) {
             return;
         }
+        float range = SubterraneanHaunt.burrowLevel(me) >= 2 ? SCULK_SIGHT_RANGE : SIGHT_RANGE;
         // Mesmas proporções da Cegueira vanilla (FogRenderer.BlindnessFogFunction), só com outra distância
         if (event.getMode() == FogRenderer.FogMode.FOG_SKY) {
             event.setNearPlaneDistance(0.0f);
-            event.setFarPlaneDistance(SIGHT_RANGE * 0.8f);
+            event.setFarPlaneDistance(range * 0.8f);
         } else {
-            event.setNearPlaneDistance(SIGHT_RANGE * 0.25f);
-            event.setFarPlaneDistance(SIGHT_RANGE);
+            event.setNearPlaneDistance(range * 0.25f);
+            event.setFarPlaneDistance(range);
         }
         event.setCanceled(true);
     }
@@ -57,7 +61,9 @@ public final class AtrophiedEyesClient {
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer me = minecraft.player;
-        if (me == null || me.isSprinting() || !minecraft.options.keySprint.isDown() || !isAtrophied(me)) {
+        // Submerso (rastejando) não se corre: a Assombração Subterrânea já cuida da velocidade
+        if (me == null || me.isSprinting() || !minecraft.options.keySprint.isDown() || !isAtrophied(me)
+                || SubterraneanHaunt.isBurrowed(me)) {
             return;
         }
         if (canStartSprintingIgnoringBlindness(me)) {

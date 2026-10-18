@@ -3,7 +3,9 @@ package com.drigohhh.drismp.sculkdemon;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.drismp.registry.sculkdemon.SculkDemonRegistry;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,12 +23,14 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-// Velho Selo: a até 16 blocos de sculk o Sculk Demon se regenera de graça; com almas guardadas no Coração,
-// 3x mais rápido gastando essas almas.
+// Velho Selo: a até 16 blocos de sculk o Sculk Demon se regenera de graça, meio coração a cada 2s; com almas
+// guardadas no Coração, no ritmo de uma Regeneração V, gastando 1 alma por meio coração curado.
 // A até 16 blocos de ametista, o material da antiga Prisão, o selo desperta: ele fica surdo (a Audição Aguçada
 // para de destacar), com Lentidão III e Corta-Cura, que também anula a cura do sculk.
 // Levar um golpe de fragmento de ametista aplica Corta-Cura por 10s.
@@ -39,15 +43,27 @@ public final class OldSeal {
     private static final int SEAL_EFFECT_TICKS = 40;
     private static final int SEAL_SLOWNESS_AMPLIFIER = 2;
     private static final int AMETHYST_HIT_HEAL_CUT_TICKS = 20 * 10;
-    // Cura por segundo perto de sculk: 0,5/s de graça, sem mexer na barra de chamas. Com almas guardadas no Coração,
-    // 1,5/s (3x) gastando 1 alma por ponto de vida curado: 6 de exaustão/s, o dobro do custo vanilla no ritmo base.
-    // Só as almas guardadas pagam: se acabarem no meio, a barra de chamas não é tocada.
-    private static final float BASE_HEAL = 0.5f;
-    private static final float SOUL_HEAL = BASE_HEAL * 3;
-    private static final float SOUL_EXHAUSTION_PER_HEALTH = 4.0f;
+    // Cura perto de sculk em pulsos de 1 de vida (meio coração), como o efeito Regeneração (50 >> nível ticks):
+    // - de graça, sem mexer na barra de chamas: 1 pulso a cada 40 ticks (0,5/s);
+    // - com almas guardadas: o ritmo da Regeneração V (a da maçã encantada antiga: 50 >> 4 = a cada 3 ticks,
+    //   ~6,7/s), gastando 1 alma por pulso (4 de exaustão, que o Coração Corrompido tira das almas guardadas).
+    private static final float HEAL_PER_PULSE = 1.0f;
+    private static final int BASE_HEAL_INTERVAL = 40;
+    private static final int SOUL_REGEN_AMPLIFIER = 4;
+    private static final int SOUL_HEAL_INTERVAL = 50 >> SOUL_REGEN_AMPLIFIER;
+    private static final float EXHAUSTION_PER_SOUL = 4.0f;
+    // Textos fixos em português, iguais em qualquer idioma do jogo
+    private static final Component HEALING_MESSAGE =
+            Component.literal("Ressonar com o Sculk próximo está curando seus ferimentos...").withStyle(ChatFormatting.AQUA);
+    private static final Component SEALED_MESSAGE =
+            Component.literal("A Ametista restringe seus poderes...").withStyle(ChatFormatting.LIGHT_PURPLE);
 
-    // Sculk Demons que estão perto de ametista agora (só no servidor)
+    // Sculk Demons que estão perto de ametista / de sculk na última checagem (só no servidor)
     private static final Set<UUID> SEALED = new HashSet<>();
+    private static final Set<UUID> NEAR_SCULK = new HashSet<>();
+    // Até quando (tempo de jogo) vai o Corta-Cura de um golpe de ametista: só ele troca o aviso de cura pelo roxo,
+    // um Corta-Cura de outra origem (Sifão Rúbeo do Vampiro) não
+    private static final Map<UUID, Long> AMETHYST_HIT_UNTIL = new HashMap<>();
 
     private OldSeal() {}
 
@@ -64,41 +80,70 @@ public final class OldSeal {
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % CHECK_INTERVAL != 0) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        UUID id = player.getUUID();
         if (!hasOldSeal(player) || player.isSpectator()) {
-            SEALED.remove(player.getUUID());
+            SEALED.remove(id);
+            NEAR_SCULK.remove(id);
+            AMETHYST_HIT_UNTIL.remove(id);
             return;
         }
 
-        Proximity near = scan(player.serverLevel(), player.blockPosition());
-        if (near.amethyst()) {
-            SEALED.add(player.getUUID());
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SEAL_EFFECT_TICKS,
-                    SEAL_SLOWNESS_AMPLIFIER, false, false, true));
-            player.addEffect(new MobEffectInstance(EfeitosRegistry.HEAL_CUT, SEAL_EFFECT_TICKS, 0, false, false, true));
-        } else {
-            SEALED.remove(player.getUUID());
-        }
-
-        if (near.sculk() && player.getHealth() < player.getMaxHealth()) {
-            int souls = CorruptedHeart.getSouls(player);
-            boolean soulPowered = souls > 0;
-            float before = player.getHealth();
-            // Passa pelo heal() normal: o Corta-Cura (da ametista ou de um golpe) cancela, e aí nada é gasto
-            player.heal(soulPowered ? SOUL_HEAL : BASE_HEAL);
-            float healed = player.getHealth() - before;
-            if (healed > 0) {
-                if (soulPowered) {
-                    // A exaustão vira almas no Coração Corrompido; limitada às almas que existem para não sobrar
-                    // exaustão que o vanilla tiraria da barra de chamas
-                    player.causeFoodExhaustion(Math.min(healed, souls) * SOUL_EXHAUSTION_PER_HEALTH);
+        // A varredura de blocos é a parte cara: 1 vez por segundo. Os pulsos de cura usam o resultado dela.
+        if (player.tickCount % CHECK_INTERVAL == 0) {
+            Proximity near = scan(player.serverLevel(), player.blockPosition());
+            if (near.amethyst()) {
+                SEALED.add(id);
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SEAL_EFFECT_TICKS,
+                        SEAL_SLOWNESS_AMPLIFIER, false, false, true));
+                player.addEffect(new MobEffectInstance(EfeitosRegistry.HEAL_CUT, SEAL_EFFECT_TICKS, 0, false, false, true));
+            } else {
+                SEALED.remove(id);
+            }
+            if (near.sculk()) {
+                NEAR_SCULK.add(id);
+                // Na action bar, como o aviso do Riftwalk, enquanto haveria cura: a ametista (por perto ou o golpe
+                // de uma) troca o aviso de cura pelo de restrição, porque o Corta-Cura dela está anulando a cura
+                // Submersa, a action bar mostra a contagem da Assombração Subterrânea no lugar destes avisos
+                if (player.getHealth() < player.getMaxHealth() && !SubterraneanHaunt.isBurrowed(player)) {
+                    if (near.amethyst() || isAmethystHitActive(player)) {
+                        player.displayClientMessage(SEALED_MESSAGE, true);
+                    } else if (!player.hasEffect(EfeitosRegistry.HEAL_CUT)) {
+                        player.displayClientMessage(HEALING_MESSAGE, true);
+                    }
                 }
-                player.serverLevel().sendParticles(ParticleTypes.SCULK_SOUL, player.getX(), player.getY() + 1.0,
-                        player.getZ(), soulPowered ? 4 : 2, 0.3, 0.4, 0.3, 0.02);
+            } else {
+                NEAR_SCULK.remove(id);
             }
         }
+
+        if (NEAR_SCULK.contains(id) && player.getHealth() < player.getMaxHealth()) {
+            healPulse(player);
+        }
+    }
+
+    private static void healPulse(ServerPlayer player) {
+        boolean soulPowered = CorruptedHeart.getSouls(player) > 0;
+        if (player.tickCount % (soulPowered ? SOUL_HEAL_INTERVAL : BASE_HEAL_INTERVAL) != 0) {
+            return;
+        }
+        float before = player.getHealth();
+        // Passa pelo heal() normal: o Corta-Cura (da ametista ou de um golpe) cancela, e aí nada é gasto
+        player.heal(HEAL_PER_PULSE);
+        float healed = player.getHealth() - before;
+        if (healed <= 0) {
+            return;
+        }
+        if (soulPowered) {
+            // Gasto proporcional ao que curou de fato (1 alma por meio coração): perto da vida cheia o pulso cura
+            // menos e cobra menos. A fração fica na exaustão até completar uma alma, como a fome vanilla.
+            // Só pulsa com pelo menos 1 alma guardada, então nada vaza para a barra de chamas.
+            player.causeFoodExhaustion(healed / HEAL_PER_PULSE * EXHAUSTION_PER_SOUL);
+        }
+        player.serverLevel().sendParticles(ParticleTypes.SCULK_SOUL, player.getX(), player.getY() + 1.0,
+                player.getZ(), soulPowered ? 2 : 1, 0.3, 0.4, 0.3, 0.02);
     }
 
     @SubscribeEvent
@@ -111,12 +156,29 @@ public final class OldSeal {
         if (source.getEntity() instanceof LivingEntity attacker && source.getDirectEntity() == attacker
                 && attacker.getMainHandItem().is(SculkDemonRegistry.AMETHYST_WEAPONS)) {
             player.addEffect(new MobEffectInstance(EfeitosRegistry.HEAL_CUT, AMETHYST_HIT_HEAL_CUT_TICKS), attacker);
+            AMETHYST_HIT_UNTIL.put(player.getUUID(), player.level().getGameTime() + AMETHYST_HIT_HEAL_CUT_TICKS);
+            player.displayClientMessage(SEALED_MESSAGE, true);
         }
+    }
+
+    // O Corta-Cura do golpe ainda vale (e não foi tirado por leite ou outra coisa)
+    private static boolean isAmethystHitActive(ServerPlayer player) {
+        Long until = AMETHYST_HIT_UNTIL.get(player.getUUID());
+        if (until == null) {
+            return false;
+        }
+        if (player.level().getGameTime() >= until || !player.hasEffect(EfeitosRegistry.HEAL_CUT)) {
+            AMETHYST_HIT_UNTIL.remove(player.getUUID());
+            return false;
+        }
+        return true;
     }
 
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         SEALED.remove(event.getEntity().getUUID());
+        NEAR_SCULK.remove(event.getEntity().getUUID());
+        AMETHYST_HIT_UNTIL.remove(event.getEntity().getUUID());
     }
 
     // Procura blocos de sculk e de ametista numa esfera de 16 blocos. Pula as seções de chunk (16x16x16) cuja paleta

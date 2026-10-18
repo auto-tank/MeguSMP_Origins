@@ -3,7 +3,9 @@
     "drismp:sculk_demon/audicao_agucada",
     "drismp:sculk_demon/coracao_corrompido",
     "drismp:sculk_demon/velho_selo",
-    "drismp:sculk_demon/forma_alongada"
+    "drismp:sculk_demon/forma_alongada",
+    "drismp:sculk_demon/existencia_alheia",
+    "drismp:sculk_demon/assombracao_subterranea"
   ],
   "icon": {
     "id": "minecraft:sculk_shrieker"

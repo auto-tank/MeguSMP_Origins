@@ -28,10 +28,17 @@ public class SculkDemonRegistry {
 
     // Almas guardadas no Coração Corrompido. O valor base é a contagem: fica salvo com o jogador e chega ao cliente
     // (contador do HUD) pela sincronização normal de atributos, sem pacote próprio.
-    public static final int SOUL_CAP = 100;
+    public static final int SOUL_CAP = 105;
     public static final DeferredHolder<Attribute, Attribute> SOULS = ATTRIBUTES.register(
             "souls",
             () -> new RangedAttribute("attribute.drismp.souls", 0.0, 0.0, SOUL_CAP).setSyncable(true)
+    );
+
+    // Assombração Subterrânea: 1 = submerso, 2 = submerso sobre sculk. Vai como modificador temporário (não fica salvo)
+    // e, por ser sincronizado, todos os clientes sabem quem esconder e o próprio jogador ajusta pose e névoa.
+    public static final DeferredHolder<Attribute, Attribute> BURROWED = ATTRIBUTES.register(
+            "burrowed",
+            () -> new RangedAttribute("attribute.drismp.burrowed", 0.0, 0.0, 2.0).setSyncable(true)
     );
 
     // Blocos editáveis por datapack: o que cura (sculk) e o que sela (ametista) num raio de 16 blocos
@@ -51,6 +58,7 @@ public class SculkDemonRegistry {
         event.add(EntityType.PLAYER, CORRUPTED_HEART);
         event.add(EntityType.PLAYER, OLD_SEAL);
         event.add(EntityType.PLAYER, SOULS);
+        event.add(EntityType.PLAYER, BURROWED);
     }
 
     private static DeferredHolder<Attribute, Attribute> marker(String name) {
