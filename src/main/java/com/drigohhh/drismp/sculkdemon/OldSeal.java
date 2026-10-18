@@ -25,8 +25,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-// Velho Selo: a até 16 blocos de sculk o Sculk Demon se regenera gastando a barra de chamas, como a regeneração
-// vanilla gasta saturação/fome; com almas guardadas no Coração, 3x mais rápido gastando o dobro.
+// Velho Selo: a até 16 blocos de sculk o Sculk Demon se regenera de graça; com almas guardadas no Coração,
+// 3x mais rápido gastando essas almas.
 // A até 16 blocos de ametista, o material da antiga Prisão, o selo desperta: ele fica surdo (a Audição Aguçada
 // para de destacar), com Lentidão III e Corta-Cura, que também anula a cura do sculk.
 // Levar um golpe de fragmento de ametista aplica Corta-Cura por 10s.
@@ -39,14 +39,11 @@ public final class OldSeal {
     private static final int SEAL_EFFECT_TICKS = 40;
     private static final int SEAL_SLOWNESS_AMPLIFIER = 2;
     private static final int AMETHYST_HIT_HEAL_CUT_TICKS = 20 * 10;
-    // Cura por segundo perto de sculk, paga como a regeneração vanilla paga com saturação/fome:
-    // - só com a barra de chamas: 0,5/s (1x), a 6 de exaustão por ponto de vida (custo vanilla) = 3/s (1x);
-    // - com almas guardadas: 1,5/s (3x), a 4 de exaustão por ponto de vida = 6/s (2x);
-    // - sem almas e com a barra vazia: não cura.
-    // A exaustão sai primeiro das almas guardadas (Coração Corrompido) e depois da barra de chamas.
+    // Cura por segundo perto de sculk: 0,5/s de graça, sem mexer na barra de chamas. Com almas guardadas no Coração,
+    // 1,5/s (3x) gastando 1 alma por ponto de vida curado: 6 de exaustão/s, o dobro do custo vanilla no ritmo base.
+    // Só as almas guardadas pagam: se acabarem no meio, a barra de chamas não é tocada.
     private static final float BASE_HEAL = 0.5f;
     private static final float SOUL_HEAL = BASE_HEAL * 3;
-    private static final float EXHAUSTION_PER_HEALTH = 6.0f;
     private static final float SOUL_EXHAUSTION_PER_HEALTH = 4.0f;
 
     // Sculk Demons que estão perto de ametista agora (só no servidor)
@@ -85,17 +82,21 @@ public final class OldSeal {
             SEALED.remove(player.getUUID());
         }
 
-        boolean hasSouls = CorruptedHeart.getSouls(player) > 0;
-        boolean hasFuel = hasSouls || player.getFoodData().getFoodLevel() > 0;
-        if (near.sculk() && hasFuel && player.getHealth() < player.getMaxHealth()) {
+        if (near.sculk() && player.getHealth() < player.getMaxHealth()) {
+            int souls = CorruptedHeart.getSouls(player);
+            boolean soulPowered = souls > 0;
             float before = player.getHealth();
             // Passa pelo heal() normal: o Corta-Cura (da ametista ou de um golpe) cancela, e aí nada é gasto
-            player.heal(hasSouls ? SOUL_HEAL : BASE_HEAL);
+            player.heal(soulPowered ? SOUL_HEAL : BASE_HEAL);
             float healed = player.getHealth() - before;
             if (healed > 0) {
-                player.causeFoodExhaustion(healed * (hasSouls ? SOUL_EXHAUSTION_PER_HEALTH : EXHAUSTION_PER_HEALTH));
+                if (soulPowered) {
+                    // A exaustão vira almas no Coração Corrompido; limitada às almas que existem para não sobrar
+                    // exaustão que o vanilla tiraria da barra de chamas
+                    player.causeFoodExhaustion(Math.min(healed, souls) * SOUL_EXHAUSTION_PER_HEALTH);
+                }
                 player.serverLevel().sendParticles(ParticleTypes.SCULK_SOUL, player.getX(), player.getY() + 1.0,
-                        player.getZ(), hasSouls ? 4 : 2, 0.3, 0.4, 0.3, 0.02);
+                        player.getZ(), soulPowered ? 4 : 2, 0.3, 0.4, 0.3, 0.02);
             }
         }
     }

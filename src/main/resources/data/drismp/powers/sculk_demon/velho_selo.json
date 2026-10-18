@@ -4,5 +4,5 @@
   "amount": 1.0,
   "operation": "add_value",
   "name": "Velho Selo",
-  "description": "A até 16 blocos de um bloco de sculk você se regenera gastando a barra de chamas, como a saturação. Com almas guardadas no Coração, a cura é 3x mais rápida e gasta o dobro (primeiro as almas guardadas). Sem almas e com a barra vazia, não há cura. A até 16 blocos de ametista, o selo da antiga Prisão desperta: o cristal absorve o som e você fica surdo (a Audição Aguçada para), com Lentidão III e Corta-Cura. Levar um golpe de fragmento de ametista aplica Corta-Cura por 10s."
+  "description": "A até 16 blocos de um bloco de sculk você se regenera. Com almas guardadas no Coração, a cura é 3x mais rápida, mas gasta essas almas. A até 16 blocos de ametista, o selo da antiga Prisão desperta: o cristal absorve o som e você fica surdo (a Audição Aguçada para), com Lentidão III e Corta-Cura. Levar um golpe de fragmento de ametista aplica Corta-Cura por 10s."
 }
