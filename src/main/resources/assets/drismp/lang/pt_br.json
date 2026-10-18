@@ -22,5 +22,6 @@
   "death.attack.drismp.unraveling.player": "%1$s se desfez e não conseguiu se refazer enquanto fugia de %2$s",
   "effect.drismp.out_of_draft": "Fora do Rascunho",
   "entity.drismp.rift_portal": "Fenda",
+  "entity.drismp.illusion_clone": "Duplicata",
   "biome.drismp.the_hollow": "The Hollow"
 }

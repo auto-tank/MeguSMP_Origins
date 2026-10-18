@@ -1,0 +1,12 @@
+{
+  "powers": [
+    "drismp:tecelao/projecao_de_duplicatas"
+  ],
+  "icon": {
+    "id": "minecraft:emerald"
+  },
+  "order": 6,
+  "impact": 2,
+  "name": "Tecelão de Ilusões",
+  "description": "Marcado pela instabilidade do Cristal de Ygvar, tece cópias de si mesmo que enganam até os olhos mais atentos."
+}

@@ -3,6 +3,7 @@ package com.drigohhh.drismp.voidwalker;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.registry.voidwalker.VoidwalkerRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import net.minecraft.world.level.border.BorderChangeListener;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -34,14 +36,16 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.PistonEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.List;
 
-// The Hollow: dimensão vazia do Voidwalker (dimension, dimension_type e biome nos JSONs de data/drismp; o céu e a
-// border invisível ficam em voidwalker/client). O espaço usável é o cubo de blocos de -10 a +10 em X, Y e Z:
+// The Hollow: dimensão vazia do Voidwalker (dimension, dimension_type e biome nos JSONs de data/drismp). O céu é o
+// do End ("effects": "minecraft:the_end" no dimension_type), o que também faz o Iris rodar o shader do End aqui;
+// a border invisível fica em voidwalker/client. O espaço usável é o cubo de blocos de -10 a +10 em X, Y e Z:
 // - chão de bedrock em y = -10, colocado uma vez na primeira vez que o servidor sobe com a dimensão;
 // - world border de 21 blocos em volta (invisível no cliente), e nada fora dela;
 // - só dá para colocar blocos dentro do cubo, e o jogador é mantido dentro dele (inclusive no teto, que a border não cobre);
@@ -52,8 +56,6 @@ import java.util.List;
 public final class TheHollow {
     public static final ResourceKey<Level> LEVEL =
             ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "the_hollow"));
-    // Mesmo id do "effects" do dimension_type: é por ele que o cliente acha o HollowEffects
-    public static final ResourceLocation EFFECTS = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "the_hollow");
 
     // Limites do cubo, em coordenadas de bloco (inclusivos)
     public static final int MIN = -10;
@@ -137,6 +139,33 @@ public final class TheHollow {
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {
         if (event.getLevel() instanceof Level level && isHollow(level) && !isInside(event.getPos())) {
             event.setCanceled(true);
+        }
+    }
+
+    // O vanilla só checa a world border na posição atual de cada bloco que o pistão empurra, não no destino, então
+    // dá para empurrar blocos para fora do cubo. Aqui o pistão trava (como ao tentar empurrar obsidiana) se algum
+    // bloco, ou a própria cabeça do pistão, fosse parar fora.
+    @SubscribeEvent
+    public static void onPiston(PistonEvent.Pre event) {
+        if (!(event.getLevel() instanceof Level level) || !isHollow(level)) {
+            return;
+        }
+        boolean extending = event.getPistonMoveType().isExtend;
+        if (extending && !isInside(event.getFaceOffsetPos())) {
+            event.setCanceled(true);
+            return;
+        }
+        PistonStructureResolver resolver = event.getStructureHelper();
+        // Se o próprio vanilla não conseguir mover, ele já trava sozinho
+        if (resolver == null || !resolver.resolve()) {
+            return;
+        }
+        Direction push = resolver.getPushDirection();
+        for (BlockPos pos : resolver.getToPush()) {
+            if (!isInside(pos.relative(push))) {
+                event.setCanceled(true);
+                return;
+            }
         }
     }
 

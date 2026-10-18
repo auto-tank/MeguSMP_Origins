@@ -13,7 +13,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -30,9 +32,16 @@ public record SkillKeyPayload(boolean held) implements CustomPacketPayload {
 
     // Jogadores segurando alguma tecla de habilidade (só no servidor)
     private static final Set<UUID> HELD = new HashSet<>();
+    // Quantas vezes cada jogador apertou (de solta para segura) uma tecla de habilidade. A repetição do teclado ao
+    // segurar a tecla não conta, porque o cliente só manda o pacote quando o estado muda.
+    private static final Map<UUID, Integer> PRESSES = new HashMap<>();
 
     public static boolean isHeld(Player player) {
         return HELD.contains(player.getUUID());
+    }
+
+    public static int presses(Player player) {
+        return PRESSES.getOrDefault(player.getUUID(), 0);
     }
 
     @Override
@@ -48,7 +57,9 @@ public record SkillKeyPayload(boolean held) implements CustomPacketPayload {
     private static void handle(SkillKeyPayload payload, IPayloadContext context) {
         UUID player = context.player().getUUID();
         if (payload.held()) {
-            HELD.add(player);
+            if (HELD.add(player)) {
+                PRESSES.merge(player, 1, Integer::sum);
+            }
         } else {
             HELD.remove(player);
         }
@@ -57,5 +68,6 @@ public record SkillKeyPayload(boolean held) implements CustomPacketPayload {
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         HELD.remove(event.getEntity().getUUID());
+        PRESSES.remove(event.getEntity().getUUID());
     }
 }
