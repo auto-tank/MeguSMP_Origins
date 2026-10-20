@@ -1,5 +1,6 @@
 package com.drigohhh.drismp.entity.tecelao;
 
+import com.drigohhh.drismp.entity.PlayerLookalike;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.drismp.tecelao.DuplicateProjection;
 import net.minecraft.core.NonNullList;
@@ -45,7 +46,7 @@ import java.util.UUID;
 // acerta a primeira criatura à sua frente dentro do alcance do item que segura, sempre com 2 de dano.
 // Some com 2 golpes de qualquer mob ou jogador. A vida, a recarga e a troca de lugar ficam em DuplicateProjection.
 // No cliente, IllusionCloneRenderer a desenha como o próprio dono (skin, camadas e modelo).
-public class IllusionCloneEntity extends LivingEntity {
+public class IllusionCloneEntity extends LivingEntity implements PlayerLookalike {
     public static final int HITS_TO_BREAK = 2;
     public static final float STRIKE_DAMAGE = 2.0f;
     // Mesmo intervalo da invulnerabilidade vanilla: golpes mais próximos que isso contam como um só
@@ -122,10 +123,12 @@ public class IllusionCloneEntity extends LivingEntity {
     }
 
     @Nullable
+    @Override
     public UUID getOwnerUUID() {
         return entityData.get(DATA_OWNER).orElse(null);
     }
 
+    @Override
     public boolean isModelPartShown(PlayerModelPart part) {
         return (entityData.get(DATA_MODEL_PARTS) & part.getMask()) == part.getMask();
     }

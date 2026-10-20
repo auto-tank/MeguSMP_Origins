@@ -1,0 +1,13 @@
+{
+  "powers": [
+    "drismp:pinoquio/dar_corda",
+    "drismp:pinoquio/posso_me_mexer"
+  ],
+  "icon": {
+    "id": "minecraft:armor_stand"
+  },
+  "order": 7,
+  "impact": 2,
+  "name": "Pinóquio",
+  "description": "Pinóquio é um títere construído por Gepeto após a perda de seu filho."
+}

@@ -1,6 +1,6 @@
 package com.drigohhh.drismp.tecelao.client;
 
-import com.drigohhh.drismp.entity.tecelao.IllusionCloneEntity;
+import com.drigohhh.drismp.entity.PlayerLookalike;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -12,15 +12,18 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
-// Desenha a duplicata como o próprio dono: um CloneDummyPlayer com o perfil dele, desenhado pelo renderizador de
+// Desenha a entidade como o próprio dono: um CloneDummyPlayer com o perfil dele, desenhado pelo renderizador de
 // jogador do vanilla (skin, camadas da skin, armadura, itens nas mãos, capa e nome acima da cabeça).
-public class IllusionCloneRenderer extends EntityRenderer<IllusionCloneEntity> {
-    private final Map<IllusionCloneEntity, CloneDummyPlayer> dummies = new WeakHashMap<>();
+// Serve para a duplicata do Tecelão e para a estátua do Pinóquio (ver PlayerLookalike).
+public class IllusionCloneRenderer<T extends LivingEntity & PlayerLookalike> extends EntityRenderer<T> {
+    private final Map<T, CloneDummyPlayer> dummies = new WeakHashMap<>();
 
     public IllusionCloneRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -28,7 +31,7 @@ public class IllusionCloneRenderer extends EntityRenderer<IllusionCloneEntity> {
     }
 
     @Override
-    public void render(IllusionCloneEntity clone, float entityYaw, float partialTicks, PoseStack poseStack,
+    public void render(T clone, float entityYaw, float partialTicks, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight) {
         CloneDummyPlayer dummy = dummyFor(clone);
         if (dummy == null) {
@@ -39,28 +42,35 @@ public class IllusionCloneRenderer extends EntityRenderer<IllusionCloneEntity> {
                 .render(dummy, entityYaw, partialTicks, poseStack, buffer, packedLight);
     }
 
-    private CloneDummyPlayer dummyFor(IllusionCloneEntity clone) {
+    private CloneDummyPlayer dummyFor(T clone) {
         UUID owner = clone.getOwnerUUID();
         if (owner == null || !(clone.level() instanceof ClientLevel level)) {
             return null;
         }
         CloneDummyPlayer dummy = dummies.get(clone);
         if (dummy == null || dummy.level() != level) {
-            dummy = new CloneDummyPlayer(level, profileOf(owner, clone));
+            dummy = clone.wearsOwnerModel()
+                    ? new CloneDummyPlayer(level, profileOf(owner, clone), null)
+                    // Outro UUID (sempre o mesmo para o mesmo dono) com a skin dele: o modelo atual dele não vai junto
+                    : new CloneDummyPlayer(level, new GameProfile(lookalikeId(owner), clone.getName().getString()), owner);
             dummies.put(clone, dummy);
         }
         return dummy;
     }
 
     // O perfil completo (com a skin) vem da lista de jogadores; sem ele, fica a skin padrão daquele UUID
-    private static GameProfile profileOf(UUID owner, IllusionCloneEntity clone) {
+    private static GameProfile profileOf(UUID owner, LivingEntity clone) {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         PlayerInfo info = connection == null ? null : connection.getPlayerInfo(owner);
         return info != null ? info.getProfile() : new GameProfile(owner, clone.getName().getString());
     }
 
+    private static UUID lookalikeId(UUID owner) {
+        return UUID.nameUUIDFromBytes(("drismp_lookalike:" + owner).getBytes(StandardCharsets.UTF_8));
+    }
+
     @Override
-    public ResourceLocation getTextureLocation(IllusionCloneEntity clone) {
+    public ResourceLocation getTextureLocation(T clone) {
         CloneDummyPlayer dummy = dummies.get(clone);
         return dummy != null ? dummy.getSkin().texture() : DefaultPlayerSkin.getDefaultTexture();
     }

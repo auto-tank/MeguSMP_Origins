@@ -1,0 +1,8 @@
+{
+  "pinoquio.heart_tick": {
+    "subtitle": "subtitles.drismp.pinoquio.heart_tick",
+    "sounds": [
+      "drismp:pinoquio/heart_tick_placeholder"
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 package com.drigohhh.drismp.inacabado.client;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.pinoquio.ClockworkBody;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -33,13 +34,20 @@ public final class OutOfDraftView {
         return me != null && me.hasEffect(InacabadoRegistry.OUT_OF_DRAFT);
     }
 
+    // O mesmo preto e branco vale para o Pinóquio petrificado. Um lugar só liga e desliga o shader, para um não
+    // desligar o do outro; para quem não é Pinóquio a segunda condição é sempre falsa.
+    private static boolean wantsMonochrome() {
+        LocalPlayer me = Minecraft.getInstance().player;
+        return isLocalOut() || (me != null && ClockworkBody.isPetrified(me));
+    }
+
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         GameRenderer renderer = minecraft.gameRenderer;
         PostChain current = renderer.currentEffect();
         boolean ours = current != null && current.getName().equals(SHADER.toString());
-        if (isLocalOut()) {
+        if (wantsMonochrome()) {
             if (!ours && shaderRetry-- <= 0) {
                 renderer.loadEffect(SHADER);
                 shaderRetry = SHADER_RETRY_TICKS;

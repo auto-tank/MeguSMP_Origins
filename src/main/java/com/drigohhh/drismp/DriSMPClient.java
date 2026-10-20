@@ -3,7 +3,9 @@ package com.drigohhh.drismp;
 import com.drigohhh.drismp.entity.monarca.PossessionSpellEntity;
 import com.drigohhh.drismp.monarca.PossessionHud;
 import com.drigohhh.drismp.network.SkillKeyPayload;
+import com.drigohhh.drismp.pinoquio.client.DroppedHeartRenderer;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
+import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEntities;
 import com.drigohhh.drismp.registry.voidwalker.VoidwalkerRegistry;
@@ -46,6 +48,9 @@ public class DriSMPClient {
         event.registerEntityRenderer(MonarcaRegistry.POSSESSION_SPELL.get(), NoopRenderer::new);
         event.registerEntityRenderer(VoidwalkerRegistry.RIFT_PORTAL.get(), NoopRenderer::new);
         event.registerEntityRenderer(TecelaoRegistry.ILLUSION_CLONE.get(), IllusionCloneRenderer::new);
+        // A estátua do Pinóquio usa o mesmo desenho da duplicata do Tecelão (o próprio dono)
+        event.registerEntityRenderer(PinoquioRegistry.STATUE.get(), IllusionCloneRenderer::new);
+        event.registerEntityRenderer(PinoquioRegistry.DROPPED_HEART.get(), DroppedHeartRenderer::new);
     }
 
     // Avisa o servidor assim que a tecla muda (ver SkillKeyPayload); o tick cobre telas abertas soltando as teclas
