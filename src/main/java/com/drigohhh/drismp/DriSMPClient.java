@@ -3,12 +3,15 @@ package com.drigohhh.drismp;
 import com.drigohhh.drismp.entity.monarca.PossessionSpellEntity;
 import com.drigohhh.drismp.monarca.PossessionHud;
 import com.drigohhh.drismp.network.SkillKeyPayload;
+<<<<<<< HEAD
+import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
+=======
 import com.drigohhh.drismp.pinoquio.client.DroppedHeartRenderer;
+>>>>>>> 8c250ade1f5650d711fef9aaf5235bcea1a3e0c3
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEntities;
-import com.drigohhh.drismp.registry.voidwalker.VoidwalkerRegistry;
 import com.drigohhh.drismp.tecelao.client.IllusionCloneRenderer;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
@@ -46,7 +49,7 @@ public class DriSMPClient {
         event.registerEntityRenderer(TestEntities.BLOOD_SPHERE.get(), NoopRenderer::new);
         event.registerEntityRenderer(TestEntities.PLASMA_BITE.get(), NoopRenderer::new);
         event.registerEntityRenderer(MonarcaRegistry.POSSESSION_SPELL.get(), NoopRenderer::new);
-        event.registerEntityRenderer(VoidwalkerRegistry.RIFT_PORTAL.get(), NoopRenderer::new);
+        event.registerEntityRenderer(AbysswalkerRegistry.RIFT_PORTAL.get(), NoopRenderer::new);
         event.registerEntityRenderer(TecelaoRegistry.ILLUSION_CLONE.get(), IllusionCloneRenderer::new);
         // A estátua do Pinóquio usa o mesmo desenho da duplicata do Tecelão (o próprio dono)
         event.registerEntityRenderer(PinoquioRegistry.STATUE.get(), IllusionCloneRenderer::new);

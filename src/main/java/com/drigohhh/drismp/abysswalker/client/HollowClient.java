@@ -1,7 +1,7 @@
-package com.drigohhh.drismp.voidwalker.client;
+package com.drigohhh.drismp.abysswalker.client;
 
 import com.drigohhh.drismp.DriSMP;
-import com.drigohhh.drismp.voidwalker.TheHollow;
+import com.drigohhh.drismp.abysswalker.TheHollow;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;

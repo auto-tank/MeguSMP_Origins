@@ -1,6 +1,6 @@
-package com.drigohhh.drismp.voidwalker;
+package com.drigohhh.drismp.abysswalker;
 
-// Estado do HUD do Riftwalk no cliente: enquanto o Voidwalker canaliza, conta os ticks desde o começo.
+// Estado do HUD do Riftwalk no cliente: enquanto o Abysswalker canaliza, conta os ticks desde o começo.
 // O servidor só avisa quando a canalização começa e quando acaba (RiftwalkHudPayload); o cliente conta sozinho.
 // Não usa nenhuma classe de cliente, então pode ficar no código comum (o desenho fica em client/RiftwalkHudLayer).
 public final class RiftwalkHud {

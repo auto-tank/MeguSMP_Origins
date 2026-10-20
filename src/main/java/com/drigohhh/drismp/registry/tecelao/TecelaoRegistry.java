@@ -6,16 +6,22 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.function.Supplier;
 
-// Registros do Tecelão de Ilusões (Projeção de Duplicatas)
+// Registros do Tecelão de Ilusões (Projeção de Duplicatas e Presença Escorregadia)
 public class TecelaoRegistry {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, DriSMP.MODID);
+    public static final DeferredRegister<Attribute> ATTRIBUTES =
+            DeferredRegister.create(BuiltInRegistries.ATTRIBUTE, DriSMP.MODID);
 
     // A duplicata: mesmo tamanho de um jogador
     public static final Supplier<EntityType<IllusionCloneEntity>> ILLUSION_CLONE = ENTITIES.register(
@@ -29,12 +35,24 @@ public class TecelaoRegistry {
                     .build("illusion_clone")
     );
 
+    // Marca da Presença Escorregadia: o power em data/drismp/powers/tecelao dá +1 com neoorigins:attribute_modifier
+    public static final DeferredHolder<Attribute, Attribute> SLIPPERY_PRESENCE = ATTRIBUTES.register(
+            "slippery_presence",
+            () -> new RangedAttribute("attribute.drismp.slippery_presence", 0.0, 0.0, 1.0).setSyncable(true)
+    );
+
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
+        ATTRIBUTES.register(modBus);
         modBus.addListener(TecelaoRegistry::onEntityAttributes);
+        modBus.addListener(TecelaoRegistry::onAttributeModification);
     }
 
     private static void onEntityAttributes(EntityAttributeCreationEvent event) {
         event.put(ILLUSION_CLONE.get(), LivingEntity.createLivingAttributes().build());
+    }
+
+    private static void onAttributeModification(EntityAttributeModificationEvent event) {
+        event.add(EntityType.PLAYER, SLIPPERY_PRESENCE);
     }
 }

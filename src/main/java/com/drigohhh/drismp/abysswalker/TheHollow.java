@@ -1,7 +1,7 @@
-package com.drigohhh.drismp.voidwalker;
+package com.drigohhh.drismp.abysswalker;
 
 import com.drigohhh.drismp.DriSMP;
-import com.drigohhh.drismp.registry.voidwalker.VoidwalkerRegistry;
+import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -43,9 +43,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.List;
 
-// The Hollow: dimensão vazia do Voidwalker (dimension, dimension_type e biome nos JSONs de data/drismp). O céu é o
+// The Hollow: dimensão vazia do Abysswalker (dimension, dimension_type e biome nos JSONs de data/drismp). O céu é o
 // do End ("effects": "minecraft:the_end" no dimension_type), o que também faz o Iris rodar o shader do End aqui;
-// a border invisível fica em voidwalker/client. O espaço usável é o cubo de blocos de -10 a +10 em X, Y e Z:
+// a border invisível fica em abysswalker/client. O espaço usável é o cubo de blocos de -10 a +10 em X, Y e Z:
 // - chão de bedrock em y = -10, colocado uma vez na primeira vez que o servidor sobe com a dimensão;
 // - world border de 21 blocos em volta (invisível no cliente), e nada fora dela;
 // - só dá para colocar blocos dentro do cubo, e o jogador é mantido dentro dele (inclusive no teto, que a border não cobre);
@@ -209,7 +209,7 @@ public final class TheHollow {
                 || isHollow(player.level())) {
             return;
         }
-        player.setData(VoidwalkerRegistry.RETURN_POINT,
+        player.setData(AbysswalkerRegistry.RETURN_POINT,
                 new ReturnPoint(player.level().dimension(), player.position(), player.getYRot(), player.getXRot()));
     }
 
@@ -222,7 +222,7 @@ public final class TheHollow {
             sendBorder(player);
         } else if (event.getFrom() == LEVEL) {
             // Saiu (pelo portal ou por qualquer outro meio): o ponto de retorno não vale mais
-            player.removeData(VoidwalkerRegistry.RETURN_POINT);
+            player.removeData(AbysswalkerRegistry.RETURN_POINT);
         }
     }
 
@@ -265,7 +265,7 @@ public final class TheHollow {
 
     private static void sendBack(ServerPlayer player) {
         MinecraftServer server = player.server;
-        ReturnPoint point = player.hasData(VoidwalkerRegistry.RETURN_POINT) ? player.getData(VoidwalkerRegistry.RETURN_POINT) : null;
+        ReturnPoint point = player.hasData(AbysswalkerRegistry.RETURN_POINT) ? player.getData(AbysswalkerRegistry.RETURN_POINT) : null;
         ServerLevel target = point == null ? null : server.getLevel(point.dimension());
         Vec3 position;
         float yRot = player.getYRot();
@@ -280,7 +280,7 @@ public final class TheHollow {
             xRot = point.xRot();
         }
         travel(player, target, findSafeSpot(target, player, position), yRot, xRot);
-        player.removeData(VoidwalkerRegistry.RETURN_POINT);
+        player.removeData(AbysswalkerRegistry.RETURN_POINT);
     }
 
     // Chamado pela fenda do Riftwalk: leva o jogador para a frente do Ponto Zero. O ponto de retorno é gravado

@@ -173,6 +173,13 @@ public final class Spectres {
         return count;
     }
 
+    // Dono de uma besta invocada de um orbe pela Utopia (vexes de evocador espectral não contam). Só no servidor.
+    @Nullable
+    public static ServerPlayer beastOwnerOf(@Nullable Entity entity) {
+        Spectre spectre = entity == null ? null : ACTIVE.get(entity.getUUID());
+        return spectre == null || spectre.beastId() == null ? null : spectre.owner();
+    }
+
     // Dono do espectro (ou do vex de um evocador espectral); null se a entidade não for espectro. Só no servidor.
     @Nullable
     public static ServerPlayer ownerOf(@Nullable Entity entity) {

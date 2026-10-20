@@ -1,12 +1,14 @@
 {
   "powers": [
-    "drismp:voidwalker/riftwalk"
+    "drismp:abysswalker/riftwalk",
+    "drismp:abysswalker/rift_anchor",
+    "drismp:abysswalker/marca_do_abismo"
   ],
   "icon": {
     "id": "minecraft:ender_eye"
   },
   "order": 4,
   "impact": 2,
-  "name": "Voidwalker (Teste)",
+  "name": "Abysswalker",
   "description": "Caminha entre realidades, abrindo fendas para um vazio que só ele conhece."
 }

@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
@@ -66,6 +67,19 @@ public final class TricksterShadowClient {
         }
         if (TricksterShadowState.isHidden(player.getUUID())) {
             event.setCanceled(true);
+        }
+    }
+
+    // Os próprios passos, que o cliente toca sozinho, também a 50% enquanto invisível (os que os outros ouvem o
+    // servidor já reduz em TricksterShadow, então aqui só entram os do jogador local, sem reduzir duas vezes)
+    @SubscribeEvent
+    public static void onPlaySound(PlayLevelSoundEvent.AtPosition event) {
+        if (!TricksterShadowState.anyHidden() || !event.getLevel().isClientSide()) {
+            return;
+        }
+        Player player = Minecraft.getInstance().player;
+        if (player != null && TricksterShadowState.isHidden(player.getUUID()) && TricksterShadow.isStepOf(event, player)) {
+            event.setNewVolume(event.getNewVolume() * TricksterShadow.STEP_VOLUME);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.drigohhh.drismp;
 
+import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.drismp.registry.itens.ItensRegistry;
@@ -10,7 +11,6 @@ import com.drigohhh.drismp.registry.resenha.GuanoRegistry;
 import com.drigohhh.drismp.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEntities;
-import com.drigohhh.drismp.registry.voidwalker.VoidwalkerRegistry;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -38,9 +38,9 @@ public class DriSMP {
         // ReturnTrace, LagGlitches e OutOfDraft se registram sozinhos via @EventBusSubscriber.
         InacabadoRegistry.register(modEventBus);
 
-        // === MÓDULO: VOIDWALKER ===
+        // === MÓDULO: ABYSSWALKER ===
         // Riftwalk e TheHollow se registram sozinhos via @EventBusSubscriber.
-        VoidwalkerRegistry.register(modEventBus);
+        AbysswalkerRegistry.register(modEventBus);
 
         // === MÓDULO: SCULK DEMON ===
         // KeenHearing, AtrophiedEyes, CorruptedHeart, OldSeal, SubterraneanHaunt e os do cliente se registram sozinhos

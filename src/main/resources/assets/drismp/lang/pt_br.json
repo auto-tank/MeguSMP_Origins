@@ -16,8 +16,13 @@
   "attribute.drismp.old_seal": "Velho Selo",
   "attribute.drismp.souls": "Almas",
   "attribute.drismp.burrowed": "Submerso",
+<<<<<<< HEAD
+  "attribute.drismp.slippery_presence": "Presença Escorregadia",
+  "attribute.drismp.abysswalker": "Abysswalker",
+=======
   "attribute.drismp.clockwork_body": "Corpo de Corda",
   "attribute.drismp.clockwork_state": "Estado do Corpo de Corda",
+>>>>>>> 8c250ade1f5650d711fef9aaf5235bcea1a3e0c3
   "entity.drismp.possession_spell": "Posse do Absurdo",
   "item.drismp.spectral_orb": "Orbe Espectral",
   "item.drismp.spectral_orb.named": "Orbe: %s",
@@ -31,6 +36,8 @@
   "death.attack.drismp.unraveling.player": "%1$s se desfez e não conseguiu se refazer enquanto fugia de %2$s",
   "effect.drismp.out_of_draft": "Fora do Rascunho",
   "entity.drismp.rift_portal": "Fenda",
+  "block.drismp.rift_anchor": "Âncora da Fenda",
+  "item.drismp.void_key": "Void Key",
   "entity.drismp.illusion_clone": "Duplicata",
   "entity.drismp.clockwork_heart": "Órgão P",
   "entity.drismp.pinocchio_statue": "Estátua de Pinóquio",
