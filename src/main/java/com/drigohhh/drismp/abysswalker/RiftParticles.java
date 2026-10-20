@@ -1,4 +1,4 @@
-package com.drigohhh.drismp.voidwalker;
+package com.drigohhh.drismp.abysswalker;
 
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;

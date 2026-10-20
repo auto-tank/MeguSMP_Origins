@@ -1,4 +1,4 @@
-package com.drigohhh.drismp.voidwalker;
+package com.drigohhh.drismp.abysswalker;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;

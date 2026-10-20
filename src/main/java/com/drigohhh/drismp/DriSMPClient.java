@@ -3,10 +3,10 @@ package com.drigohhh.drismp;
 import com.drigohhh.drismp.entity.monarca.PossessionSpellEntity;
 import com.drigohhh.drismp.monarca.PossessionHud;
 import com.drigohhh.drismp.network.SkillKeyPayload;
+import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEntities;
-import com.drigohhh.drismp.registry.voidwalker.VoidwalkerRegistry;
 import com.drigohhh.drismp.tecelao.client.IllusionCloneRenderer;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
@@ -44,7 +44,7 @@ public class DriSMPClient {
         event.registerEntityRenderer(TestEntities.BLOOD_SPHERE.get(), NoopRenderer::new);
         event.registerEntityRenderer(TestEntities.PLASMA_BITE.get(), NoopRenderer::new);
         event.registerEntityRenderer(MonarcaRegistry.POSSESSION_SPELL.get(), NoopRenderer::new);
-        event.registerEntityRenderer(VoidwalkerRegistry.RIFT_PORTAL.get(), NoopRenderer::new);
+        event.registerEntityRenderer(AbysswalkerRegistry.RIFT_PORTAL.get(), NoopRenderer::new);
         event.registerEntityRenderer(TecelaoRegistry.ILLUSION_CLONE.get(), IllusionCloneRenderer::new);
     }
 

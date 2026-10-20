@@ -1,8 +1,8 @@
-package com.drigohhh.drismp.voidwalker.client;
+package com.drigohhh.drismp.abysswalker.client;
 
 import com.drigohhh.drismp.DriSMP;
-import com.drigohhh.drismp.voidwalker.Riftwalk;
-import com.drigohhh.drismp.voidwalker.RiftwalkHud;
+import com.drigohhh.drismp.abysswalker.Riftwalk;
+import com.drigohhh.drismp.abysswalker.RiftwalkHud;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;

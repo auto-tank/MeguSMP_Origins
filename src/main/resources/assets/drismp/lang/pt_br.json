@@ -12,6 +12,8 @@
   "attribute.drismp.old_seal": "Velho Selo",
   "attribute.drismp.souls": "Almas",
   "attribute.drismp.burrowed": "Submerso",
+  "attribute.drismp.slippery_presence": "Presença Escorregadia",
+  "attribute.drismp.abysswalker": "Abysswalker",
   "entity.drismp.possession_spell": "Posse do Absurdo",
   "item.drismp.spectral_orb": "Orbe Espectral",
   "item.drismp.spectral_orb.named": "Orbe: %s",
@@ -22,6 +24,8 @@
   "death.attack.drismp.unraveling.player": "%1$s se desfez e não conseguiu se refazer enquanto fugia de %2$s",
   "effect.drismp.out_of_draft": "Fora do Rascunho",
   "entity.drismp.rift_portal": "Fenda",
+  "block.drismp.rift_anchor": "Âncora da Fenda",
+  "item.drismp.void_key": "Void Key",
   "entity.drismp.illusion_clone": "Duplicata",
   "biome.drismp.the_hollow": "The Hollow"
 }

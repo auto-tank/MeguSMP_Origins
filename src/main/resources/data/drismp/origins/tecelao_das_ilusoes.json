@@ -1,7 +1,8 @@
 {
   "powers": [
     "drismp:tecelao/projecao_de_duplicatas",
-    "drismp:tecelao/sombra_do_trapaceiro"
+    "drismp:tecelao/sombra_do_trapaceiro",
+    "drismp:tecelao/presenca_escorregadia"
   ],
   "icon": {
     "id": "minecraft:emerald"

@@ -1,8 +1,8 @@
-package com.drigohhh.drismp.entity.voidwalker;
+package com.drigohhh.drismp.entity.abysswalker;
 
-import com.drigohhh.drismp.registry.voidwalker.VoidwalkerRegistry;
-import com.drigohhh.drismp.voidwalker.RiftParticles;
-import com.drigohhh.drismp.voidwalker.TheHollow;
+import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
+import com.drigohhh.drismp.abysswalker.RiftParticles;
+import com.drigohhh.drismp.abysswalker.TheHollow;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -21,9 +21,9 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-// Fenda do Riftwalk: aberta por Riftwalk ao fim da canalização, 2 blocos à frente do Voidwalker e de frente para ele.
+// Fenda do Riftwalk: aberta por Riftwalk ao fim da canalização, 2 blocos à frente do Abysswalker e de frente para ele.
 // É uma elipse em pé desenhada com partículas pelo servidor (o cliente não renderiza nada, ver RiftParticles). Abre
-// crescendo, fica aberta pelo mesmo tempo que o Voidwalker canalizou e se fecha encolhendo. Quem atravessa enquanto
+// crescendo, fica aberta pelo mesmo tempo que o Abysswalker canalizou e se fecha encolhendo. Quem atravessa enquanto
 // ela está aberta vai para o The Hollow.
 public class RiftPortalEntity extends Entity {
     private static final int GROW_TICKS = 10;
@@ -32,9 +32,9 @@ public class RiftPortalEntity extends Entity {
     @Nullable
     private UUID owner;
     // gameTime do mundo em que a fenda fecha. O relógio do mundo anda mesmo quando o chunk da fenda para de ser
-    // processado (ninguém por perto, por exemplo com o Voidwalker no The Hollow), então ela fecha na hora certa.
+    // processado (ninguém por perto, por exemplo com o Abysswalker no The Hollow), então ela fecha na hora certa.
     private long closesAt;
-    // Quanto tempo ela fica aberta (o mesmo tempo que o Voidwalker canalizou, ver Riftwalk)
+    // Quanto tempo ela fica aberta (o mesmo tempo que o Abysswalker canalizou, ver Riftwalk)
     private int lifetime;
     private int age;
     // Quem já atravessou esta fenda: se voltar do The Hollow enquanto ela ainda está aberta, não é puxado de novo
@@ -46,9 +46,9 @@ public class RiftPortalEntity extends Entity {
     }
 
     public static void open(ServerPlayer owner, int lifetimeTicks) {
-        RiftPortalEntity portal = new RiftPortalEntity(VoidwalkerRegistry.RIFT_PORTAL.get(), owner.level());
+        RiftPortalEntity portal = new RiftPortalEntity(AbysswalkerRegistry.RIFT_PORTAL.get(), owner.level());
         portal.owner = owner.getUUID();
-        // 2 blocos à frente, na direção horizontal para onde o Voidwalker olha
+        // 2 blocos à frente, na direção horizontal para onde o Abysswalker olha
         Vec3 forward = Vec3.directionFromRotation(0, owner.getYRot()).scale(FORWARD_DISTANCE);
         portal.setPos(owner.getX() + forward.x, owner.getY(), owner.getZ() + forward.z);
         portal.setYRot(owner.getYRot());
@@ -101,7 +101,7 @@ public class RiftPortalEntity extends Entity {
         transportPlayers();
     }
 
-    // Qualquer jogador que encostar na fenda (o Voidwalker ou quem estiver com ele) vai para o The Hollow.
+    // Qualquer jogador que encostar na fenda (o Abysswalker ou quem estiver com ele) vai para o The Hollow.
     // A fenda é fina e gira com a yaw de quem abriu, então a checagem é feita nas coordenadas do plano dela.
     // Só vale com ela pelo menos meio aberta.
     private void transportPlayers() {

@@ -1,0 +1,7 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "drismp:abysswalker",
+  "amount": 1.0,
+  "operation": "add_value",
+  "hidden": true
+}

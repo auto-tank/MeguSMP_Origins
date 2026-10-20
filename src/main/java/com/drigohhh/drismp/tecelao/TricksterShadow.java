@@ -17,9 +17,11 @@ import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.monster.warden.Warden;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -43,6 +45,8 @@ public final class TricksterShadow {
     private static final double FORGET_RADIUS = 64.0;
     // Na vertical basta menos: quem o persegue está perto da altura dele, e uma caixa mais baixa varre menos do mundo
     private static final double FORGET_HEIGHT = 32.0;
+    // Volume dos passos enquanto invisível (fração do normal)
+    public static final float STEP_VOLUME = 0.5f;
 
     // gameTime em que a invisibilidade de cada jogador acaba / em que a recarga termina (só no servidor)
     private static final Map<UUID, Long> HIDDEN_UNTIL = new HashMap<>();
@@ -132,6 +136,28 @@ public final class TricksterShadow {
                 && event.getEntity().getLastHurtByMob() != player) {
             event.setCanceled(true);
         }
+    }
+
+    // Passos a 50% enquanto invisível, para quem está por perto. O servidor toca os passos dele para os outros jogadores;
+    // os que ele mesmo ouve saem do próprio cliente (TricksterShadowClient faz a mesma redução lá).
+    @SubscribeEvent
+    public static void onPlaySound(PlayLevelSoundEvent.AtPosition event) {
+        if (HIDDEN_UNTIL.isEmpty() || !(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        for (ServerPlayer player : level.players()) {
+            if (HIDDEN_UNTIL.containsKey(player.getUUID()) && isStepOf(event, player)) {
+                event.setNewVolume(event.getNewVolume() * STEP_VOLUME);
+                return;
+            }
+        }
+    }
+
+    // Som de passo (block.<tipo>.step, também nos blocos de mods) tocado pelo jogador, na posição exata dele
+    public static boolean isStepOf(PlayLevelSoundEvent.AtPosition event, Player player) {
+        return event.getSource() == SoundSource.PLAYERS
+                && event.getPosition().distanceToSqr(player.position()) < 1.0E-4
+                && event.getSound().value().getLocation().getPath().endsWith(".step");
     }
 
     @SubscribeEvent

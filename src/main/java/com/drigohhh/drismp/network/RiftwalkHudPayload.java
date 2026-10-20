@@ -1,7 +1,7 @@
 package com.drigohhh.drismp.network;
 
 import com.drigohhh.drismp.DriSMP;
-import com.drigohhh.drismp.voidwalker.RiftwalkHud;
+import com.drigohhh.drismp.abysswalker.RiftwalkHud;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;

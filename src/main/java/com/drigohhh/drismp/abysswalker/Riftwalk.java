@@ -1,9 +1,10 @@
-package com.drigohhh.drismp.voidwalker;
+package com.drigohhh.drismp.abysswalker;
 
 import com.drigohhh.drismp.DriSMP;
-import com.drigohhh.drismp.entity.voidwalker.RiftPortalEntity;
+import com.drigohhh.drismp.entity.abysswalker.RiftPortalEntity;
 import com.drigohhh.drismp.network.RiftwalkHudPayload;
 import com.drigohhh.drismp.network.SkillKeyPayload;
+import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -34,7 +35,7 @@ import java.util.UUID;
 
 // Riftwalk: o poder do NeoOrigins só roda /drismp_riftwalk; daqui para frente é o DriSMP.
 // Aperta para começar a canalizar (com Lentidão III) e aperta de novo para soltar: a fenda (RiftPortalEntity) abre
-// à frente do Voidwalker e fica aberta pelo mesmo tempo que ele canalizou. Precisa de pelo menos 5s; soltar antes
+// à frente do Abysswalker e fica aberta pelo mesmo tempo que ele canalizou. Precisa de pelo menos 5s; soltar antes
 // não abre nada. No máximo 60s: aí ela abre sozinha, aberta por 60s. Qualquer dano durante a canalização a interrompe.
 // A recarga é controlada aqui, não no aperto da tecla (como seria no NeoOrigins), igual à Posse do Absurdo:
 // 30s contados a partir de quando a fenda fecha, ou da interrupção por dano; 5s se soltar antes dos 5s.
@@ -61,8 +62,8 @@ public final class Riftwalk {
     }
 
     private static final Map<UUID, Channel> CHANNELING = new HashMap<>();
-    // gameTime em que a recarga de cada jogador termina (só no servidor)
-    private static final Map<UUID, Long> COOLDOWN_ENDS = new HashMap<>();
+    // A maior recarga possível: fenda aberta pelo máximo (60s) + os 30s depois que ela fecha
+    private static final long MAX_COOLDOWN_TICKS = MAX_CHANNEL_TICKS + COOLDOWN_TICKS;
 
     private Riftwalk() {}
 
@@ -118,7 +119,7 @@ public final class Riftwalk {
         return CHANNELING.containsKey(player.getUUID());
     }
 
-    // O Voidwalker sofreu dano (ou mudou de dimensão): a canalização se perde e a recarga começa
+    // O Abysswalker sofreu dano (ou mudou de dimensão): a canalização se perde e a recarga começa
     public static void interrupt(ServerPlayer player) {
         stop(player, COOLDOWN_TICKS, "O Riftwalk foi interrompido!");
     }
@@ -194,7 +195,7 @@ public final class Riftwalk {
         player.displayClientMessage(Component.literal(text), true);
     }
 
-    // Partículas de portal sendo puxadas para o Voidwalker (mais quanto mais perto de ficar pronta)
+    // Partículas de portal sendo puxadas para o Abysswalker (mais quanto mais perto de ficar pronta)
     // e um anel girando no chão que vai se fechando conforme a fenda se forma; depois dos 5s ficam no máximo
     private static void spawnChannelParticles(ServerPlayer player, int ticks) {
         ServerLevel level = player.serverLevel();
@@ -220,13 +221,18 @@ public final class Riftwalk {
         }
     }
 
+    // A recarga fica salva com o jogador (AbysswalkerRegistry.RIFTWALK_COOLDOWN_END)
     public static void startCooldown(ServerPlayer player, int ticks) {
-        COOLDOWN_ENDS.put(player.getUUID(), player.level().getGameTime() + ticks);
+        player.setData(AbysswalkerRegistry.RIFTWALK_COOLDOWN_END, player.level().getGameTime() + ticks);
     }
 
+    // Nunca passa da maior recarga possível, mesmo se o relógio do mundo voltar (mundo não salvo, por exemplo)
     private static long remainingCooldown(ServerPlayer player) {
-        Long end = COOLDOWN_ENDS.get(player.getUUID());
-        return end == null ? 0 : Math.max(0, end - player.level().getGameTime());
+        if (!player.hasData(AbysswalkerRegistry.RIFTWALK_COOLDOWN_END)) {
+            return 0;
+        }
+        long remaining = player.getData(AbysswalkerRegistry.RIFTWALK_COOLDOWN_END) - player.level().getGameTime();
+        return Math.clamp(remaining, 0, MAX_COOLDOWN_TICKS);
     }
 
     // Qualquer dano (inclusive queda, fogo e veneno, e o que só tirou corações de absorção) interrompe a canalização

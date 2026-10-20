@@ -7,5 +7,5 @@
     "command": "drismp_trickster_shadow"
   },
   "name": "Sombra do Trapaceiro",
-  "description": "Canaliza a instabilidade do Cristal de Ygvar e se dissolve numa névoa, sumindo do mundo por 5s: ninguém vê seu corpo, sua armadura, seus itens nem seu nome, e os mobs que te perseguiam te esquecem e não conseguem voltar a mirar em você (a não ser que você os ataque). Você continua vendo tudo normalmente, e as bordas da sua tela brilham enquanto estiver invisível. Recarga: 30s depois que a invisibilidade acaba."
+  "description": "Canaliza a instabilidade do Cristal de Ygvar e se dissolve numa névoa, sumindo do mundo por 5s: ninguém vê seu corpo, sua armadura, seus itens nem seu nome, e os mobs que te perseguiam te esquecem e não conseguem voltar a mirar em você (a não ser que você os ataque). Seus passos ficam com metade do volume. Você continua vendo tudo normalmente, e as bordas da sua tela brilham enquanto estiver invisível. Recarga: 30s depois que a invisibilidade acaba."
 }
