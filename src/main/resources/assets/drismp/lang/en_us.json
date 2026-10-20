@@ -16,13 +16,10 @@
   "attribute.drismp.old_seal": "Old Seal",
   "attribute.drismp.souls": "Souls",
   "attribute.drismp.burrowed": "Burrowed",
-<<<<<<< HEAD
   "attribute.drismp.slippery_presence": "Slippery Presence",
   "attribute.drismp.abysswalker": "Abysswalker",
-=======
   "attribute.drismp.clockwork_body": "Clockwork Body",
   "attribute.drismp.clockwork_state": "Clockwork Body State",
->>>>>>> 8c250ade1f5650d711fef9aaf5235bcea1a3e0c3
   "entity.drismp.possession_spell": "Possession of the Absurd",
   "item.drismp.spectral_orb": "Orbe Espectral",
   "item.drismp.spectral_orb.named": "Orbe: %s",

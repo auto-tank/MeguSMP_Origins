@@ -3,11 +3,8 @@ package com.drigohhh.drismp;
 import com.drigohhh.drismp.entity.monarca.PossessionSpellEntity;
 import com.drigohhh.drismp.monarca.PossessionHud;
 import com.drigohhh.drismp.network.SkillKeyPayload;
-<<<<<<< HEAD
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
-=======
 import com.drigohhh.drismp.pinoquio.client.DroppedHeartRenderer;
->>>>>>> 8c250ade1f5650d711fef9aaf5235bcea1a3e0c3
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
