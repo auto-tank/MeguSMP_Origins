@@ -70,9 +70,11 @@ import java.util.UUID;
 // - Depois de 1 minuto, apertar espaço (ou alguém tentar apagar o Órgão P, a qualquer momento) o transforma no
 //   coração: o corpo fica como estátua (PinocchioStatueEntity) e ele aparece onde o Órgão P estiver, num estouro de
 //   fogo de artifício sem dono.
-// - Na forma de coração: hitbox e olhos de 1 bloco, com degrau, pulo, alcances e queda segura na mesma proporção (o
-//   desenho é o do modelo do coração no CPM, do tamanho em que foi feito; ver CpmCompat), 1 coração e Velocidade II.
-//   O inventário fica guardado no próprio jogador até ele voltar. Botão direito na estátua o devolve ao corpo, como
+// - Na forma de coração: hitbox e olhos de 1 bloco, com degrau, alcances e queda segura na mesma proporção e o pulo
+//   normal (o desenho é o do modelo do coração no CPM, do tamanho em que foi feito; ver CpmCompat), 1 coração e
+//   Velocidade II.
+//   O inventário fica guardado no próprio jogador até ele voltar; o coração tem um espaço só (o primeiro da barra),
+//   com o qual pega itens, mexe em baús e usa o que segurar. Botão direito na estátua o devolve ao corpo, como
 //   um totem. Se a forma de coração morre (vazio ou /kill), o corpo morre junto e os itens caem na estátua.
 // O estado chega aos clientes pelo atributo drismp:clockwork_state; o que precisa sobreviver a logout e reinício fica
 // em HeartRecords.
@@ -86,10 +88,8 @@ public final class ClockworkBody {
     private static final int BECOME_HEART_DELAY = 60 * 20;
     // Forma de coração com 1 bloco de altura (o jogador tem 1,8): a hitbox e os olhos (ver ClockworkRules.onSize)...
     public static final float HEART_HEIGHT_FACTOR = 1.0f / 1.8f;
-    // ...e o resto do corpo na mesma proporção, como a Forma Alongada do Sculk Demon faz para cima: degrau, alcances e
-    // queda segura × 0,5556, e o pulo com a força que dá 0,5556 da altura vanilla (1,25 → 0,70 bloco). A altura não
-    // cresce em linha reta com a força: 0,2988 sai da física de pulo do vanilla, a mesma conta do pulo da Forma Alongada.
-    private static final double HEART_JUMP_FACTOR = 0.2988 / 0.42;
+    // ...e degrau, alcances e queda segura na mesma proporção (× 0,5556), como a Forma Alongada do Sculk Demon faz para
+    // cima. O pulo fica o de um jogador normal (1,25 bloco): o proporcional (0,70) não subia nem 1 bloco.
     private static final double HEART_MAX_HEALTH = 2.0;
     // Depois do minuto: um pulo mínimo, só para o servidor perceber o espaço (ele mal sai do chão)
     private static final double BECOME_HEART_JUMP = 0.1;
@@ -104,7 +104,6 @@ public final class ClockworkBody {
     private static final ResourceLocation FROZEN_SWIM_ID = id("clockwork_frozen_swim");
     private static final ResourceLocation HEART_HEALTH_ID = id("clockwork_heart_health");
     private static final ResourceLocation HEART_STEP_ID = id("clockwork_heart_step");
-    private static final ResourceLocation HEART_JUMP_ID = id("clockwork_heart_jump");
     private static final ResourceLocation HEART_ENTITY_REACH_ID = id("clockwork_heart_entity_reach");
     private static final ResourceLocation HEART_BLOCK_REACH_ID = id("clockwork_heart_block_reach");
     private static final ResourceLocation HEART_SAFE_FALL_ID = id("clockwork_heart_safe_fall");
@@ -324,8 +323,6 @@ public final class ClockworkBody {
         player.refreshDimensions();
         double shrink = HEART_HEIGHT_FACTOR - 1.0;
         setModifier(player, Attributes.STEP_HEIGHT, HEART_STEP_ID, shrink, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        setModifier(player, Attributes.JUMP_STRENGTH, HEART_JUMP_ID, HEART_JUMP_FACTOR - 1.0,
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         setModifier(player, Attributes.ENTITY_INTERACTION_RANGE, HEART_ENTITY_REACH_ID, shrink,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         setModifier(player, Attributes.BLOCK_INTERACTION_RANGE, HEART_BLOCK_REACH_ID, shrink,
@@ -344,7 +341,6 @@ public final class ClockworkBody {
     private static void leaveHeartForm(ServerPlayer player) {
         removeModifier(player, Attributes.MAX_HEALTH, HEART_HEALTH_ID);
         removeModifier(player, Attributes.STEP_HEIGHT, HEART_STEP_ID);
-        removeModifier(player, Attributes.JUMP_STRENGTH, HEART_JUMP_ID);
         removeModifier(player, Attributes.ENTITY_INTERACTION_RANGE, HEART_ENTITY_REACH_ID);
         removeModifier(player, Attributes.BLOCK_INTERACTION_RANGE, HEART_BLOCK_REACH_ID);
         removeModifier(player, Attributes.SAFE_FALL_DISTANCE, HEART_SAFE_FALL_ID);
@@ -366,9 +362,22 @@ public final class ClockworkBody {
         tag.putInt("LifeTime", 0);
         firework.load(tag);
         level.addFreshEntity(firework);
+
+        // O estrondo vanilla do foguete é tocado pelo cliente (na categoria Ambiente) e só para quem já recebeu o
+        // foguete: quem acabou de ser levado para longe, como o próprio Pinóquio, ainda não tem os chunks dali. Por isso
+        // o estrondo vai direto do servidor, para todo mundo por perto, na categoria Jogadores: o som de uma explosão de
+        // TNT (com o mesmo tom grave do vanilla), o clarão, a fumaça da explosão e as faíscas. Não quebra nenhum bloco.
+        RandomSource random = level.getRandom();
+        level.sendParticles(ParticleTypes.FLASH, pos.x, pos.y + 0.5, pos.z, 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.EXPLOSION, pos.x, pos.y + 0.5, pos.z, 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.FIREWORK, pos.x, pos.y + 0.5, pos.z, 40, 0.3, 0.3, 0.3, 0.25);
+        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 4.0f,
+                (1.0f + (random.nextFloat() - random.nextFloat()) * 0.2f) * 0.7f);
+        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.PLAYERS, 3.0f, 1.0f);
     }
 
-    // Na forma de coração ele não tem inventário: tudo fica guardado no próprio jogador (salvo com ele)
+    // Na forma de coração o inventário dele fica guardado no próprio jogador (salvo com ele); o coração usa só o
+    // primeiro espaço da barra (ver ClockworkRules), e o que estiver nele volta junto quando ele recupera o corpo
     private static void stashInventory(ServerPlayer player) {
         player.getPersistentData().put(STASH_TAG, player.getInventory().save(new ListTag()));
         player.getInventory().clearContent();

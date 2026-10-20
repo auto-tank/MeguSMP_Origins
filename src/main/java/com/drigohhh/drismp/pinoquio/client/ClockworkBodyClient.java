@@ -8,7 +8,10 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
@@ -40,8 +43,9 @@ import java.util.WeakHashMap;
 //   Depois do minuto o espaço passa: é o pulinho que o servidor percebe para ele virar o coração. O preto e branco é
 //   ligado por OutOfDraftView (o mesmo shader do Fora do Rascunho);
 // - os corações do HUD aparecem vazios enquanto ele está petrificado;
-// - na forma de coração ele fica sempre de pé, com a hitbox de 1 bloco recalculada em todos os clientes; a barra de
-//   itens some (ele não tem inventário) e nenhuma tela de container abre;
+// - na forma de coração ele fica sempre de pé, com a hitbox de 1 bloco recalculada em todos os clientes. Ele tem um
+//   espaço de inventário só (o primeiro da barra, ver ClockworkRules): a barra mostra só esse espaço, ele fica sempre
+//   selecionado (teclas de número e rodinha não trocam) e o inventário e a troca de mão não abrem; baús abrem normal;
 // - ao voltar ao normal sem ter morrido, o Órgão P aparece na tela como o totem aparece ao ser usado.
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
 public final class ClockworkBodyClient {
@@ -52,6 +56,14 @@ public final class ClockworkBodyClient {
     private static final ResourceLocation APPLESKIN_FOOD_OVERLAY = ResourceLocation.fromNamespaceAndPath("appleskin", "food_offset");
     // Com essa sensibilidade a conta vanilla (sensibilidade × 0,6 + 0,2) dá zero: o mouse não gira a câmera
     private static final double FROZEN_SENSITIVITY = -(double) 0.2F / (double) 0.6F;
+    // A barra de um espaço da forma de coração, feita com os sprites da barra vanilla (182x22, espaços de 20 px)
+    private static final ResourceLocation HEART_HOTBAR = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "clockwork_heart_hotbar");
+    private static final ResourceLocation HOTBAR_SPRITE = ResourceLocation.withDefaultNamespace("hud/hotbar");
+    private static final ResourceLocation HOTBAR_SELECTION_SPRITE = ResourceLocation.withDefaultNamespace("hud/hotbar_selection");
+    private static final int HOTBAR_WIDTH = 182;
+    private static final int HOTBAR_HEIGHT = 22;
+    private static final int SLOT_WIDTH = 22;
+    private static final int HEART_SLOT = 0;
     // Mesmo tamanho, espaçamento e fileiras dos corações vanilla
     private static final int HEART_SIZE = 9;
     private static final int HEART_SPACING = 8;
@@ -76,7 +88,22 @@ public final class ClockworkBodyClient {
         }
         consume(minecraft.options.keyInventory);
         consume(minecraft.options.keySwapOffhand);
-        consume(minecraft.options.keyDrop);
+        if (ClockworkBody.isPetrified(me)) {
+            consume(minecraft.options.keyDrop);
+        } else {
+            for (KeyMapping hotbarKey : minecraft.options.keyHotbarSlots) {
+                consume(hotbarKey);
+            }
+        }
+    }
+
+    // Na forma de coração a rodinha não troca de espaço na barra
+    @SubscribeEvent
+    public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
+        LocalPlayer me = Minecraft.getInstance().player;
+        if (me != null && ClockworkBody.isHeartForm(me) && Minecraft.getInstance().screen == null) {
+            event.setCanceled(true);
+        }
     }
 
     private static void consume(KeyMapping key) {
@@ -126,6 +153,8 @@ public final class ClockworkBodyClient {
                 me.setForcedPose(Pose.STANDING);
             }
             poseForced = true;
+            // O espaço do coração sempre na mão (o servidor faz o mesmo)
+            me.getInventory().selected = HEART_SLOT;
         } else if (poseForced) {
             me.setForcedPose(null);
             poseForced = false;
@@ -160,7 +189,7 @@ public final class ClockworkBodyClient {
         }
     }
 
-    // Petrificado não ataca, não usa nada e não escolhe bloco; o coração não escolhe bloco (não tem inventário)
+    // Petrificado não ataca, não usa nada e não escolhe bloco; o coração não escolhe bloco (trocaria o espaço da barra)
     @SubscribeEvent
     public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
         LocalPlayer me = Minecraft.getInstance().player;
@@ -170,11 +199,16 @@ public final class ClockworkBodyClient {
         }
     }
 
+    // Petrificado nenhuma tela de container abre; o coração abre baús, mas não o próprio inventário
     @SubscribeEvent
     public static void onScreenOpening(ScreenEvent.Opening event) {
         LocalPlayer me = Minecraft.getInstance().player;
-        if (me != null && ClockworkBody.state(me) != ClockworkBody.NORMAL
-                && event.getNewScreen() instanceof AbstractContainerScreen<?>) {
+        if (me == null) {
+            return;
+        }
+        Screen screen = event.getNewScreen();
+        if ((ClockworkBody.isPetrified(me) && screen instanceof AbstractContainerScreen<?>)
+                || (ClockworkBody.isHeartForm(me) && (screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen))) {
             event.setCanceled(true);
         }
     }
@@ -182,6 +216,7 @@ public final class ClockworkBodyClient {
     @SubscribeEvent
     public static void registerGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.PLAYER_HEALTH, EMPTY_HEARTS, ClockworkBodyClient::renderEmptyHearts);
+        event.registerAbove(VanillaGuiLayers.HOTBAR, HEART_HOTBAR, ClockworkBodyClient::renderHeartSlot);
     }
 
     @SubscribeEvent
@@ -193,9 +228,34 @@ public final class ClockworkBodyClient {
         ResourceLocation name = event.getName();
         if (name.equals(APPLESKIN_FOOD_OVERLAY)
                 || (name.equals(VanillaGuiLayers.PLAYER_HEALTH) && ClockworkBody.isPetrified(me))
-                || ((name.equals(VanillaGuiLayers.HOTBAR) || name.equals(VanillaGuiLayers.SELECTED_ITEM_NAME))
-                && ClockworkBody.isHeartForm(me))) {
+                || (name.equals(VanillaGuiLayers.HOTBAR) && ClockworkBody.isHeartForm(me))) {
             event.setCanceled(true);
+        }
+    }
+
+    // A barra do coração: só o primeiro espaço da barra vanilla, centralizado, com a moldura de selecionado e o item
+    private static void renderHeartSlot(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        Minecraft minecraft = Minecraft.getInstance();
+        LocalPlayer me = minecraft.player;
+        if (me == null || !ClockworkBody.isHeartForm(me) || minecraft.options.hideGui || me.isSpectator()) {
+            return;
+        }
+        int x = graphics.guiWidth() / 2 - SLOT_WIDTH / 2;
+        int y = graphics.guiHeight() - HOTBAR_HEIGHT;
+        RenderSystem.enableBlend();
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, -90.0F);
+        // O começo da barra vanilla (borda esquerda e o primeiro espaço) e a borda direita dela
+        graphics.blitSprite(HOTBAR_SPRITE, HOTBAR_WIDTH, HOTBAR_HEIGHT, 0, 0, x, y, SLOT_WIDTH - 1, HOTBAR_HEIGHT);
+        graphics.blitSprite(HOTBAR_SPRITE, HOTBAR_WIDTH, HOTBAR_HEIGHT, HOTBAR_WIDTH - 1, 0, x + SLOT_WIDTH - 1, y, 1, HOTBAR_HEIGHT);
+        graphics.blitSprite(HOTBAR_SELECTION_SPRITE, x - 1, y - 1, 24, 23);
+        graphics.pose().popPose();
+        RenderSystem.disableBlend();
+
+        ItemStack held = me.getInventory().getItem(HEART_SLOT);
+        if (!held.isEmpty()) {
+            graphics.renderItem(held, x + 3, y + 3);
+            graphics.renderItemDecorations(minecraft.font, held, x + 3, y + 3);
         }
     }
 

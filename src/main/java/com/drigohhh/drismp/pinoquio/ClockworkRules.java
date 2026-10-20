@@ -1,14 +1,19 @@
 package com.drigohhh.drismp.pinoquio;
 
 import com.drigohhh.drismp.DriSMP;
-import com.drigohhh.drismp.entity.pinoquio.PinocchioStatueEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.CompoundContainer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
+import net.minecraft.world.inventory.PlayerEnderChestContainer;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -33,12 +38,15 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 //   regeneração natural segue o ritmo normal, meio coração a cada 4s).
 // - Petrificado: nada o machuca nem o cura, não age, não pega itens, não passa por portais e os mobs o ignoram.
 // - Forma de coração: hitbox e olhos de 1 bloco (o desenho fica do tamanho do modelo), nada o machuca nem o empurra, os
-//   socos empurram mas não ferem, não tem inventário (não pega itens nem abre telas), quebra blocos como uma picareta
-//   de ferro e os mobs o ignoram.
+//   socos empurram mas não ferem, quebra blocos como uma picareta de ferro e os mobs o ignoram. Tem um espaço de
+//   inventário só (o primeiro da barra, sempre selecionado): pega itens do chão que caibam nele, mexe em baús e usa o
+//   que estiver segurando.
 // Só o vazio, o /kill e a perda do Órgão P passam pela proteção (dano com a tag bypasses_invulnerability).
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class ClockworkRules {
     private static final int MAX_FOOD = 20;
+    // O espaço do coração: o primeiro da barra
+    private static final int HEART_SLOT = 0;
 
     private ClockworkRules() {}
 
@@ -54,7 +62,7 @@ public final class ClockworkRules {
     }
 
     // Forma de coração: só o tamanho de jogo cai para 1 bloco (hitbox, olhos e câmera), sem mexer no desenho: o modelo
-    // do coração no CPM já foi feito no tamanho certo. Degrau, pulo e alcances proporcionais ficam em ClockworkBody.
+    // do coração no CPM já foi feito no tamanho certo. Degrau e alcances proporcionais ficam em ClockworkBody.
     // Vale nos dois lados. O evento também dispara no construtor, quando os atributos ainda não existem (isAddedToLevel).
     @SubscribeEvent
     public static void onSize(EntityEvent.Size event) {
@@ -71,7 +79,7 @@ public final class ClockworkRules {
         }
     }
 
-    // O soco da forma de coração empurra, mas não tira vida
+    // O golpe da forma de coração (soco, arma, flecha...) empurra, mas não tira vida
     @SubscribeEvent
     public static void onDamage(LivingDamageEvent.Pre event) {
         if (event.getSource().getEntity() instanceof Player attacker && ClockworkBody.isHeartForm(attacker)) {
@@ -95,11 +103,19 @@ public final class ClockworkRules {
         }
     }
 
+    // Petrificado não pega nada; o coração só pega o que couber no espaço dele
     @SubscribeEvent
     public static void onPickup(ItemEntityPickupEvent.Pre event) {
-        if (ClockworkBody.state(event.getPlayer()) != ClockworkBody.NORMAL) {
+        Player player = event.getPlayer();
+        if (ClockworkBody.isPetrified(player)
+                || (ClockworkBody.isHeartForm(player) && !fitsInHeartSlot(player, event.getItemEntity().getItem()))) {
             event.setCanPickup(TriState.FALSE);
         }
+    }
+
+    private static boolean fitsInHeartSlot(Player player, ItemStack stack) {
+        ItemStack held = player.getInventory().getItem(HEART_SLOT);
+        return held.isEmpty() || (ItemStack.isSameItemSameComponents(held, stack) && held.getCount() < held.getMaxStackSize());
     }
 
     @SubscribeEvent
@@ -131,64 +147,94 @@ public final class ClockworkRules {
         cancelIfPetrified(event.getPlayer(), event);
     }
 
+    @SubscribeEvent
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        cancelIfPetrified(event.getEntity(), event);
+    }
+
+    @SubscribeEvent
+    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (event.getEntity() instanceof Player player) {
+            cancelIfPetrified(player, event);
+        }
+    }
+
+    // A devolução do Órgão P (ClockworkBody) é de quem está normal, não passa por aqui
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        cancelIfPetrified(event.getEntity(), event);
+    }
+
+    @SubscribeEvent
+    public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        cancelIfPetrified(event.getEntity(), event);
+    }
+
     private static void cancelIfPetrified(Player player, ICancellableEvent event) {
         if (player != null && ClockworkBody.isPetrified(player)) {
             event.setCanceled(true);
         }
     }
 
-    // ===== Petrificado ou coração: nada de itens nem de mexer em entidades (a não ser na própria estátua) =====
+    // ===== Forma de coração: um espaço de inventário só =====
 
+    // Sempre com o espaço do coração na mão. Fora de uma tela, o que estiver em qualquer outro espaço (vindo de um
+    // comando, por exemplo) cai no chão; com um baú aberto os itens podem passar por eles (ver onContainerClose).
     @SubscribeEvent
-    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        cancelIfNotNormal(event.getEntity(), event);
-    }
-
-    @SubscribeEvent
-    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
-        if (event.getEntity() instanceof Player player) {
-            cancelIfNotNormal(player, event);
+    public static void onPlayerTickPost(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !ClockworkBody.isHeartForm(player)) {
+            return;
+        }
+        Inventory inventory = player.getInventory();
+        inventory.selected = HEART_SLOT;
+        if (player.containerMenu != player.inventoryMenu) {
+            return;
+        }
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (i != HEART_SLOT && !inventory.getItem(i).isEmpty()) {
+                player.drop(inventory.removeItemNoUpdate(i), false, false);
+            }
         }
     }
 
-    // A estátua (PinocchioStatueEntity.interact) e a devolução do Órgão P (ClockworkBody) não passam por aqui:
-    // quem está nessas situações não é barrado
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (ClockworkBody.isPetrified(event.getEntity())
-                || (ClockworkBody.isHeartForm(event.getEntity()) && !isOwnStatue(event.getEntity(), event.getTarget()))) {
-            event.setCanceled(true);
-        }
-    }
-
+    // Ao fechar um baú (barril, carrinho com baú, baú do End...), o que ficou nos outros espaços volta para ele; o que
+    // não couber cai no chão no tick seguinte (onPlayerTickPost)
     @SubscribeEvent
-    public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
-        cancelIfNotNormal(event.getEntity(), event);
-    }
-
-    private static boolean isOwnStatue(Player player, Entity target) {
-        return target instanceof PinocchioStatueEntity statue && player.getUUID().equals(statue.getOwnerUUID());
-    }
-
-    private static void cancelIfNotNormal(Player player, ICancellableEvent event) {
-        if (player != null && ClockworkBody.state(player) != ClockworkBody.NORMAL) {
-            event.setCanceled(true);
+    public static void onContainerClose(PlayerContainerEvent.Close event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !ClockworkBody.isHeartForm(player)) {
+            return;
+        }
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack extra = inventory.getItem(i);
+            if (i == HEART_SLOT || extra.isEmpty()) {
+                continue;
+            }
+            for (Slot slot : event.getContainer().slots) {
+                if (extra.isEmpty()) {
+                    break;
+                }
+                if (keepsItems(slot.container) && slot.mayPlace(extra)) {
+                    extra = slot.safeInsert(extra);
+                }
+            }
+            inventory.setItem(i, extra);
         }
     }
 
-    // O coração não tem inventário: qualquer tela de container (baú, fornalha, cavalo, aldeão...) fecha na hora
-    @SubscribeEvent
-    public static void onContainerOpen(PlayerContainerEvent.Open event) {
-        if (event.getEntity() instanceof ServerPlayer player && ClockworkBody.isHeartForm(player)) {
-            player.closeContainer();
-        }
+    // Containers que guardam os itens depois que a tela fecha (a grade de craft, a bigorna e afins devolvem tudo)
+    private static boolean keepsItems(Container container) {
+        return container instanceof BlockEntity || container instanceof CompoundContainer || container instanceof Entity
+                || container instanceof PlayerEnderChestContainer;
     }
 
-    // ===== Forma de coração: a mão vale uma picareta de ferro (velocidade e drops), nos dois lados =====
+    // ===== Forma de coração: sem ferramenta, a mão vale uma picareta de ferro (velocidade e drops), nos dois lados =====
 
     @SubscribeEvent
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
-        if (!ClockworkBody.isHeartForm(event.getEntity())) {
+        Player player = event.getEntity();
+        // Com uma ferramenta de verdade no espaço do coração, vale a ferramenta
+        if (!ClockworkBody.isHeartForm(player) || player.getMainHandItem().getDestroySpeed(event.getState()) > 1.0f) {
             return;
         }
         float speed = Items.IRON_PICKAXE.getDefaultInstance().getDestroySpeed(event.getState());
