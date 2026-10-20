@@ -4,7 +4,9 @@ import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.drismp.registry.itens.ItensRegistry;
+import com.drigohhh.drismp.pinoquio.compat.CpmCompat;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
+import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.drismp.registry.resenha.GuanoRegistry;
 import com.drigohhh.drismp.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
@@ -48,6 +50,12 @@ public class DriSMP {
         // === MÓDULO: TECELÃO DE ILUSÕES ===
         // DuplicateProjection, CloneStrikePayload e CloneStrikeInput se registram sozinhos via @EventBusSubscriber.
         TecelaoRegistry.register(modEventBus);
+
+        // === MÓDULO: PINÓQUIO ===
+        // WindUp (Dar Corda) e ClockworkBody, ClockworkRules e HeartTracker (Posso me mexer! Posso falar!) se registram
+        // sozinhos via @EventBusSubscriber. O CPM recebe pelo IMC o plugin que troca o modelo na forma de coração.
+        PinoquioRegistry.register(modEventBus);
+        modEventBus.addListener(CpmCompat::onInterModEnqueue);
 
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.

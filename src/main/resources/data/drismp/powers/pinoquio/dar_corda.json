@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:clock",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_wind_up"
+  },
+  "name": "Dar Corda",
+  "description": "\"Acredito em você. Continue.\" Cada aperto dá uma volta na corda do seu coração, e cada volta é uma aposta: a 1ª sempre pega, a 2ª tem 75% de chance e da 3ª em diante a chance é 75% - 2,3^n (3ª: 62,8%, 4ª: 47%, 5ª: 10,6%; da 6ª em diante a corda sempre trava). Com n voltas você tem Força, Resistência e Velocidade de nível n por 1 minuto, e cada volta nova renova o minuto; se ele acabar, a corda desenrola e a próxima volta é a 1ª de novo. Se a volta falhar, a corda trava: você perde os buffs e suas peças de metal superaquecem por 10s, tirando meio coração por segundo (ignora armadura; nem água, chuva ou Resistência ao Fogo impedem), e cada soco ou golpe de arma que acertar nesse tempo põe fogo no alvo por 4s e dá Corta-Cura por 3s. Recarga: 60s depois que a corda trava."
+}

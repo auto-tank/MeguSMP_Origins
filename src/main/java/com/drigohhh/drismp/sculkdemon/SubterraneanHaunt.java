@@ -198,8 +198,8 @@ public final class SubterraneanHaunt {
     }
 
     // Mobs que já o miravam esquecem dele (o alvo comum e o alvo de ataque dos mobs com "cérebro", como piglins e
-    // Wardens). Novas miras são barradas em onChangeTarget.
-    private static void dropAggro(ServerLevel level, ServerPlayer player) {
+    // Wardens). Novas miras são barradas em onChangeTarget. Também usado pelo Pinóquio petrificado e em forma de coração.
+    public static void dropAggro(ServerLevel level, ServerPlayer player) {
         for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(AGGRO_DROP_RANGE))) {
             if (mob.getTarget() == player) {
                 mob.setTarget(null);
