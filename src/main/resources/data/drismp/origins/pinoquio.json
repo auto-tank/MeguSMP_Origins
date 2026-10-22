@@ -1,7 +1,9 @@
 {
   "powers": [
     "drismp:pinoquio/dar_corda",
-    "drismp:pinoquio/posso_me_mexer"
+    "drismp:pinoquio/soltar_corda",
+    "drismp:pinoquio/posso_me_mexer",
+    "drismp:pinoquio/minha_boneca_de_lata"
   ],
   "icon": {
     "id": "minecraft:armor_stand"
@@ -9,5 +11,5 @@
   "order": 7,
   "impact": 2,
   "name": "Pinóquio",
-  "description": "Pinóquio é um títere construído por Gepeto após a perda de seu filho."
+  "description": "Pinóquio é um títere construído por Geppetto após a perda de seu filho."
 }

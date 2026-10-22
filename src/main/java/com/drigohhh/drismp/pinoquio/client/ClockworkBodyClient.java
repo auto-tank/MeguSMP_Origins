@@ -52,8 +52,9 @@ public final class ClockworkBodyClient {
     private static final ResourceLocation EMPTY_HEARTS = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "clockwork_empty_hearts");
     private static final ResourceLocation HEART_CONTAINER = ResourceLocation.withDefaultNamespace("hud/heart/container");
     private static final ResourceLocation HEART_CONTAINER_HARDCORE = ResourceLocation.withDefaultNamespace("hud/heart/container_hardcore");
-    // Sem fome, a camada do AppleSkin sobre a barra de fome (escondida pelo NeoOrigins) também some
-    private static final ResourceLocation APPLESKIN_FOOD_OVERLAY = ResourceLocation.fromNamespaceAndPath("appleskin", "food_offset");
+    // Sem fome, a saturação que o AppleSkin desenha sobre a barra de fome (escondida pelo NeoOrigins) também some: a
+    // saturação travada que dá a regeneração (ClockworkRules) não aparece
+    private static final ResourceLocation APPLESKIN_SATURATION = ResourceLocation.fromNamespaceAndPath("appleskin", "saturation_level");
     // Com essa sensibilidade a conta vanilla (sensibilidade × 0,6 + 0,2) dá zero: o mouse não gira a câmera
     private static final double FROZEN_SENSITIVITY = -(double) 0.2F / (double) 0.6F;
     // A barra de um espaço da forma de coração, feita com os sprites da barra vanilla (182x22, espaços de 20 px)
@@ -142,15 +143,17 @@ public final class ClockworkBodyClient {
         lastPlayer = me;
         lastState = state;
 
-        // O cliente decide a própria pose a cada tick: petrificado, a do momento em que parou; coração, sempre de pé
+        // O cliente decide a própria pose a cada tick: petrificado, a do momento em que parou; coração, de pé ou
+        // agachado com o shift (o servidor faz o mesmo em ClockworkRules)
         if (ClockworkBody.isPetrified(me)) {
             if (!poseForced) {
                 me.setForcedPose(ClockworkBody.frozenPose(me.getPose()));
                 poseForced = true;
             }
         } else if (ClockworkBody.isHeartForm(me)) {
-            if (me.getForcedPose() != Pose.STANDING) {
-                me.setForcedPose(Pose.STANDING);
+            Pose pose = me.isShiftKeyDown() ? Pose.CROUCHING : Pose.STANDING;
+            if (me.getForcedPose() != pose) {
+                me.setForcedPose(pose);
             }
             poseForced = true;
             // O espaço do coração sempre na mão (o servidor faz o mesmo)
@@ -226,7 +229,7 @@ public final class ClockworkBodyClient {
             return;
         }
         ResourceLocation name = event.getName();
-        if (name.equals(APPLESKIN_FOOD_OVERLAY)
+        if (name.equals(APPLESKIN_SATURATION)
                 || (name.equals(VanillaGuiLayers.PLAYER_HEALTH) && ClockworkBody.isPetrified(me))
                 || (name.equals(VanillaGuiLayers.HOTBAR) && ClockworkBody.isHeartForm(me))) {
             event.setCanceled(true);

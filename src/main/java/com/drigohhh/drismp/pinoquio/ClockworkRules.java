@@ -6,6 +6,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
@@ -34,8 +35,8 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 // Posso me mexer! Posso falar!: as regras do corpo de corda (o estado vem de ClockworkBody).
-// - Sempre: sem fome (a barra some pelo hide_hud_bar do NeoOrigins; a fome fica cheia e sem saturação, então a
-//   regeneração natural segue o ritmo normal, meio coração a cada 4s).
+// - Sempre: sem fome (a barra some pelo hide_hud_bar do NeoOrigins; a fome fica cheia com um pouco de saturação, então
+//   a regeneração natural cura meio coração a cada 2s, como a de quem acabou de comer, mas sem acabar).
 // - Petrificado: nada o machuca nem o cura, não age, não pega itens, não passa por portais e os mobs o ignoram.
 // - Forma de coração: hitbox e olhos de 1 bloco (o desenho fica do tamanho do modelo), nada o machuca nem o empurra, os
 //   socos empurram mas não ferem, quebra blocos como uma picareta de ferro e os mobs o ignoram. Tem um espaço de
@@ -45,6 +46,10 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class ClockworkRules {
     private static final int MAX_FOOD = 20;
+    // Com a fome cheia e saturação, o vanilla cura saturação/6 de vida a cada 10 ticks: 1,5 dá meio coração a cada 2s
+    // (3 daria meio coração por segundo; 6, o máximo vanilla, um coração por segundo). A saturação nunca acaba: é
+    // reposta todo tick.
+    private static final float REGEN_SATURATION = 1.5f;
     // O espaço do coração: o primeiro da barra
     private static final int HEART_SLOT = 0;
 
@@ -57,7 +62,7 @@ public final class ClockworkRules {
         }
         FoodData food = player.getFoodData();
         food.setFoodLevel(MAX_FOOD);
-        food.setSaturation(0.0f);
+        food.setSaturation(REGEN_SATURATION);
         food.setExhaustion(0.0f);
     }
 
@@ -185,6 +190,8 @@ public final class ClockworkRules {
         if (!(event.getEntity() instanceof ServerPlayer player) || !ClockworkBody.isHeartForm(player)) {
             return;
         }
+        // De pé, ou agachado com o shift (a animação de agachar do modelo); nunca rastejando (ver ClockworkBody)
+        player.setForcedPose(player.isShiftKeyDown() ? Pose.CROUCHING : Pose.STANDING);
         Inventory inventory = player.getInventory();
         inventory.selected = HEART_SLOT;
         if (player.containerMenu != player.inventoryMenu) {

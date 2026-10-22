@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:repeater",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_wind_up_release"
+  },
+  "name": "Soltar a Corda",
+  "description": "Solta a corda do coração: as voltas guardadas com Dar Corda viram Força, Resistência e Velocidade de nível igual ao número de voltas, por 1 minuto, com o motor do coração zumbindo enquanto durar. Com a corda já solta, dá mais uma volta, igual a Dar Corda (sobe o nível e renova o minuto, ou trava a corda se falhar). O coração não dá corda."
+}

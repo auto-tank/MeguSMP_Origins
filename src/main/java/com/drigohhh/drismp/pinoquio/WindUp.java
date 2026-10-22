@@ -3,6 +3,7 @@ package com.drigohhh.drismp.pinoquio;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
+import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
@@ -24,6 +25,9 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
@@ -40,16 +44,19 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-// Dar Corda: o poder do NeoOrigins só roda /drismp_wind_up; daqui para frente é o DriSMP.
-// Cada aperto é uma volta na corda ligada ao coração do Pinóquio, e cada volta é uma aposta: a 1ª sempre pega, a 2ª
-// tem 75% e da 3ª em diante 75% − 2,3^n (3ª 62,8%, 4ª 47%, 5ª 10,6%; da 6ª em diante 0%, sempre trava).
-// Com n voltas ele tem Força, Resistência e Velocidade de nível n por 1 minuto, e cada volta nova renova o minuto.
-// Se o minuto acaba sem volta nova, a corda desenrola e a próxima volta é a 1ª de novo.
-// Se a volta falha, a corda trava: os buffs somem, a skill entra em recarga de 60s e as peças de metal superaquecem.
-// O superaquecimento não é fogo vanilla (nada o apaga, nem água nem chuva): por 10s ele perde 1 de vida por segundo
-// (tipo de dano drismp:overheat, que ignora armadura e Resistência ao Fogo) e solta fumaça e brasas; molhado, o metal
-// chia e solta vapor. Cada golpe corpo a corpo (soco ou arma) que acerta nesse tempo põe fogo no alvo e dá Corta-Cura
-// por 3s.
+// Dar Corda (1ª habilidade, /drismp_wind_up) e Soltar a Corda (2ª, /drismp_wind_up_release): os poderes do NeoOrigins
+// só rodam os comandos; daqui para frente é o DriSMP.
+// - Dar Corda só puxa a corda, até 5 voltas, e cada volta é uma aposta: a 1ª sempre pega, a 2ª tem 75% e da 3ª em diante
+//   75% − 2,3^n (3ª 62,8%, 4ª 47%, 5ª 10,6%). As voltas ficam guardadas até ele soltar a corda.
+// - Soltar a Corda transforma as n voltas em Força, Resistência e Velocidade de nível n por 1 minuto, com o motor do
+//   coração zumbindo em loop enquanto durarem (WindUpClient). Com a corda solta, qualquer um dos dois botões dá mais uma
+//   volta: se pegar, o nível sobe e o minuto renova. Quando o minuto acaba, a corda desenrola e tudo recomeça.
+// - Se uma volta falha (de qualquer um dos dois jeitos), a corda trava: as voltas e os buffs somem, a habilidade entra em
+//   recarga de 60s e as peças de metal superaquecem. O superaquecimento não é fogo vanilla: por 10s ele perde 1 de vida
+//   por segundo (tipo de dano drismp:overheat, que ignora armadura e Resistência ao Fogo) e solta fumaça e brasas; água,
+//   chuva ou a Oxidação esfriam o metal e o encerram na hora, num chiado de vapor. Cada golpe corpo a corpo (soco ou arma) que
+//   acerta nesse tempo põe fogo no alvo e dá Corta-Cura por 3s.
+// - O coração (e o corpo petrificado) não dá corda.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class WindUp {
     // Tipo de dano próprio (data/drismp/damage_type): ignora armadura e, por não ser fogo, a Resistência ao Fogo; não
@@ -57,6 +64,7 @@ public final class WindUp {
     public static final ResourceKey<DamageType> OVERHEAT =
             ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "overheat"));
 
+    private static final int MAX_TURNS = 5;
     private static final int BUFF_TICKS = 60 * 20;
     private static final int COOLDOWN_TICKS = 60 * 20;
     private static final int OVERHEAT_TICKS = 10 * 20;
@@ -69,55 +77,116 @@ public final class WindUp {
     private static final double BASE_CHANCE = 75.0;
     private static final double DECAY_BASE = 2.3;
 
+    private static final ResourceLocation MOTOR_ID = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "wind_up_turns");
     private static final List<Holder<MobEffect>> BUFFS =
             List.of(MobEffects.DAMAGE_BOOST, MobEffects.DAMAGE_RESISTANCE, MobEffects.MOVEMENT_SPEED);
     private static final DecimalFormat PERCENT =
             new DecimalFormat("0.#", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("pt-BR")));
 
-    // Voltas dadas e o gameTime em que acaba o minuto de buffs da última volta (só no servidor)
-    private record Spring(int turns, long expiresAt) {}
+    // Voltas dadas e, com a corda solta, o gameTime em que o minuto de buffs acaba (só no servidor)
+    private static final class Spring {
+        int turns;
+        boolean released;
+        long expiresAt;
+    }
 
     private static final Map<UUID, Spring> WOUND = new HashMap<>();
     // gameTime em que o superaquecimento e a recarga de cada jogador terminam (só no servidor)
     private static final Map<UUID, Long> OVERHEAT_ENDS = new HashMap<>();
     private static final Map<UUID, Long> COOLDOWN_ENDS = new HashMap<>();
-    // Contagem de apertos de tecla de habilidade (SkillKeyPayload) na última volta: segurar a tecla gera repetições do
+    // Contagem de apertos de tecla de habilidade (SkillKeyPayload) no último uso: segurar a tecla gera repetições do
     // teclado que o NeoOrigins também entende como ativação, e sem isso uma tecla segura daria várias voltas seguidas
     private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
 
     private WindUp() {}
 
-    // Chamado pelo poder no NeoOrigins (que roda comandos com permissão 2)
+    // Vale nos dois lados: a corda está solta (com o motor zumbindo)
+    public static boolean isWound(Player player) {
+        return player.getAttributeValue(PinoquioRegistry.WIND_UP) > 0;
+    }
+
+    // Chamados pelos poderes no NeoOrigins (que rodam comandos com permissão 2)
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("drismp_wind_up")
                 .requires(source -> source.hasPermission(2))
                 .executes(ctx -> {
-                    turn(ctx.getSource().getPlayerOrException());
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    if (canUse(player)) {
+                        pull(player);
+                    }
+                    return 1;
+                }));
+        event.getDispatcher().register(Commands.literal("drismp_wind_up_release")
+                .requires(source -> source.hasPermission(2))
+                .executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    if (canUse(player)) {
+                        release(player);
+                    }
                     return 1;
                 }));
     }
 
-    private static void turn(ServerPlayer player) {
+    // O coração e o corpo petrificado não dão corda; nem durante a recarga, nem com a tecla segura
+    private static boolean canUse(ServerPlayer player) {
+        if (ClockworkBody.state(player) != ClockworkBody.NORMAL) {
+            if (ClockworkBody.isHeartForm(player)) {
+                player.displayClientMessage(Component.literal("O coração não consegue dar corda"), true);
+            }
+            return false;
+        }
         long remaining = remainingCooldown(player);
         if (remaining > 0) {
             player.displayClientMessage(Component.literal("Dar Corda em recarga (" + (remaining + 19) / 20 + "s)"), true);
-            return;
+            return false;
         }
         int presses = SkillKeyPayload.presses(player);
         Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        if (last != null && presses <= last) {
+        return last == null || presses > last;
+    }
+
+    // Uma volta na corda: guardada até soltar, ou, com a corda já solta, sobe o nível e renova o minuto
+    private static void pull(ServerPlayer player) {
+        Spring spring = WOUND.computeIfAbsent(player.getUUID(), id -> new Spring());
+        int turn = spring.turns + 1;
+        if (turn > MAX_TURNS) {
+            player.displayClientMessage(Component.literal("A corda já está no limite (" + MAX_TURNS + " voltas)")
+                    .withStyle(ChatFormatting.GOLD), true);
             return;
         }
-
-        int turn = currentTurns(player) + 1;
-        // A catraca da corda: o som da besta sendo carregada, mais agudo a cada volta
-        playSound(player, SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), 1.0f, pitch(turn));
-        if (player.getRandom().nextDouble() * 100 < chance(turn)) {
-            wind(player, turn);
-        } else {
+        playSound(player, PinoquioRegistry.WIND_UP_PULL.get(), 1.0f);
+        if (player.getRandom().nextDouble() * 100 >= chance(turn)) {
             jam(player);
+            return;
         }
+        spring.turns = turn;
+        String next = turn < MAX_TURNS ? "Próxima: " + PERCENT.format(chance(turn + 1)) + "%" : "Corda no limite";
+        if (spring.released) {
+            applyBuffs(player, spring);
+            player.displayClientMessage(Component.literal(turn + "ª volta: nível " + turn + " por mais 1 minuto! " + next)
+                    .withStyle(ChatFormatting.GOLD), true);
+        } else {
+            player.displayClientMessage(Component.literal(turn + "ª volta na corda! " + next + " (solte com a 2ª habilidade)")
+                    .withStyle(ChatFormatting.GOLD), true);
+        }
+    }
+
+    // Solta a corda: as voltas guardadas viram os buffs. Com ela já solta, o botão também dá mais uma volta.
+    private static void release(ServerPlayer player) {
+        Spring spring = WOUND.get(player.getUUID());
+        if (spring != null && spring.released) {
+            pull(player);
+            return;
+        }
+        if (spring == null || spring.turns == 0) {
+            player.displayClientMessage(Component.literal("Dê corda antes de soltar"), true);
+            return;
+        }
+        spring.released = true;
+        applyBuffs(player, spring);
+        player.displayClientMessage(Component.literal("Corda solta! Força, Resistência e Velocidade nível " + spring.turns
+                + " por 1 minuto").withStyle(ChatFormatting.GOLD), true);
     }
 
     // Chance (em %) de a volta pegar: a 1ª sempre, a 2ª 75% e da 3ª em diante 75% − 2,3^n, nunca abaixo de 0
@@ -131,50 +200,49 @@ public final class WindUp {
         return Math.max(0.0, BASE_CHANCE - Math.pow(DECAY_BASE, turn));
     }
 
-    // Voltas que ainda valem: passado o minuto da última volta, a corda desenrola
-    private static int currentTurns(ServerPlayer player) {
-        Spring spring = WOUND.get(player.getUUID());
-        if (spring == null) {
-            return 0;
-        }
-        if (player.level().getGameTime() >= spring.expiresAt()) {
-            WOUND.remove(player.getUUID());
-            return 0;
-        }
-        return spring.turns();
-    }
-
-    // A volta pegou: Força, Resistência e Velocidade de nível igual ao número de voltas, por 1 minuto
-    private static void wind(ServerPlayer player, int turn) {
-        WOUND.put(player.getUUID(), new Spring(turn, player.level().getGameTime() + BUFF_TICKS));
+    // Força, Resistência e Velocidade de nível igual ao número de voltas, por 1 minuto (renovado a cada volta nova)
+    private static void applyBuffs(ServerPlayer player, Spring spring) {
+        spring.expiresAt = player.level().getGameTime() + BUFF_TICKS;
         for (Holder<MobEffect> buff : BUFFS) {
-            player.addEffect(new MobEffectInstance(buff, BUFF_TICKS, turn - 1));
+            player.addEffect(new MobEffectInstance(buff, BUFF_TICKS, spring.turns - 1));
         }
-
-        // A corda trava no lugar (o estalo da besta carregada) e o corpo de metal responde
-        playSound(player, SoundEvents.CROSSBOW_LOADING_END.value(), 1.0f, pitch(turn));
-        playSound(player, SoundEvents.IRON_GOLEM_REPAIR, 0.8f, pitch(turn));
+        setMotor(player, spring.turns);
+        playSound(player, PinoquioRegistry.WIND_UP_BUFF.get(), 1.0f);
         player.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(),
-                player.getY() + player.getBbHeight() * 0.6, player.getZ(), 6 + 4 * turn, 0.3, 0.4, 0.3, 0.15);
-        player.displayClientMessage(Component.literal(turn + "ª volta na corda! Próxima: "
-                + PERCENT.format(chance(turn + 1)) + "%").withStyle(ChatFormatting.GOLD), true);
+                player.getY() + player.getBbHeight() * 0.6, player.getZ(), 6 + 4 * spring.turns, 0.3, 0.4, 0.3, 0.15);
     }
 
-    // A corda travou: os buffs somem, a recarga começa e as peças de metal superaquecem
+    // O minuto da corda solta acabou (ou os buffs sumiram antes, por leite ou totem): a corda desenrola e o motor para
+    @SubscribeEvent
+    public static void onWoundTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        Spring spring = WOUND.get(player.getUUID());
+        if (spring == null || !spring.released) {
+            return;
+        }
+        if (player.level().getGameTime() >= spring.expiresAt || !player.hasEffect(MobEffects.DAMAGE_BOOST)) {
+            WOUND.remove(player.getUUID());
+            setMotor(player, 0);
+            player.displayClientMessage(Component.literal("A corda desenrolou").withStyle(ChatFormatting.GRAY), true);
+        }
+    }
+
+    // A corda travou: as voltas e os buffs somem, a recarga começa e as peças de metal superaquecem
     private static void jam(ServerPlayer player) {
         Spring spring = WOUND.remove(player.getUUID());
-        if (spring != null) {
-            removeBuffs(player, spring.turns());
+        if (spring != null && spring.released) {
+            removeBuffs(player, spring.turns);
         }
+        setMotor(player, 0);
         long now = player.level().getGameTime();
         COOLDOWN_ENDS.put(player.getUUID(), now + COOLDOWN_TICKS);
         OVERHEAT_ENDS.put(player.getUUID(), now + OVERHEAT_TICKS);
         // O primeiro dano já sai na hora, como no fogo vanilla; os outros vêm a cada segundo em onPlayerTick
         player.hurt(player.damageSources().source(OVERHEAT), OVERHEAT_DAMAGE);
 
-        // A corda arrebentando (o som de uma ferramenta quebrando) e o metal estourando de calor
-        playSound(player, SoundEvents.ITEM_BREAK, 1.0f, 0.6f);
-        playSound(player, SoundEvents.FIRECHARGE_USE, 1.0f, 0.8f);
+        playSound(player, PinoquioRegistry.WIND_UP_JAM.get(), 1.0f);
         ServerLevel level = player.serverLevel();
         double y = player.getY() + player.getBbHeight() * 0.6;
         level.sendParticles(ParticleTypes.LAVA, player.getX(), y, player.getZ(), 8, 0.2, 0.2, 0.2, 0.0);
@@ -182,6 +250,15 @@ public final class WindUp {
         level.sendParticles(ParticleTypes.FLAME, player.getX(), y, player.getZ(), 20, 0.3, 0.4, 0.3, 0.05);
         player.displayClientMessage(Component.literal("A corda travou! Seu coração superaqueceu")
                 .withStyle(ChatFormatting.RED), true);
+    }
+
+    // O corpo parou (Posso me mexer! Posso falar!): a corda desenrola na hora, sem recarga nem superaquecimento
+    public static void unwind(ServerPlayer player) {
+        Spring spring = WOUND.remove(player.getUUID());
+        if (spring != null && spring.released) {
+            removeBuffs(player, spring.turns);
+        }
+        setMotor(player, 0);
     }
 
     // Só tira os efeitos que são da corda (mesmo nível): uma poção mais forte do mesmo efeito fica
@@ -194,13 +271,25 @@ public final class WindUp {
         }
     }
 
+    // Quantas voltas a corda solta tem, para os clientes tocarem o motor (0 = parado)
+    private static void setMotor(ServerPlayer player, int turns) {
+        AttributeInstance instance = player.getAttribute(PinoquioRegistry.WIND_UP);
+        if (instance == null) {
+            return;
+        }
+        if (turns <= 0) {
+            instance.removeModifier(MOTOR_ID);
+        } else {
+            instance.addOrUpdateTransientModifier(new AttributeModifier(MOTOR_ID, turns, AttributeModifier.Operation.ADD_VALUE));
+        }
+    }
+
     private static boolean isOverheated(ServerPlayer player) {
         Long end = OVERHEAT_ENDS.get(player.getUUID());
         return end != null && player.level().getGameTime() < end;
     }
 
-    // Durante o superaquecimento: dano a cada segundo, fumaça e brasas saindo do corpo; molhado (água, chuva ou bolhas)
-    // o metal quente chia como lava encostando na água e solta vapor no lugar
+    // Durante o superaquecimento: dano a cada segundo, fumaça e brasas saindo do corpo
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
@@ -215,27 +304,29 @@ public final class WindUp {
             OVERHEAT_ENDS.remove(player.getUUID());
             return;
         }
+        ServerLevel level = player.serverLevel();
+        double y = player.getY() + player.getBbHeight() * 0.6;
+        // Água, chuva ou a Oxidação (Minha boneca de lata) esfriam o metal: o superaquecimento acaba na hora, sem mais
+        // dano, num chiado de vapor
+        if (player.isInWaterRainOrBubble() || player.hasEffect(PinoquioRegistry.OXIDATION)) {
+            OVERHEAT_ENDS.remove(player.getUUID());
+            level.sendParticles(ParticleTypes.CLOUD, player.getX(), y, player.getZ(), 12, 0.3, 0.4, 0.3, 0.03);
+            level.sendParticles(ParticleTypes.WHITE_SMOKE, player.getX(), y, player.getZ(), 12, 0.3, 0.4, 0.3, 0.03);
+            RandomSource random = player.getRandom();
+            player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.LAVA_EXTINGUISH,
+                    SoundSource.PLAYERS, 0.8f, 2.6f + (random.nextFloat() - random.nextFloat()) * 0.8f);
+            player.displayClientMessage(Component.literal("Suas peças esfriaram").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
         if (left % 20 == 0 && left < OVERHEAT_TICKS) {
             player.hurt(player.damageSources().source(OVERHEAT), OVERHEAT_DAMAGE);
         }
         if (left % 2 != 0) {
             return;
         }
-
-        ServerLevel level = player.serverLevel();
-        double y = player.getY() + player.getBbHeight() * 0.6;
-        if (player.isInWaterRainOrBubble()) {
-            level.sendParticles(ParticleTypes.CLOUD, player.getX(), y, player.getZ(), 2, 0.25, 0.4, 0.25, 0.02);
-            level.sendParticles(ParticleTypes.WHITE_SMOKE, player.getX(), y, player.getZ(), 2, 0.25, 0.4, 0.25, 0.02);
-            if (left % 10 == 0) {
-                RandomSource random = player.getRandom();
-                playSound(player, SoundEvents.LAVA_EXTINGUISH, 0.5f, 2.6f + (random.nextFloat() - random.nextFloat()) * 0.8f);
-            }
-        } else {
-            level.sendParticles(ParticleTypes.SMOKE, player.getX(), y, player.getZ(), 2, 0.25, 0.4, 0.25, 0.01);
-            if (left % 6 == 0) {
-                level.sendParticles(ParticleTypes.LAVA, player.getX(), y, player.getZ(), 1, 0.2, 0.3, 0.2, 0.0);
-            }
+        level.sendParticles(ParticleTypes.SMOKE, player.getX(), y, player.getZ(), 2, 0.25, 0.4, 0.25, 0.01);
+        if (left % 6 == 0) {
+            level.sendParticles(ParticleTypes.LAVA, player.getX(), y, player.getZ(), 1, 0.2, 0.3, 0.2, 0.0);
         }
     }
 
@@ -255,17 +346,24 @@ public final class WindUp {
                 target.getZ(), 10, 0.25, 0.3, 0.25, 0.02);
     }
 
-    private static float pitch(int turn) {
-        return Math.min(2.0f, 0.8f + 0.1f * turn);
-    }
-
-    private static void playSound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
+    private static void playSound(ServerPlayer player, SoundEvent sound, float volume) {
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, 1.0f);
     }
 
     private static long remainingCooldown(ServerPlayer player) {
         Long end = COOLDOWN_ENDS.get(player.getUUID());
         return end == null ? 0 : Math.max(0, end - player.level().getGameTime());
+    }
+
+    // O modificador do motor é temporário: com a corda ainda solta, ele volta no login
+    @SubscribeEvent
+    public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Spring spring = WOUND.get(player.getUUID());
+            if (spring != null && spring.released && player.level().getGameTime() < spring.expiresAt) {
+                setMotor(player, spring.turns);
+            }
+        }
     }
 
     // Ao morrer a corda desenrola e o superaquecimento acaba (a recarga continua contando)

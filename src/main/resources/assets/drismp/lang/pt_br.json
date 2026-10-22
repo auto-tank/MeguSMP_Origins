@@ -3,6 +3,7 @@
   "entity.drismp.test_blood_sphere": "Esfera Sangrenta (Teste)",
   "entity.drismp.test_plasma_bite": "Mordida Plasmática (Teste)",
   "effect.drismp.heal_cut": "Corta-Cura",
+  "effect.drismp.oxidation": "Oxidação",
   "death.attack.drismp.blood_siphon": "%1$s teve o sangue drenado por %2$s",
   "death.attack.drismp.blood_siphon.item": "%1$s teve o sangue drenado por %2$s usando %3$s",
   "death.attack.drismp.blood_siphon.player": "%1$s teve o sangue drenado enquanto lutava contra %2$s",
@@ -20,6 +21,9 @@
   "attribute.drismp.abysswalker": "Abysswalker",
   "attribute.drismp.clockwork_body": "Corpo de Corda",
   "attribute.drismp.clockwork_state": "Estado do Corpo de Corda",
+  "attribute.drismp.wind_up": "Corda",
+  "attribute.drismp.rusting_body": "Corpo de Lata",
+  "attribute.drismp.lubrication": "Lubrificação",
   "entity.drismp.possession_spell": "Posse do Absurdo",
   "item.drismp.spectral_orb": "Orbe Espectral",
   "item.drismp.spectral_orb.named": "Orbe: %s",
@@ -39,5 +43,9 @@
   "entity.drismp.clockwork_heart": "Órgão P",
   "entity.drismp.pinocchio_statue": "Estátua de Pinóquio",
   "subtitles.drismp.pinoquio.heart_tick": "Órgão P faz tique-taque",
+  "subtitles.drismp.pinoquio.wind_up_pull": "Corda sendo puxada",
+  "subtitles.drismp.pinoquio.wind_up_buff": "Corda solta",
+  "subtitles.drismp.pinoquio.wind_up_motor": "Motor de corda zumbindo",
+  "subtitles.drismp.pinoquio.wind_up_jam": "Corda trava",
   "biome.drismp.the_hollow": "The Hollow"
 }

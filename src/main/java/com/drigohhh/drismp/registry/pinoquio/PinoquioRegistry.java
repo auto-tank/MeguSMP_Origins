@@ -5,6 +5,7 @@ import com.drigohhh.drismp.entity.pinoquio.DroppedHeartEntity;
 import com.drigohhh.drismp.entity.pinoquio.PinocchioStatueEntity;
 import com.drigohhh.drismp.item.pinoquio.ClockworkHeartItem;
 import com.drigohhh.drismp.item.pinoquio.HeartOwner;
+import com.drigohhh.drismp.pinoquio.OxidationEffect;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -12,6 +13,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
@@ -39,6 +41,26 @@ public class PinoquioRegistry {
             DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, DriSMP.MODID);
     public static final DeferredRegister<SoundEvent> SOUNDS =
             DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, DriSMP.MODID);
+    public static final DeferredRegister<MobEffect> EFFECTS =
+            DeferredRegister.create(BuiltInRegistries.MOB_EFFECT, DriSMP.MODID);
+
+    // Marca da passiva "Minha boneca de lata bateu o nariz no chão": o power dá +1 (sincronizada)
+    public static final DeferredHolder<Attribute, Attribute> RUSTING_BODY = ATTRIBUTES.register(
+            "rusting_body",
+            () -> new RangedAttribute("attribute.drismp.rusting_body", 0.0, 0.0, 1.0).setSyncable(true)
+    );
+
+    // Lubrificação do corpo de lata: 100 = limpo, 0 = enferrujado. O valor base é a lubrificação: fica salvo com o jogador
+    // (e passa para o corpo novo ao morrer) e chega ao cliente pela sincronização de atributos, como as almas do Sculk
+    // Demon; a barra no lugar da fome é RustBarHud
+    public static final double MAX_LUBRICATION = 100.0;
+    public static final DeferredHolder<Attribute, Attribute> LUBRICATION = ATTRIBUTES.register(
+            "lubrication",
+            () -> new RangedAttribute("attribute.drismp.lubrication", MAX_LUBRICATION, 0.0, MAX_LUBRICATION).setSyncable(true)
+    );
+
+    // Oxidação: o veneno do corpo de metal, que toda poção dá no Pinóquio (ícone: o lingote de ferro vanilla)
+    public static final DeferredHolder<MobEffect, MobEffect> OXIDATION = EFFECTS.register("oxidation", () -> new OxidationEffect());
 
     // Marca da passiva: o power dá +1 com neoorigins:attribute_modifier. Sincronizada, o cliente também sabe quem tem.
     public static final DeferredHolder<Attribute, Attribute> CLOCKWORK_BODY = ATTRIBUTES.register(
@@ -51,6 +73,13 @@ public class PinoquioRegistry {
     public static final DeferredHolder<Attribute, Attribute> CLOCKWORK_STATE = ATTRIBUTES.register(
             "clockwork_state",
             () -> new RangedAttribute("attribute.drismp.clockwork_state", 0.0, 0.0, 3.0).setSyncable(true)
+    );
+
+    // Dar Corda: quantas voltas a corda solta tem (0 = corda parada). Vai como modificador temporário e, por ser
+    // sincronizado, todos os clientes por perto tocam o motor do coração enquanto ele for maior que 0 (ver WindUpClient)
+    public static final DeferredHolder<Attribute, Attribute> WIND_UP = ATTRIBUTES.register(
+            "wind_up",
+            () -> new RangedAttribute("attribute.drismp.wind_up", 0.0, 0.0, 5.0).setSyncable(true)
     );
 
     // De quem é o Órgão P e de qual vida: salvo no item e enviado ao cliente (para a descrição)
@@ -88,11 +117,15 @@ public class PinoquioRegistry {
                     .build("pinocchio_statue")
     );
 
-    // Tique-taque do Órgão P longe do corpo (o arquivo de som está em assets/drismp/sounds.json)
-    public static final DeferredHolder<SoundEvent, SoundEvent> HEART_TICK = SOUNDS.register(
-            "pinoquio.heart_tick",
-            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "pinoquio.heart_tick"))
-    );
+    // Os arquivos de cada som estão em assets/drismp/sounds.json
+    // Tique-taque do Órgão P longe do corpo
+    public static final DeferredHolder<SoundEvent, SoundEvent> HEART_TICK = sound("pinoquio.heart_tick");
+    // Dar Corda: puxar a corda (dois arquivos, sorteados a cada puxada), soltar ou renovar os buffs, o motor em loop
+    // enquanto eles duram e a corda travando
+    public static final DeferredHolder<SoundEvent, SoundEvent> WIND_UP_PULL = sound("pinoquio.wind_up_pull");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WIND_UP_BUFF = sound("pinoquio.wind_up_buff");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WIND_UP_MOTOR = sound("pinoquio.wind_up_motor");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WIND_UP_JAM = sound("pinoquio.wind_up_jam");
 
     // A morte de verdade: o Órgão P caiu no vazio ou o corpo se perdeu (data/drismp/damage_type)
     public static final ResourceKey<DamageType> HEART_LOST =
@@ -104,6 +137,7 @@ public class PinoquioRegistry {
         DATA_COMPONENTS.register(modBus);
         ENTITIES.register(modBus);
         SOUNDS.register(modBus);
+        EFFECTS.register(modBus);
         modBus.addListener(PinoquioRegistry::onAttributeModification);
         modBus.addListener(PinoquioRegistry::onEntityAttributes);
     }
@@ -111,6 +145,14 @@ public class PinoquioRegistry {
     private static void onAttributeModification(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, CLOCKWORK_BODY);
         event.add(EntityType.PLAYER, CLOCKWORK_STATE);
+        event.add(EntityType.PLAYER, WIND_UP);
+        event.add(EntityType.PLAYER, RUSTING_BODY);
+        event.add(EntityType.PLAYER, LUBRICATION);
+    }
+
+    private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
+        return SOUNDS.register(name,
+                () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, name)));
     }
 
     private static void onEntityAttributes(EntityAttributeCreationEvent event) {

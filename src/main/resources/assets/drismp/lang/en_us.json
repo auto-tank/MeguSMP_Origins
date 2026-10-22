@@ -3,6 +3,7 @@
   "entity.drismp.test_blood_sphere": "Blood Sphere (Test)",
   "entity.drismp.test_plasma_bite": "Plasma Bite (Test)",
   "effect.drismp.heal_cut": "Heal Cut",
+  "effect.drismp.oxidation": "Oxidation",
   "death.attack.drismp.blood_siphon": "%1$s had their blood drained by %2$s",
   "death.attack.drismp.blood_siphon.item": "%1$s had their blood drained by %2$s using %3$s",
   "death.attack.drismp.blood_siphon.player": "%1$s had their blood drained while fighting %2$s",
@@ -20,6 +21,9 @@
   "attribute.drismp.abysswalker": "Abysswalker",
   "attribute.drismp.clockwork_body": "Clockwork Body",
   "attribute.drismp.clockwork_state": "Clockwork Body State",
+  "attribute.drismp.wind_up": "Wind-Up",
+  "attribute.drismp.rusting_body": "Tin Body",
+  "attribute.drismp.lubrication": "Lubrication",
   "entity.drismp.possession_spell": "Possession of the Absurd",
   "item.drismp.spectral_orb": "Orbe Espectral",
   "item.drismp.spectral_orb.named": "Orbe: %s",
@@ -39,5 +43,9 @@
   "entity.drismp.clockwork_heart": "Órgão P",
   "entity.drismp.pinocchio_statue": "Pinocchio Statue",
   "subtitles.drismp.pinoquio.heart_tick": "Órgão P ticks",
+  "subtitles.drismp.pinoquio.wind_up_pull": "Clockwork spring winds",
+  "subtitles.drismp.pinoquio.wind_up_buff": "Clockwork spring releases",
+  "subtitles.drismp.pinoquio.wind_up_motor": "Clockwork motor whirs",
+  "subtitles.drismp.pinoquio.wind_up_jam": "Clockwork spring jams",
   "biome.drismp.the_hollow": "The Hollow"
 }

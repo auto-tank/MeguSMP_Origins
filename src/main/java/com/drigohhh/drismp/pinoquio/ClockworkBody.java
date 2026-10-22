@@ -54,6 +54,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
@@ -110,6 +111,11 @@ public final class ClockworkBody {
 
     // Forma de coração esperando o CPM ficar pronto depois do login (só no servidor)
     private static final Set<UUID> PENDING_MODEL = new HashSet<>();
+    // Revividos ainda enchendo a vida com a regeneração do revive (só no servidor)
+    private static final Set<UUID> HEALING_UP = new HashSet<>();
+    private static final int REVIVE_REGEN_AMPLIFIER = 3;
+    // Teto de segurança: a regeneração some antes, assim que a vida enche
+    private static final int REVIVE_REGEN_MAX_TICKS = 60 * 20;
 
     private ClockworkBody() {}
 
@@ -168,6 +174,8 @@ public final class ClockworkBody {
         player.setForcedPose(record.pose);
         setState(player, PETRIFIED);
         applyFreeze(player, false);
+        // A corda do Dar Corda desenrola: sem buffs nem motor zumbindo na estátua
+        WindUp.unwind(player);
         SubterraneanHaunt.dropAggro(player.serverLevel(), player);
         ejectHeart(player, record);
         player.displayClientMessage(Component.literal("Seu corpo parou! O Órgão P saltou do seu peito")
@@ -249,7 +257,10 @@ public final class ClockworkBody {
 
         owner.setHealth(1.0f);
         owner.removeAllEffects();
-        owner.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 900, 1));
+        // Regeneração IV até a vida encher (meio coração a cada 6 ticks: de 1 coração ao máximo em uns 6s), em vez da
+        // Regeneração II de 45s do totem vanilla, lenta demais para quem volta com meio coração (ver onHealingTick)
+        owner.addEffect(new MobEffectInstance(MobEffects.REGENERATION, REVIVE_REGEN_MAX_TICKS, REVIVE_REGEN_AMPLIFIER));
+        HEALING_UP.add(owner.getUUID());
         owner.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
         owner.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 800, 0));
         ServerLevel level = owner.serverLevel();
@@ -316,8 +327,9 @@ public final class ClockworkBody {
                 .withStyle(ChatFormatting.GOLD), true);
     }
 
-    // Hitbox e olhos de 1 bloco (ClockworkRules.onSize), sem encolher o desenho. Sempre de pé: o vanilla escolhe a pose
-    // achando que ele ainda tem 1,8 de altura e o faria rastejar num túnel de 1 bloco, onde ele cabe de pé.
+    // Hitbox e olhos de 1 bloco (ClockworkRules.onSize), sem encolher o desenho. De pé (ou agachado com o shift, ver
+    // ClockworkRules): o vanilla escolhe a pose achando que ele ainda tem 1,8 de altura e o faria rastejar num túnel de
+    // 1 bloco, onde ele cabe de pé.
     private static void applyHeartForm(ServerPlayer player) {
         player.setForcedPose(Pose.STANDING);
         player.refreshDimensions();
@@ -593,9 +605,25 @@ public final class ClockworkBody {
         }
     }
 
+    // A regeneração do revive dura até a vida encher (se ele levar dano no meio, continua curando)
+    @SubscribeEvent
+    public static void onHealingTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !HEALING_UP.contains(player.getUUID())) {
+            return;
+        }
+        MobEffectInstance regen = player.getEffect(MobEffects.REGENERATION);
+        if (regen == null || regen.getAmplifier() != REVIVE_REGEN_AMPLIFIER) {
+            HEALING_UP.remove(player.getUUID());
+        } else if (player.getHealth() >= player.getMaxHealth()) {
+            player.removeEffect(MobEffects.REGENERATION);
+            HEALING_UP.remove(player.getUUID());
+        }
+    }
+
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         PENDING_MODEL.remove(event.getEntity().getUUID());
+        HEALING_UP.remove(event.getEntity().getUUID());
     }
 
     // ===== Modificadores (mesmo padrão da Assombração Subterrânea) =====

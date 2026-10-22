@@ -4,5 +4,30 @@
     "sounds": [
       "drismp:pinoquio/heart_tick_placeholder"
     ]
+  },
+  "pinoquio.wind_up_pull": {
+    "subtitle": "subtitles.drismp.pinoquio.wind_up_pull",
+    "sounds": [
+      "drismp:pinoquio/wind_up_pull_1",
+      "drismp:pinoquio/wind_up_pull_2"
+    ]
+  },
+  "pinoquio.wind_up_buff": {
+    "subtitle": "subtitles.drismp.pinoquio.wind_up_buff",
+    "sounds": [
+      "drismp:pinoquio/wind_up_buff"
+    ]
+  },
+  "pinoquio.wind_up_motor": {
+    "subtitle": "subtitles.drismp.pinoquio.wind_up_motor",
+    "sounds": [
+      "drismp:pinoquio/wind_up_motor"
+    ]
+  },
+  "pinoquio.wind_up_jam": {
+    "subtitle": "subtitles.drismp.pinoquio.wind_up_jam",
+    "sounds": [
+      "drismp:pinoquio/wind_up_jam"
+    ]
   }
 }

@@ -52,8 +52,9 @@ public class DriSMP {
         TecelaoRegistry.register(modEventBus);
 
         // === MÓDULO: PINÓQUIO ===
-        // WindUp (Dar Corda) e ClockworkBody, ClockworkRules e HeartTracker (Posso me mexer! Posso falar!) se registram
-        // sozinhos via @EventBusSubscriber. O CPM recebe pelo IMC o plugin que troca o modelo na forma de coração.
+        // WindUp (Dar Corda), ClockworkBody, ClockworkRules e HeartTracker (Posso me mexer! Posso falar!) e RustingBody
+        // (Minha boneca de lata...) se registram sozinhos via @EventBusSubscriber. O CPM recebe pelo IMC o plugin que
+        // troca o modelo na forma de coração.
         PinoquioRegistry.register(modEventBus);
         modEventBus.addListener(CpmCompat::onInterModEnqueue);
 
