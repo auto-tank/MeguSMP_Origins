@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 // O Órgão P caído no chão. Não é a entidade de item vanilla (o NeoForge troca a entidade quando o item cai, ver
 // ClockworkHeartItem.createEntity): assim funis, hoppers, o Create, ímãs de item e mods de limpeza não o enxergam, só
 // jogadores o pegam, e nada o destrói (fogo, lava, explosão, cacto, tempo). Cai, boia e escorrega como um item comum
-// (a física é a do ItemEntity vanilla). O tique-taque, a vida do coração e o que acontece no /kill e no vazio ficam em
+// (a física é a do ItemEntity vanilla). O pulsar e as vozes, a vida do coração e o que acontece no /kill e no vazio ficam em
 // HeartTracker. No cliente, DroppedHeartRenderer o desenha como um item caído que treme.
 public class DroppedHeartEntity extends Entity {
     private static final EntityDataAccessor<ItemStack> DATA_ITEM =

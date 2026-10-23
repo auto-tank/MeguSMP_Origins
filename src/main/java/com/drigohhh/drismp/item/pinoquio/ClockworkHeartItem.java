@@ -82,7 +82,7 @@ public class ClockworkHeartItem extends Item {
         return level instanceof ServerLevel serverLevel ? DroppedHeartEntity.replacing(serverLevel, location, stack) : null;
     }
 
-    // No inventário de um jogador: avisa quem carrega e onde, e faz o tique-taque baixinho
+    // No inventário de um jogador: avisa quem carrega e onde, pulsa e fala baixinho
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
         if (entity instanceof ServerPlayer player) {

@@ -41,7 +41,7 @@ import java.util.WeakHashMap;
 // - petrificado: andar, pular, agachar, atacar, usar, abrir o inventário, largar e trocar de mão não fazem nada, o
 //   mouse não gira a câmera e a pose fica a do momento em que ele parou (o cliente decide a própria pose a cada tick).
 //   Depois do minuto o espaço passa: é o pulinho que o servidor percebe para ele virar o coração. O preto e branco é
-//   ligado por OutOfDraftView (o mesmo shader do Fora do Rascunho);
+//   ligado por OutOfDraftView (o mesmo shader do Fora do Rascunho). Um relógio toca em loop no corpo parado;
 // - os corações do HUD aparecem vazios enquanto ele está petrificado;
 // - na forma de coração ele fica sempre de pé, com a hitbox de 1 bloco recalculada em todos os clientes. Ele tem um
 //   espaço de inventário só (o primeiro da barra, ver ClockworkRules): a barra mostra só esse espaço, ele fica sempre
@@ -76,6 +76,9 @@ public final class ClockworkBodyClient {
     private static boolean poseForced;
     // Se cada jogador que este cliente enxerga estava em forma de coração no último tick: a hitbox muda junto
     private static final Map<Player, Boolean> HEART_SIZED = new WeakHashMap<>();
+    // O relógio de cada corpo petrificado à vista, até ele voltar ao normal ou virar o coração
+    private static final float CLOCK_VOLUME = 1.0f;
+    private static final Map<Player, PlayerLoopSound> CLOCKS = new WeakHashMap<>();
 
     private ClockworkBodyClient() {}
 
@@ -111,6 +114,11 @@ public final class ClockworkBodyClient {
         while (key.consumeClick()) {
             // só esvazia os cliques acumulados
         }
+    }
+
+    @SubscribeEvent
+    public static void onClockTick(ClientTickEvent.Post event) {
+        PlayerLoopSound.update(CLOCKS, PinoquioRegistry.PETRIFIED_CLOCK.get(), ClockworkBody::isPetrified, CLOCK_VOLUME);
     }
 
     @SubscribeEvent

@@ -377,14 +377,13 @@ public final class ClockworkBody {
 
         // O estrondo vanilla do foguete é tocado pelo cliente (na categoria Ambiente) e só para quem já recebeu o
         // foguete: quem acabou de ser levado para longe, como o próprio Pinóquio, ainda não tem os chunks dali. Por isso
-        // o estrondo vai direto do servidor, para todo mundo por perto, na categoria Jogadores: o som de uma explosão de
-        // TNT (com o mesmo tom grave do vanilla), o clarão, a fumaça da explosão e as faíscas. Não quebra nenhum bloco.
-        RandomSource random = level.getRandom();
+        // o estrondo vai direto do servidor, para todo mundo por perto, na categoria Jogadores: o som do coração criando
+        // pernas (volume 4 só para ser ouvido de longe, como uma explosão), o clarão, a fumaça da explosão e as faíscas.
+        // Não quebra nenhum bloco.
         level.sendParticles(ParticleTypes.FLASH, pos.x, pos.y + 0.5, pos.z, 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.EXPLOSION, pos.x, pos.y + 0.5, pos.z, 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.FIREWORK, pos.x, pos.y + 0.5, pos.z, 40, 0.3, 0.3, 0.3, 0.25);
-        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 4.0f,
-                (1.0f + (random.nextFloat() - random.nextFloat()) * 0.2f) * 0.7f);
+        level.playSound(null, pos.x, pos.y, pos.z, PinoquioRegistry.HEART_LEGS.get(), SoundSource.PLAYERS, 4.0f, 1.0f);
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.PLAYERS, 3.0f, 1.0f);
     }
 

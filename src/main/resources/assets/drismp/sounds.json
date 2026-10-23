@@ -1,8 +1,28 @@
 {
-  "pinoquio.heart_tick": {
-    "subtitle": "subtitles.drismp.pinoquio.heart_tick",
+  "pinoquio.heart_pulse": {
+    "subtitle": "subtitles.drismp.pinoquio.heart_pulse",
     "sounds": [
-      "drismp:pinoquio/heart_tick_placeholder"
+      "drismp:pinoquio/heart_pulse"
+    ]
+  },
+  "pinoquio.heart_voice": {
+    "subtitle": "subtitles.drismp.pinoquio.heart_voice",
+    "sounds": [
+      "drismp:pinoquio/heart_voice_1",
+      "drismp:pinoquio/heart_voice_2",
+      "drismp:pinoquio/heart_voice_3"
+    ]
+  },
+  "pinoquio.heart_legs": {
+    "subtitle": "subtitles.drismp.pinoquio.heart_legs",
+    "sounds": [
+      "drismp:pinoquio/heart_legs"
+    ]
+  },
+  "pinoquio.petrified_clock": {
+    "subtitle": "subtitles.drismp.pinoquio.petrified_clock",
+    "sounds": [
+      "drismp:pinoquio/petrified_clock"
     ]
   },
   "pinoquio.wind_up_pull": {

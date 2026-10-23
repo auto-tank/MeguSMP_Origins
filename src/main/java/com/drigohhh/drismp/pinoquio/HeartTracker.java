@@ -13,6 +13,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.CompoundContainer;
@@ -48,10 +49,12 @@ import java.util.UUID;
 // Cópias de vidas passadas (devolvidas, viradas em coração, duplicadas) viram pó assim que alguém as toca.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class HeartTracker {
-    // Duração do som (o placeholder tem ~13,5s): o tique-taque recomeça quando acaba
-    private static final int TICK_SOUND_TICKS = 270;
-    // No inventário de alguém ele toca a 20% do volume
-    private static final float CARRIED_VOLUME = 0.2f;
+    // O pulsar (12s) recomeça quando acaba, a 50% do volume no chão e no inventário de alguém
+    private static final int PULSE_SOUND_TICKS = 240;
+    private static final float PULSE_VOLUME = 0.5f;
+    // Uma das vozes a cada 20s: no chão, no volume cheio; no inventário de alguém, a 20%
+    private static final int VOICE_INTERVAL_TICKS = 20 * 20;
+    private static final float CARRIED_VOICE_VOLUME = 0.2f;
     private static final int POSITION_UPDATE_TICKS = 20;
     // Raio da busca por containers quando uma máquina (hopper, Create...) o tirou de onde ele foi visto
     private static final int SEARCH_RADIUS = 8;
@@ -60,8 +63,9 @@ public final class HeartTracker {
     // Meia largura da hitbox da forma de coração (a de um jogador; só a altura cai para 1 bloco), para achar onde cabe
     private static final double HEART_HALF_WIDTH = 0.3;
 
-    // Último tique-taque de cada Órgão P (dono → gameTime), só no servidor
+    // Último pulsar e última voz de cada Órgão P (dono → gameTime), só no servidor
     private static final Map<UUID, Long> LAST_SOUND = new HashMap<>();
+    private static final Map<UUID, Long> LAST_VOICE = new HashMap<>();
 
     private HeartTracker() {}
 
@@ -122,7 +126,7 @@ public final class HeartTracker {
                 || heart.tickCount % POSITION_UPDATE_TICKS == 0) {
             setGround(level, record, heart);
         }
-        tickSound(level, heart, record.owner, 1.0f);
+        heartSounds(level, heart, record.owner, 1.0f);
     }
 
     private static void setGround(ServerLevel level, Record record, DroppedHeartEntity heart) {
@@ -164,7 +168,7 @@ public final class HeartTracker {
             return;
         }
         setCarried(player, record);
-        tickSound(player.serverLevel(), player, record.owner, CARRIED_VOLUME);
+        heartSounds(player.serverLevel(), player, record.owner, CARRIED_VOICE_VOLUME);
     }
 
     public static void onPickedUp(ServerPlayer player, ItemStack stack) {
@@ -462,13 +466,20 @@ public final class HeartTracker {
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 0.5f, 1.4f);
     }
 
-    // O tique-taque segue quem o emite (a entidade no chão ou quem o carrega) e recomeça quando o som acaba
-    private static void tickSound(ServerLevel level, Entity source, UUID owner, float volume) {
+    // Os sons seguem quem os emite (a entidade no chão ou quem o carrega): o pulsar recomeça quando acaba, e as vozes
+    // vêm a cada 20s, sem reiniciar a contagem quando ele troca de lugar
+    private static void heartSounds(ServerLevel level, Entity source, UUID owner, float voiceVolume) {
+        playEvery(LAST_SOUND, PULSE_SOUND_TICKS, level, source, owner, PinoquioRegistry.HEART_PULSE.get(), PULSE_VOLUME);
+        playEvery(LAST_VOICE, VOICE_INTERVAL_TICKS, level, source, owner, PinoquioRegistry.HEART_VOICE.get(), voiceVolume);
+    }
+
+    private static void playEvery(Map<UUID, Long> lastPlayed, int interval, ServerLevel level, Entity source, UUID owner,
+                                  SoundEvent sound, float volume) {
         long now = level.getGameTime();
-        Long last = LAST_SOUND.get(owner);
-        if (last == null || now - last >= TICK_SOUND_TICKS || now < last) {
-            LAST_SOUND.put(owner, now);
-            level.playSound(null, source, PinoquioRegistry.HEART_TICK.get(), SoundSource.PLAYERS, volume, 1.0f);
+        Long last = lastPlayed.get(owner);
+        if (last == null || now - last >= interval || now < last) {
+            lastPlayed.put(owner, now);
+            level.playSound(null, source, sound, SoundSource.PLAYERS, volume, 1.0f);
         }
     }
 }

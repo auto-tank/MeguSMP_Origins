@@ -118,8 +118,12 @@ public class PinoquioRegistry {
     );
 
     // Os arquivos de cada som estão em assets/drismp/sounds.json
-    // Tique-taque do Órgão P longe do corpo
-    public static final DeferredHolder<SoundEvent, SoundEvent> HEART_TICK = sound("pinoquio.heart_tick");
+    // Órgão P longe do corpo: o pulsar em loop e as vozes (três arquivos, sorteados) a cada 20s
+    public static final DeferredHolder<SoundEvent, SoundEvent> HEART_PULSE = sound("pinoquio.heart_pulse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HEART_VOICE = sound("pinoquio.heart_voice");
+    // O coração criando pernas (o estouro ao virar o coração) e o relógio em loop no corpo petrificado
+    public static final DeferredHolder<SoundEvent, SoundEvent> HEART_LEGS = sound("pinoquio.heart_legs");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PETRIFIED_CLOCK = sound("pinoquio.petrified_clock");
     // Dar Corda: puxar a corda (dois arquivos, sorteados a cada puxada), soltar ou renovar os buffs, o motor em loop
     // enquanto eles duram e a corda travando
     public static final DeferredHolder<SoundEvent, SoundEvent> WIND_UP_PULL = sound("pinoquio.wind_up_pull");
