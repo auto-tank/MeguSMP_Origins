@@ -52,6 +52,7 @@ import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -98,6 +99,9 @@ public final class ClockworkBody {
     private static final int CPM_LOGIN_DELAY = 40;
     private static final int MESSAGE_INTERVAL = 20;
     private static final String STASH_TAG = "drismp_heart_stash";
+    // O estouro de fogo de artifício: o volume dos sons dele só faz eles serem ouvidos de longe, como uma explosão
+    static final float BURST_VOLUME = 4.0f;
+    private static final String HARMLESS_FIREWORK_TAG = "drismp_harmless_firework";
 
     private static final ResourceLocation STATE_ID = id("clockwork_state");
     private static final ResourceLocation FROZEN_SPEED_ID = id("clockwork_frozen_speed");
@@ -322,7 +326,9 @@ public final class ClockworkBody {
         applyHeartForm(owner);
         owner.teleportTo(spot.level(), spot.pos().x, spot.pos().y, spot.pos().z, owner.getYRot(), owner.getXRot());
         CpmCompat.setHeartModel(owner);
-        fireworkBurst(spot.level(), spot.pos());
+        fireworkBurst(spot.level(), spot.pos(), false);
+        spot.level().playSound(null, spot.pos().x, spot.pos().y, spot.pos().z, PinoquioRegistry.HEART_LEGS.get(),
+                SoundSource.PLAYERS, BURST_VOLUME, 1.0f);
         owner.displayClientMessage(Component.literal("Você virou o coração! Volte ao seu corpo")
                 .withStyle(ChatFormatting.GOLD), true);
     }
@@ -361,9 +367,10 @@ public final class ClockworkBody {
         CpmCompat.resetModel(player);
     }
 
-    // Um estouro de fogo de artifício sem dono onde ele aparece: o dano normal de fogo de artifício em quem estiver perto
-    // (ele mesmo, em forma de coração, não sente nada)
-    private static void fireworkBurst(ServerLevel level, Vec3 pos) {
+    // Um estouro de fogo de artifício sem dono, ali mesmo: ao virar o coração, onde ele aparece, com o dano normal de
+    // fogo de artifício em quem estiver perto (ele mesmo, em forma de coração, não sente nada); no Dar Corda, em cima
+    // dele, inofensivo (ver onHarmlessFirework). O som principal (o coração criando pernas, o buff) fica com quem chama.
+    static void fireworkBurst(ServerLevel level, Vec3 pos, boolean harmless) {
         ItemStack rocket = new ItemStack(Items.FIREWORK_ROCKET);
         rocket.set(DataComponents.FIREWORKS, new Fireworks(0, List.of(new FireworkExplosion(FireworkExplosion.Shape.LARGE_BALL,
                 IntList.of(DyeColor.RED.getFireworkColor(), DyeColor.ORANGE.getFireworkColor()),
@@ -373,18 +380,28 @@ public final class ClockworkBody {
         CompoundTag tag = firework.saveWithoutId(new CompoundTag());
         tag.putInt("LifeTime", 0);
         firework.load(tag);
+        if (harmless) {
+            firework.getPersistentData().putBoolean(HARMLESS_FIREWORK_TAG, true);
+        }
         level.addFreshEntity(firework);
 
         // O estrondo vanilla do foguete é tocado pelo cliente (na categoria Ambiente) e só para quem já recebeu o
         // foguete: quem acabou de ser levado para longe, como o próprio Pinóquio, ainda não tem os chunks dali. Por isso
-        // o estrondo vai direto do servidor, para todo mundo por perto, na categoria Jogadores: o som do coração criando
-        // pernas (volume 4 só para ser ouvido de longe, como uma explosão), o clarão, a fumaça da explosão e as faíscas.
-        // Não quebra nenhum bloco.
+        // o estrondo (o som de quem chama), o clarão, a fumaça da explosão e as faíscas vão direto do servidor, para todo
+        // mundo por perto, na categoria Jogadores. Não quebra nenhum bloco.
         level.sendParticles(ParticleTypes.FLASH, pos.x, pos.y + 0.5, pos.z, 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.EXPLOSION, pos.x, pos.y + 0.5, pos.z, 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.FIREWORK, pos.x, pos.y + 0.5, pos.z, 40, 0.3, 0.3, 0.3, 0.25);
-        level.playSound(null, pos.x, pos.y, pos.z, PinoquioRegistry.HEART_LEGS.get(), SoundSource.PLAYERS, 4.0f, 1.0f);
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.PLAYERS, 3.0f, 1.0f);
+    }
+
+    // O foguete do Dar Corda não fere ninguém (nem empurra: o dano nem chega a acontecer)
+    @SubscribeEvent
+    public static void onHarmlessFirework(LivingIncomingDamageEvent event) {
+        if (event.getSource().getDirectEntity() instanceof FireworkRocketEntity firework
+                && firework.getPersistentData().getBoolean(HARMLESS_FIREWORK_TAG)) {
+            event.setCanceled(true);
+        }
     }
 
     // Na forma de coração o inventário dele fica guardado no próprio jogador (salvo com ele); o coração usa só o

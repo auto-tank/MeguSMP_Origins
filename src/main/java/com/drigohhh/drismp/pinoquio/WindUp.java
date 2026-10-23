@@ -207,7 +207,10 @@ public final class WindUp {
             player.addEffect(new MobEffectInstance(buff, BUFF_TICKS, spring.turns - 1));
         }
         setMotor(player, spring.turns);
-        playSound(player, PinoquioRegistry.WIND_UP_BUFF.get(), 1.0f);
+        // O mesmo estouro de fogo de artifício do coração criando pernas, sem ferir ninguém, e o som do buff no mesmo
+        // volume do dele
+        ClockworkBody.fireworkBurst(player.serverLevel(), player.position(), true);
+        playSound(player, PinoquioRegistry.WIND_UP_BUFF.get(), ClockworkBody.BURST_VOLUME);
         player.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(),
                 player.getY() + player.getBbHeight() * 0.6, player.getZ(), 6 + 4 * spring.turns, 0.3, 0.4, 0.3, 0.15);
     }

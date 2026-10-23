@@ -51,7 +51,7 @@ import java.util.UUID;
 // a imunidade a fogo, lava, Veneno e Wither, o não se afogar e a visão na lava; daqui para frente é o DriSMP, e o
 // afundar na água e na lava fica em RustingBodyClient).
 // - Como o fogo e a lava não o ferem, ele também não fica em chamas.
-// - A lubrificação (atributo drismp:lubrication, barra no lugar da fome em RustBarHud) esvazia em 30 min, 30x mais rápido
+// - A lubrificação (atributo drismp:lubrication, barra no lugar da fome em RustBarHud) esvazia em 30 min, 50x mais rápido
 //   em contato com água ou chuva (com um aviso discreto), e enche inteira em 1 min num banho de lava (bloco de lava ou
 //   caldeirão com lava), com fumaça ao entrar. Zerada, ele fica enferrujado: Lentidão III e Fadiga de Mineração III até
 //   voltar à lava. Ela fica parada enquanto ele está petrificado ou em forma de coração, e passa para o corpo novo ao
@@ -62,9 +62,9 @@ import java.util.UUID;
 public final class RustingBody {
     private static final double MAX = PinoquioRegistry.MAX_LUBRICATION;
     private static final int UPDATE_TICKS = 20;
-    // Por segundo: esvazia em 30 min, 30x mais rápido molhado (1 min), e enche em 1 min na lava
+    // Por segundo: esvazia em 30 min, 50x mais rápido molhado (36s), e enche em 1 min na lava
     private static final double DRAIN_PER_SECOND = MAX / (30 * 60);
-    private static final double WET_DRAIN_MULTIPLIER = 30.0;
+    private static final double WET_DRAIN_MULTIPLIER = 50.0;
     private static final double LAVA_FILL_PER_SECOND = MAX / 60;
     private static final double POTION_RUST = 0.2 * MAX;
     private static final int OXIDATION_TICKS = 5 * 20;
