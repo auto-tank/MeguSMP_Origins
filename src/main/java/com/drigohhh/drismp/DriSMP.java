@@ -4,6 +4,7 @@ import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.drismp.registry.itens.ItensRegistry;
+import com.drigohhh.drismp.registry.maskeman.MaskemanRegistry;
 import com.drigohhh.drismp.pinoquio.compat.CpmCompat;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
@@ -57,6 +58,11 @@ public class DriSMP {
         // troca o modelo na forma de coração.
         PinoquioRegistry.register(modEventBus);
         modEventBus.addListener(CpmCompat::onInterModEnqueue);
+
+        // === MÓDULO: MASKEMAN ===
+        // Masks (as máscaras como modos), CowardMask e Lasso (Máscara do Covarde), PsychopathMask (Máscara do Psicopata),
+        // BareFace (Abaixo às Máscaras) e os do cliente se registram sozinhos via @EventBusSubscriber.
+        MaskemanRegistry.register(modEventBus);
 
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.

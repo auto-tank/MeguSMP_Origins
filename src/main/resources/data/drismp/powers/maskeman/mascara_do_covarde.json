@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:rabbit_foot",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_mask coward"
+  },
+  "name": "Máscara do Covarde",
+  "description": "\"O Maskeman adota a faceta do covarde e abandona completamente seu potencial ofensivo, assumindo um desespero que favorece sua fuga.\" Aperte para colocar a máscara e de novo para tirá-la, só sem ninguém a 10 blocos (jogadores, mobs não domesticados ou com nametag); depois de tirada, ela fica 20s em recarga. Numa tempestade com o céu aberto acima de você, ou por 10s depois de uma magia elétrica do Iron's Spells te acertar, ela é colocada sozinha e não sai enquanto durar (ela vence a do Psicopata). Só uma máscara fica no rosto por vez, e só valem as passivas dela. Com a Máscara do Covarde você só fabrica no inventário (mesas de trabalho, o Crafter e mochilas ou baús com upgrade de craft não abrem) e não tira mais de 3 corações por golpe de criaturas hostis, neutras ou jogadores (as passivas levam o dano normal). Seu soco de mão vazia empurra o alvo para longe e, carregado, te joga para trás. Você ganha +30% de velocidade e Super Pulo II (com uma poção de Velocidade ou de Super Pulo, vale só o mais forte) e anda e corre por cima da água; parado nela por 3s, você afunda. Use um Laço numa criatura ou num jogador com menos de 30 de vida para prendê-lo: ele não anda, não ataca nem usa nada e é arrastado por você, e a corda não arrebenta pela distância. Ela se solta se você clicar nele de novo ou tirar a máscara (o Laço volta para você), se você sofrer 3 corações de dano somados ou se o jogador laçado escapar apertando espaço sem parar (o Laço cai no chão)."
+}
