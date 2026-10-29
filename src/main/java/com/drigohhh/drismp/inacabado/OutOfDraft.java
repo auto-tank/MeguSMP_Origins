@@ -321,7 +321,9 @@ public final class OutOfDraft {
         }
     }
 
-    @SubscribeEvent
+    // Morrer devolve ao mundo normal mesmo quando outro mod cancela a morte (o Player Revive cancela com prioridade
+    // HIGHEST e deixa o jogador sangrando): sem isso ele ficaria caído e invisível, sem ninguém poder reanimá-lo.
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             stop(player);

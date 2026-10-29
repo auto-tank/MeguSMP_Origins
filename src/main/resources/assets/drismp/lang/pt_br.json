@@ -27,6 +27,8 @@
   "attribute.drismp.maskeman": "Maskeman",
   "attribute.drismp.mask": "Máscara",
   "attribute.drismp.lassoed_by": "Laçado",
+  "attribute.drismp.lord_of_the_depths": "Senhor das Profundezas",
+  "attribute.drismp.artificer_instinct": "Instinto do Artífice Dwemer",
   "entity.drismp.possession_spell": "Posse do Absurdo",
   "item.drismp.spectral_orb": "Orbe Espectral",
   "item.drismp.spectral_orb.named": "Orbe: %s",

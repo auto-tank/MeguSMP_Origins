@@ -1,6 +1,7 @@
 package com.drigohhh.drismp;
 
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
+import com.drigohhh.drismp.registry.dwemer.DwemerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.drismp.registry.itens.ItensRegistry;
@@ -63,6 +64,11 @@ public class DriSMP {
         // Masks (as máscaras como modos), CowardMask e Lasso (Máscara do Covarde), PsychopathMask (Máscara do Psicopata),
         // BareFace (Abaixo às Máscaras) e os do cliente se registram sozinhos via @EventBusSubscriber.
         MaskemanRegistry.register(modEventBus);
+
+        // === MÓDULO: HERDEIRO DAS FORJAS DWEMER ===
+        // ForgeImpact (Impacto de Forja), LordOfTheDepths (Senhor das Profundezas) e ArtificerInstinct (Instinto do
+        // Artífice Dwemer) se registram sozinhos via @EventBusSubscriber.
+        DwemerRegistry.register(modEventBus);
 
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.

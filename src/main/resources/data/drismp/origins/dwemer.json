@@ -1,0 +1,14 @@
+{
+  "powers": [
+    "drismp:dwemer/impacto_de_forja",
+    "drismp:dwemer/senhor_das_profundezas",
+    "drismp:dwemer/instinto_do_artifice"
+  ],
+  "icon": {
+    "id": "minecraft:anvil"
+  },
+  "order": 9,
+  "impact": 2,
+  "name": "Herdeiro das Forjas Dwemer",
+  "description": "Descendente de uma linhagem que dedicou séculos ao domínio da pedra e do metal. Nas profundezas ele está em casa."
+}
