@@ -48,7 +48,7 @@ import java.util.UUID;
 //   corpo não, que o corpo pode ser de um bicho) e fica tangível; em qualquer forma, com Lentidão III. O alvo ouve o
 //   coração acelerar e lê na tela "Você começa a sentir sua mente embaralhar os pensamentos...", cada vez mais
 //   embaralhado. A conjuração cai se o alvo sair dos 20 blocos, se um jogador o acertar ou se ele mudar de corpo
-//   (10s de recarga).
+//   (10s de recarga). Acertado na forma fantasmagórica, ele fica tangível por 5s, como num golpe com Julgamento.
 // - Completa, o alvo vai para a psicose por 8s (Psychosis): o corpo fica paralisado no mundo e ele acorda na dimensão
 //   dos backrooms, sem nada no inventário. Ao voltar, a habilidade fica 1 minuto em recarga.
 @EventBusSubscriber(modid = DriSMP.MODID)
@@ -365,6 +365,10 @@ public final class MindlessDungeon {
         Entity attacker = event.getSource().getEntity();
         if (cast != null && attacker instanceof Player && attacker != caster) {
             cancel(caster, cast, "Um golpe quebrou a sua concentração");
+            // O espírito pego no meio da conjuração (já tangível por ela) continua tangível, com as regras do Julgamento
+            if (cast.body == PhantomFantasiaRegistry.BODY_GHOST && GhostlyComposition.isGhost(caster)) {
+                GhostlyComposition.destabilize(caster);
+            }
         }
     }
 
