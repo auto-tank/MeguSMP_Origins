@@ -1,6 +1,7 @@
 {
   "powers": [
     "drismp:abysswalker/riftwalk",
+    "drismp:abysswalker/abyss_veil",
     "drismp:abysswalker/rift_anchor",
     "drismp:abysswalker/marca_do_abismo"
   ],

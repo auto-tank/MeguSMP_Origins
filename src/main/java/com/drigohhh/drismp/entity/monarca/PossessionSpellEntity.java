@@ -28,8 +28,8 @@ import java.util.Map;
 import java.util.UUID;
 
 // Posse do Absurdo: PossessionCaster faz o raycast e cria esta entidade já ligada ao conjurador e ao alvo.
-// Enquanto a tecla da habilidade está segura (até 10s) a magia canaliza em volta do conjurador, que fica lento;
-// qualquer dano que ele sofra interrompe a canalização. Ao soltar (ou no máximo), vira um projétil que persegue o alvo.
+// Um aperto da tecla começa a canalizar (até 10s) em volta do conjurador, que fica lento; um novo aperto solta a magia
+// (no máximo ela solta sozinha) e ela vira um projétil que persegue o alvo. Qualquer dano no conjurador interrompe.
 // A recarga de 20s começa no disparo ou na interrupção por dano; se o alvo morrer ou sair do alcance durante a
 // canalização, a recarga é só a curta (2s). Se o alvo morrer logo depois do golpe, Possession o transforma em orbe.
 public class PossessionSpellEntity extends Entity {
@@ -53,6 +53,9 @@ public class PossessionSpellEntity extends Entity {
     private int chargeTicks;
     private boolean flying;
     private int flightTicks;
+    // Apertos de tecla de habilidade (SkillKeyPayload) quando a canalização começou: só um aperto novo solta a magia.
+    // Segurar a tecla gera repetições do teclado que o NeoOrigins também entende como ativação, e elas não contam.
+    private int pressesAtStart;
 
     public PossessionSpellEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -70,6 +73,7 @@ public class PossessionSpellEntity extends Entity {
         PossessionSpellEntity spell = new PossessionSpellEntity(MonarcaRegistry.POSSESSION_SPELL.get(), caster.level());
         spell.caster = caster;
         spell.target = target;
+        spell.pressesAtStart = SkillKeyPayload.presses(caster);
         spell.setPos(caster.getX(), caster.getY(), caster.getZ());
         if (!caster.level().addFreshEntity(spell)) {
             return;
@@ -82,6 +86,15 @@ public class PossessionSpellEntity extends Entity {
     public static boolean isCharging(Player player) {
         PossessionSpellEntity spell = CHARGING.get(player.getUUID());
         return spell != null && !spell.isRemoved();
+    }
+
+    // A tecla da Posse foi apertada de novo durante a canalização: solta a magia, se for um aperto novo de verdade
+    public static void release(Player player) {
+        PossessionSpellEntity spell = CHARGING.get(player.getUUID());
+        if (spell != null && !spell.isRemoved() && !spell.flying
+                && SkillKeyPayload.presses(player) > spell.pressesAtStart) {
+            spell.launch();
+        }
     }
 
     // O conjurador sofreu dano: a canalização se perde e a recarga começa (em remove)
@@ -146,7 +159,7 @@ public class PossessionSpellEntity extends Entity {
             playSound(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.5f + this.chargeTicks / 20 * 0.1f);
         }
 
-        if (!SkillKeyPayload.isHeld(this.caster) || this.chargeTicks >= MAX_CHARGE_TICKS) {
+        if (this.chargeTicks >= MAX_CHARGE_TICKS) {
             launch();
         }
     }

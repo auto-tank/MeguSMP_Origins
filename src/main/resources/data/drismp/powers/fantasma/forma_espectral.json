@@ -1,0 +1,8 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "drismp:fantasma",
+  "amount": 1.0,
+  "operation": "add_value",
+  "name": "Forma Espectral",
+  "description": "Você está morto. Na forma espectral os mobs não te veem e nada te atinge; os outros jogadores te veem translúcido, mas não conseguem te ferir. Você não consegue ferir, quebrar, colocar nem pegar nada, nem usar itens, mas ainda abre portas, aperta botões e abre fornalhas e mesas de trabalho. Seu mundo é desbotado e sem vida. Só possuindo um corpo você sai dessa forma."
+}

@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "drismp:blood_siphon",
-    "drismp:unraveling"
+    "drismp:unraveling",
+    "drismp:abyss_veil",
+    "drismp:possession"
   ]
 }

@@ -53,7 +53,9 @@ public final class PossessionCaster {
     }
 
     private static void cast(ServerPlayer player) {
+        // Segundo aperto: solta a magia que está canalizando
         if (PossessionSpellEntity.isCharging(player)) {
+            PossessionSpellEntity.release(player);
             return;
         }
         long remaining = remainingCooldown(player);

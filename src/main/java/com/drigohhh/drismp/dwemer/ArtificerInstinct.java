@@ -23,7 +23,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-// Instinto do Artífice Dwemer: com uma picareta na mão principal, o Herdeiro minera como se ela tivesse 3 níveis a mais
+// Instinto do Artífice Dwemer: com uma picareta na mão principal, o Dwemer minera como se ela tivesse 3 níveis a mais
 // de Eficiência e de Fortuna: sem os encantamentos vira Eficiência III e Fortuna III, com Fortuna II vira Fortuna V.
 // Conta como picareta o que está na tag minecraft:pickaxes ou o que minera como uma (ferramentas de outros mods).
 // - Eficiência: a mesma eficiência de mineração que o encantamento dá (nível² + 1), então, como ele, só acelera os
@@ -38,7 +38,7 @@ public final class ArtificerInstinct {
     private static final ResourceLocation EFFICIENCY_ID =
             ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "artificer_instinct_efficiency");
 
-    // Ligado entre o BreakEvent de um bloco quebrado pelo Herdeiro com picareta e os drops dele. Por thread: no
+    // Ligado entre o BreakEvent de um bloco quebrado pelo Dwemer com picareta e os drops dele. Por thread: no
     // singleplayer o cliente e o servidor dividem as mesmas classes.
     private static final ThreadLocal<Boolean> BOOSTED_BREAK = ThreadLocal.withInitial(() -> false);
 

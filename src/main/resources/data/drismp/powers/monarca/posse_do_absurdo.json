@@ -6,5 +6,5 @@
     "command": "drismp_possess"
   },
   "name": "Posse do Absurdo",
-  "description": "Marca o alvo à sua frente (até 32 blocos) e canaliza enquanto segura a tecla (até 10s), ficando lento. O dano cresce de forma exponencial de 2 (toque rápido) até 30 (10s), disparando por volta dos 7s, e no máximo a magia dispara sozinha e persegue o alvo. Qualquer dano que você sofrer interrompe a canalização. Um monstro que você ou um espectro seu matar em até 3s depois do golpe vira um Orbe Espectral que só você pode pegar. Recarga: 20s depois do disparo ou da interrupção por dano; 2s se não mirar em ninguém ou se o alvo morrer ou sair do alcance antes do disparo."
+  "description": "Marca o alvo à sua frente (até 32 blocos) e começa a canalizar (até 10s), ficando lento; aperte de novo para soltar a magia. O dano cresce de forma exponencial de 2 (soltando logo em seguida) até 30 (10s), disparando por volta dos 7s, e no máximo a magia dispara sozinha e persegue o alvo. Qualquer dano que você sofrer interrompe a canalização. Um monstro que você ou um espectro seu matar em até 3s depois do golpe vira um Orbe Espectral que só você pode pegar. Recarga: 20s depois do disparo ou da interrupção por dano; 2s se não mirar em ninguém ou se o alvo morrer ou sair do alcance antes do disparo."
 }

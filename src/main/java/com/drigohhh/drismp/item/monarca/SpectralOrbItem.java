@@ -5,6 +5,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.item.Item;
@@ -69,6 +72,19 @@ public class SpectralOrbItem extends Item {
     public static UUID beastId(ItemStack orb) {
         CompoundTag data = data(orb);
         return data != null && data.hasUUID(KEY_BEAST_ID) ? data.getUUID(KEY_BEAST_ID) : null;
+    }
+
+    // Tipo do mob guardado no orbe. Lê sem copiar os dados, porque o cliente chama isso a cada quadro para desenhar o ícone.
+    @Nullable
+    public static EntityType<?> beastType(ItemStack orb) {
+        CustomData custom = isOrb(orb) ? orb.get(DataComponents.CUSTOM_DATA) : null;
+        if (custom == null) {
+            return null;
+        }
+        @SuppressWarnings("deprecation")
+        CompoundTag data = custom.getUnsafe();
+        ResourceLocation id = ResourceLocation.tryParse(data.getCompound(KEY_BEAST).getString("id"));
+        return id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
     }
 
     public static boolean isOrb(ItemStack stack) {

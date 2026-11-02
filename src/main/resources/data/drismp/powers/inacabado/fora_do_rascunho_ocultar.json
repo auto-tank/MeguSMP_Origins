@@ -1,8 +1,17 @@
 {
   "type": "neoorigins:prevent_entity_render",
   "entity_condition": {
-    "type": "neoorigins:has_effect",
-    "effect": "drismp:out_of_draft"
+    "type": "neoorigins:or",
+    "conditions": [
+      {
+        "type": "neoorigins:has_effect",
+        "effect": "drismp:out_of_draft"
+      },
+      {
+        "type": "neoorigins:has_effect",
+        "effect": "drismp:abyss_veil"
+      }
+    ]
   },
   "hidden": true
 }

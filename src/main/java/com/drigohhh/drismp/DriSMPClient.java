@@ -67,10 +67,11 @@ public class DriSMPClient {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         syncSkillKeys();
-        if (Minecraft.getInstance().getConnection() == null) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.getConnection() == null || minecraft.level == null) {
             PossessionHud.reset();
         } else {
-            PossessionHud.tick();
+            PossessionHud.tick(minecraft.level.getGameTime());
         }
     }
 
@@ -99,11 +100,13 @@ public class DriSMPClient {
     private static void renderPossessionHud(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         byte mode = PossessionHud.mode();
-        if (mode == PossessionHud.NONE || minecraft.options.hideGui) {
+        if (mode == PossessionHud.NONE || minecraft.options.hideGui || minecraft.level == null) {
             return;
         }
 
-        float progress = PossessionHud.progress(deltaTracker.getGameTimeDeltaPartialTick(false));
+        // Relógio do mundo (sincronizado com o servidor e parado durante o pause), não os ticks do cliente
+        long gameTime = minecraft.level.getGameTime();
+        float progress = PossessionHud.progress(gameTime, deltaTracker.getGameTimeDeltaPartialTick(false));
         boolean charging = mode == PossessionHud.CHARGING;
         int x = graphics.guiWidth() / 2 - HUD_BAR_WIDTH / 2;
         int y = graphics.guiHeight() / 2 + 12;
@@ -113,8 +116,8 @@ public class DriSMPClient {
         graphics.fill(x, y, x + filled, y + HUD_BAR_HEIGHT, charging ? 0xFF4FE3E3 : 0xFF7A5C9E);
 
         String text = charging
-                ? String.format("%.1f", PossessionSpellEntity.damageFor(PossessionHud.elapsedTicks()))
-                : (PossessionHud.remainingTicks() + 19) / 20 + "s";
+                ? String.format("%.1f", PossessionSpellEntity.damageFor(PossessionHud.elapsedTicks(gameTime)))
+                : (PossessionHud.remainingTicks(gameTime) + 19) / 20 + "s";
         graphics.drawCenteredString(minecraft.font, text, graphics.guiWidth() / 2, y + HUD_BAR_HEIGHT + 3,
                 charging ? 0xFF4FE3E3 : 0xFFB9A6D6);
     }

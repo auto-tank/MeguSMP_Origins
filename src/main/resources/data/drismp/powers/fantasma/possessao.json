@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:rotten_flesh",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_fantasma_possession"
+  },
+  "name": "Possessão",
+  "description": "Só na forma espectral. Mire num mob hostil (até 32 blocos) e aperte: depois de 0,5s de canalização ele leva 30 de dano. Se morrer, você possui o corpo dele, assumindo o lugar onde ele estava e olhando para o mesmo lado, com sua visão e sua aparência normais. Esse corpo é seu por 1 hora, marcada no relógio acima da fome; depois disso ele explode, o mob morre de fato (deixando cair os drops dele) e você volta à forma espectral. Não funciona em jogadores."
+}

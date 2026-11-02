@@ -19,7 +19,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-// Senhor das Profundezas: dentro de uma caverna o Herdeiro das Forjas Dwemer tem Visão Noturna.
+// Senhor das Profundezas: dentro de uma caverna o Dwemer tem Visão Noturna.
 // Conta como caverna (sempre olhando a posição dos olhos e sem ver o céu):
 // - um bioma da tag drismp:dwemer_cave_biomes (Cavernas Exuberantes, de Espeleotemas, Escuridão Profunda e os
 //   subterrâneos de outros mods), ou

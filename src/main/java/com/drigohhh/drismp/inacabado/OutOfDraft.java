@@ -1,6 +1,7 @@
 package com.drigohhh.drismp.inacabado;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.abysswalker.AbyssVeil;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
@@ -75,7 +76,8 @@ public final class OutOfDraft {
         NORMAL(null),
         // Quem está fora não vê nenhum ser vivo
         OUT("drismp:inacabado/fora_do_rascunho_visao"),
-        // Quem ficou não vê quem está fora (quem tem o efeito drismp:out_of_draft)
+        // Quem ficou não vê quem está fora (quem tem o efeito drismp:out_of_draft) nem quem está no Abyss Veil do
+        // Abysswalker (drismp:abyss_veil), que usa esta mesma visão
         LEFT_BEHIND("drismp:inacabado/fora_do_rascunho_ocultar");
 
         @Nullable final String power;
@@ -147,7 +149,7 @@ public final class OutOfDraft {
     // Dá a cada jogador online o power de visão que ele deve ter agora e tira o que não deve mais ter.
     // `leaving` é quem está saindo do servidor (ainda aparece na lista durante o evento de logout).
     private static void syncVision(MinecraftServer server, @Nullable ServerPlayer leaving) {
-        boolean anyoneOut = !ACTIVE.isEmpty();
+        boolean anyoneOut = !ACTIVE.isEmpty() || AbyssVeil.anyActive();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player == leaving) {
                 continue;
@@ -156,6 +158,12 @@ public final class OutOfDraft {
                     : anyoneOut ? Vision.LEFT_BEHIND : Vision.NORMAL;
             setVision(player, desired);
         }
+    }
+
+    // Chamado pelo Abyss Veil (Abysswalker) ao entrar e sair: os dois estados dividem os mesmos powers de visão, porque
+    // cada jogador só pode ter um prevent_entity_render por vez
+    public static void refreshVision(MinecraftServer server, @Nullable ServerPlayer leaving) {
+        syncVision(server, leaving);
     }
 
     private static void setVision(ServerPlayer player, Vision desired) {

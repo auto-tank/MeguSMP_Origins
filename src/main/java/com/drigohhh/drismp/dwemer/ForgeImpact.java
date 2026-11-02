@@ -24,7 +24,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-// Impacto de Forja: o poder do NeoOrigins só roda /drismp_forge_impact (e cuida da recarga de 15s). O Herdeiro golpeia o
+// Impacto de Forja: o poder do NeoOrigins só roda /drismp_forge_impact (e cuida da recarga de 15s). O Dwemer golpeia o
 // chão e a onda de choque corre num cone de 90° à frente dele, até 4 blocos: quem ela pega leva 2 corações de dano e
 // fica com Lentidão II por 2s.
 // - A onda segue para onde ele está virado, sem contar a inclinação da cabeça: ela corre pelo chão.
@@ -38,7 +38,7 @@ public final class ForgeImpact {
     private static final double HALF_ANGLE = 45.0;
     private static final double HALF_ANGLE_COS = Math.cos(Math.toRadians(HALF_ANGLE));
     private static final double POINT_BLANK = 1.0;
-    // Altura em relação aos pés do Herdeiro em que a onda ainda pega alguém
+    // Altura em relação aos pés do Dwemer em que a onda ainda pega alguém
     private static final double MIN_HEIGHT = -1.5;
     private static final double MAX_HEIGHT = 2.0;
     private static final float DAMAGE = 4.0f;
@@ -76,7 +76,8 @@ public final class ForgeImpact {
         }
     }
 
-    private static boolean canHit(ServerPlayer player, LivingEntity entity) {
+    // Também usado pela Haunted Sibilant Breeze do Windweaver
+    public static boolean canHit(ServerPlayer player, LivingEntity entity) {
         if (entity == player || !entity.isAlive() || entity.isSpectator() || entity instanceof ArmorStand) {
             return false;
         }
@@ -94,7 +95,7 @@ public final class ForgeImpact {
         if (box.maxY < origin.y + MIN_HEIGHT || box.minY > origin.y + MAX_HEIGHT) {
             return false;
         }
-        // O ponto da caixa da criatura mais perto dos pés do Herdeiro, no plano do chão
+        // O ponto da caixa da criatura mais perto dos pés do Dwemer, no plano do chão
         double dx = Mth.clamp(origin.x, box.minX, box.maxX) - origin.x;
         double dz = Mth.clamp(origin.z, box.minZ, box.maxZ) - origin.z;
         double distance = Math.sqrt(dx * dx + dz * dz);

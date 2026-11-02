@@ -13,19 +13,21 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-// Servidor → cliente: a Posse do Absurdo começou a canalizar (duração máxima) ou entrou em recarga (duração da recarga)
+// Servidor → cliente: a Posse do Absurdo começou a canalizar (duração máxima) ou entrou em recarga (duração da recarga).
+// Vai junto o gameTime do mundo em que isso termina, para o HUD seguir o relógio do servidor (que para no pause).
 @EventBusSubscriber(modid = DriSMP.MODID)
-public record PossessionHudPayload(byte mode, int duration) implements CustomPacketPayload {
+public record PossessionHudPayload(byte mode, long endTime, int duration) implements CustomPacketPayload {
     public static final Type<PossessionHudPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "possession_hud"));
     public static final StreamCodec<ByteBuf, PossessionHudPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.BYTE, PossessionHudPayload::mode,
+            ByteBufCodecs.VAR_LONG, PossessionHudPayload::endTime,
             ByteBufCodecs.VAR_INT, PossessionHudPayload::duration,
             PossessionHudPayload::new);
 
     public static void send(ServerPlayer player, byte mode, int duration) {
         if (!player.hasDisconnected()) {
-            PacketDistributor.sendToPlayer(player, new PossessionHudPayload(mode, duration));
+            PacketDistributor.sendToPlayer(player, new PossessionHudPayload(mode, player.level().getGameTime() + duration, duration));
         }
     }
 
@@ -36,7 +38,7 @@ public record PossessionHudPayload(byte mode, int duration) implements CustomPac
 
     @SubscribeEvent
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, STREAM_CODEC,
-                (payload, context) -> PossessionHud.set(payload.mode(), payload.duration()));
+        event.registrar("2").playToClient(TYPE, STREAM_CODEC,
+                (payload, context) -> PossessionHud.set(payload.mode(), payload.endTime(), payload.duration()));
     }
 }

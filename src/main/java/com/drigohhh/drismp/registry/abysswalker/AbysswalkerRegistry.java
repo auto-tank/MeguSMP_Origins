@@ -1,6 +1,7 @@
 package com.drigohhh.drismp.registry.abysswalker;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.abysswalker.AbyssVeil;
 import com.drigohhh.drismp.abysswalker.AnchorPoint;
 import com.drigohhh.drismp.abysswalker.ReturnPoint;
 import com.drigohhh.drismp.block.abysswalker.RiftAnchorBlock;
@@ -11,6 +12,9 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -27,16 +31,18 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.EffectCure;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
+import java.util.Set;
 import java.util.function.Supplier;
 
-// Registros do Abysswalker (Riftwalk, The Hollow, Rift Anchor e Void Key)
+// Registros do Abysswalker (Riftwalk, Abyss Veil, Rift Anchor, The Hollow e Void Key)
 public class AbysswalkerRegistry {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, DriSMP.MODID);
@@ -51,6 +57,29 @@ public class AbysswalkerRegistry {
             "abysswalker",
             () -> new RangedAttribute("attribute.drismp.abysswalker", 0.0, 0.0, 1.0).setSyncable(true)
     );
+
+    // Combustível do Abyss Veil, em ticks (até 30s). O valor base é a reserva: fica salvo com o jogador e chega ao
+    // cliente (barra acima da fome) pela sincronização normal de atributos, como as almas do Sculk Demon.
+    public static final int VEIL_FUEL_CAP = AbyssVeil.MAX_FUEL_TICKS;
+    public static final DeferredHolder<Attribute, Attribute> VEIL_FUEL = ATTRIBUTES.register(
+            "veil_fuel",
+            () -> new RangedAttribute("attribute.drismp.veil_fuel", 0.0, 0.0, VEIL_FUEL_CAP).setSyncable(true)
+    );
+
+    public static final DeferredRegister<MobEffect> EFFECTS =
+            DeferredRegister.create(BuiltInRegistries.MOB_EFFECT, DriSMP.MODID);
+
+    // Marca de quem está no Abyss Veil: o power fora_do_rascunho_ocultar (NeoOrigins) esconde quem tem este efeito ou
+    // o do Fora do Rascunho, e o cliente usa o efeito para pintar o mundo de roxo. Só o AbyssVeil tira: leite não cura.
+    public static final DeferredHolder<MobEffect, MobEffect> ABYSS_VEIL = EFFECTS.register(
+            "abyss_veil",
+            () -> new MobEffect(MobEffectCategory.NEUTRAL, 0x8C3FD9) {
+                @Override
+                public void fillEffectCures(Set<EffectCure> cures, MobEffectInstance effectInstance) {
+                }
+            }
+    );
+
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, DriSMP.MODID);
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DriSMP.MODID);
@@ -109,6 +138,7 @@ public class AbysswalkerRegistry {
     // sair e entrar, a reiniciar o servidor e à morte, e não se mistura entre mundos diferentes no singleplayer.
     public static final Supplier<AttachmentType<Long>> RIFTWALK_COOLDOWN_END = cooldownEnd("riftwalk_cooldown_end");
     public static final Supplier<AttachmentType<Long>> RIFT_ANCHOR_COOLDOWN_END = cooldownEnd("rift_anchor_cooldown_end");
+    public static final Supplier<AttachmentType<Long>> ABYSS_VEIL_COOLDOWN_END = cooldownEnd("abyss_veil_cooldown_end");
 
     private static Supplier<AttachmentType<Long>> cooldownEnd(String name) {
         return ATTACHMENTS.register(name,
@@ -129,10 +159,12 @@ public class AbysswalkerRegistry {
         BLOCK_ENTITIES.register(modBus);
         ITEMS.register(modBus);
         ATTRIBUTES.register(modBus);
+        EFFECTS.register(modBus);
         modBus.addListener(AbysswalkerRegistry::onAttributeModification);
     }
 
     private static void onAttributeModification(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, ABYSSWALKER);
+        event.add(EntityType.PLAYER, VEIL_FUEL);
     }
 }

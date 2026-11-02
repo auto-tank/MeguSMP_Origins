@@ -3,6 +3,7 @@ package com.drigohhh.drismp;
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.drismp.registry.dwemer.DwemerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
+import com.drigohhh.drismp.registry.fantasma.FantasmaRegistry;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.drismp.registry.itens.ItensRegistry;
 import com.drigohhh.drismp.registry.maskeman.MaskemanRegistry;
@@ -65,10 +66,18 @@ public class DriSMP {
         // BareFace (Abaixo às Máscaras) e os do cliente se registram sozinhos via @EventBusSubscriber.
         MaskemanRegistry.register(modEventBus);
 
-        // === MÓDULO: HERDEIRO DAS FORJAS DWEMER ===
+        // === MÓDULO: DWEMER ===
         // ForgeImpact (Impacto de Forja), LordOfTheDepths (Senhor das Profundezas) e ArtificerInstinct (Instinto do
         // Artífice Dwemer) se registram sozinhos via @EventBusSubscriber.
         DwemerRegistry.register(modEventBus);
+
+        // === MÓDULO: WINDWEAVER ===
+        // HauntedSibilantBreeze (Haunted Sibilant Breeze) se registra sozinho via @EventBusSubscriber.
+
+        // === MÓDULO: FANTASMA (base das duas classes de fantasma) ===
+        // SpectralForm (Forma Espectral), BodyPossession (Possessão), PossessionClockPayload e os do cliente se
+        // registram sozinhos via @EventBusSubscriber.
+        FantasmaRegistry.register(modEventBus);
 
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.
