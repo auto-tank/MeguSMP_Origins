@@ -6,16 +6,6 @@
     "amount": 1.0,
     "operation": "add_value"
   },
-  "no_death": {
-    "type": "neoorigins:prevent_death",
-    "damage_types": "#minecraft:bypasses_invulnerability",
-    "invert": true,
-    "set_health": 1.0,
-    "entity_action": {
-      "type": "neoorigins:execute_command",
-      "command": "drismp_petrify"
-    }
-  },
   "no_hunger_bar": {
     "type": "neoorigins:hide_hud_bar",
     "bar": "hunger"

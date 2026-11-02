@@ -1,6 +1,7 @@
 package com.drigohhh.drismp.phantomfantasia;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.compat.PlayerReviveCompat;
 import com.drigohhh.drismp.fantasma.SpectralForm;
 import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
 import net.minecraft.core.Holder;
@@ -66,9 +67,6 @@ public final class GhostlyComposition {
             ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "spirit_death"));
     // O corpo do mod Corpse
     private static final ResourceLocation CORPSE = ResourceLocation.fromNamespaceAndPath("corpse", "corpse");
-    // O tipo de dano do sangramento do PlayerRevive (pelo nome, sem depender do mod)
-    private static final ResourceKey<DamageType> PLAYER_REVIVE_BLED_TO_DEATH =
-            ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("playerrevive", "bled_to_death"));
 
     private static final double MAX_SPIRIT = PhantomFantasiaRegistry.MAX_SPIRIT_HEALTH;
     private static final int TANGIBLE_TICKS = 5 * 20;
@@ -247,7 +245,7 @@ public final class GhostlyComposition {
     // mensagem de morte. Sem ele, usa o nosso drismp:spirit_death.
     private static DamageSource spiritDeath(ServerPlayer player, @Nullable Entity killer) {
         Registry<DamageType> types = player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
-        Holder<DamageType> type = types.getHolder(PLAYER_REVIVE_BLED_TO_DEATH)
+        Holder<DamageType> type = PlayerReviveCompat.bledToDeath(player.level())
                 .<Holder<DamageType>>map(holder -> holder)
                 .orElseGet(() -> types.getHolderOrThrow(SPIRIT_DEATH));
         return new DamageSource(type, killer) {

@@ -42,6 +42,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
+import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -54,7 +55,9 @@ import java.util.UUID;
 // subindo degraus de até 1 bloco. Submerso não ataca, não usa itens e não mexe em blocos.
 // Só mergulha em chão escuro e fora do sol; a luz, o sol ou a água o arrancam do chão. Sai ao usar de novo, ao levar
 // dano ou depois de 20s. Recarga de 10s.
-// Se mexendo, o chão solta partículas como numa corrida (o "tell"); sobre sculk não solta nada e enxerga até 32 blocos.
+// Se mexendo, o chão estoura em pedaços e colunas de poeira bem visíveis para quem está em volta (o "tell": dá para
+// seguir o rastro dele debaixo da terra; ele mesmo só vê um rastro leve); sobre sculk não solta nada e enxerga até 32
+// blocos.
 // Os clientes sabem do estado pelo atributo drismp:burrowed (1 = submerso, 2 = submerso sobre sculk).
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class SubterraneanHaunt {
@@ -69,6 +72,10 @@ public final class SubterraneanHaunt {
     private static final double CRAWL_SPEED = 1.0;
     private static final double SPEED_BONUS = 0.5;
     private static final double STEP_HEIGHT = 1.0;
+    // O rastro a cada tick em movimento: pedaços do bloco e colunas de poeira para os outros, poucos pedaços para ele
+    private static final int TRAIL_CHUNKS = 6;
+    private static final int TRAIL_DUST = 2;
+    private static final int SELF_TRAIL_CHUNKS = 2;
 
     private static final ResourceLocation STATE_ID = id("burrow_state");
     private static final ResourceLocation SPEED_ID = id("burrow_speed");
@@ -255,11 +262,11 @@ public final class SubterraneanHaunt {
             setState(player, onSculk ? 2 : 1);
         }
 
-        // O "tell": o chão solta partículas como numa corrida vanilla enquanto ele se move (sobre sculk, nada)
+        // O "tell": o rastro no chão enquanto ele se move (sobre sculk, nada)
         double dx = player.getX() - player.xo;
         double dz = player.getZ() - player.zo;
         if (dx * dx + dz * dz > 1.0E-4) {
-            groundParticles(player.serverLevel(), player, 2);
+            trailParticles(player.serverLevel(), player);
         }
 
         if (elapsed % 20 == 0) {
@@ -284,15 +291,50 @@ public final class SubterraneanHaunt {
                 || player.level().getBlockState(pos.below()).is(SculkDemonRegistry.SCULK_HEAL_BLOCKS);
     }
 
-    // Partículas do bloco em que ele está pisando, como as da corrida vanilla. Sobre sculk não sai nada.
+    // Partículas do bloco em que ele está pisando, como as da corrida vanilla (ao mergulhar e ao sair). Sobre sculk não
+    // sai nada.
     private static void groundParticles(ServerLevel level, ServerPlayer player, int count) {
-        BlockState ground = level.getBlockState(player.getOnPos());
-        if (ground.isAir() || ground.is(SculkDemonRegistry.SCULK_HEAL_BLOCKS) || isOnSculk(player)) {
+        BlockState ground = trailGround(level, player);
+        if (ground == null) {
             return;
         }
         double spread = player.getBbWidth() * 0.5;
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), player.getX(), player.getY() + 0.1,
                 player.getZ(), count, spread, 0.0, spread, 0.15);
+    }
+
+    // O rastro em movimento: para quem está em volta, o chão estoura em pedaços e colunas de poeira (as da maça) do
+    // bloco por onde ele passa, para dar para segui-lo debaixo da terra. Ele mesmo só vê poucos pedaços: com a câmera
+    // rente ao chão, a poeira taparia a visão dele.
+    private static void trailParticles(ServerLevel level, ServerPlayer player) {
+        BlockState ground = trailGround(level, player);
+        if (ground == null) {
+            return;
+        }
+        BlockParticleOption chunks = new BlockParticleOption(ParticleTypes.BLOCK, ground);
+        BlockParticleOption dust = new BlockParticleOption(ParticleTypes.DUST_PILLAR, ground);
+        double x = player.getX();
+        double y = player.getY() + 0.1;
+        double z = player.getZ();
+        double spread = player.getBbWidth() * 0.5;
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer == player) {
+                level.sendParticles(viewer, chunks, false, x, y, z, SELF_TRAIL_CHUNKS, spread, 0.0, spread, 0.15);
+            } else {
+                level.sendParticles(viewer, chunks, false, x, y, z, TRAIL_CHUNKS, spread, 0.05, spread, 0.25);
+                level.sendParticles(viewer, dust, false, x, y, z, TRAIL_DUST, spread, 0.0, spread, 0.0);
+            }
+        }
+    }
+
+    // O bloco que solta as partículas, ou nenhum (ar, ou sculk embaixo dele)
+    @Nullable
+    private static BlockState trailGround(ServerLevel level, ServerPlayer player) {
+        BlockState ground = level.getBlockState(player.getOnPos());
+        if (ground.isAir() || ground.is(SculkDemonRegistry.SCULK_HEAL_BLOCKS) || isOnSculk(player)) {
+            return null;
+        }
+        return ground;
     }
 
     private static void applyMovement(ServerPlayer player) {

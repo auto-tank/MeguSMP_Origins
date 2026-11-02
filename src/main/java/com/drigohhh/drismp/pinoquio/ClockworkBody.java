@@ -1,6 +1,7 @@
 package com.drigohhh.drismp.pinoquio;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.compat.PlayerReviveCompat;
 import com.drigohhh.drismp.entity.pinoquio.DroppedHeartEntity;
 import com.drigohhh.drismp.entity.pinoquio.PinocchioStatueEntity;
 import com.drigohhh.drismp.item.pinoquio.ClockworkHeartItem;
@@ -25,8 +26,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -64,8 +67,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-// Posso me mexer! Posso falar!: o corpo de corda do Pinóquio. O NeoOrigins impede a morte comum (prevent_death, que só
-// deixa passar o vazio, o /kill e a perda do Órgão P) e roda /drismp_petrify; daqui para frente é o DriSMP.
+// Posso me mexer! Posso falar!: o corpo de corda do Pinóquio. O NeoOrigins só dá o atributo drismp:clockwork_body;
+// daqui para frente é o DriSMP. A morte comum não acontece (onDeathFirst: antes do PlayerRevive, que o deixaria caído);
+// só o vazio, o /kill e a perda do Órgão P matam de vez.
 // - Petrificado: estátua no próprio ponto de vista (sem andar, girar a câmera ou agir; ver ClockworkBodyClient), mundo
 //   em preto e branco, sem cura e nada o machuca (ver ClockworkRules). O Órgão P salta do peito (ver HeartTracker).
 // - Outro jogador clica nele com o botão direito segurando o Órgão P: ele revive na hora, como com um totem.
@@ -146,7 +150,7 @@ public final class ClockworkBody {
         return pose == Pose.CROUCHING || pose == Pose.SWIMMING ? pose : Pose.STANDING;
     }
 
-    // Chamado pelo prevent_death do NeoOrigins (que roda comandos com permissão 2)
+    // Petrifica na hora, como uma morte comum (para testes; a morte chama petrify direto)
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("drismp_petrify")
@@ -159,7 +163,7 @@ public final class ClockworkBody {
 
     // ===== Petrificar =====
 
-    // O corpo para: o NeoOrigins já impediu a morte e deixou a vida no mínimo
+    // O corpo para (a morte comum já foi impedida, com a vida no mínimo; ver onDeathFirst)
     private static void petrify(ServerPlayer player) {
         if (!isClockwork(player) || state(player) != NORMAL) {
             return;
@@ -469,12 +473,34 @@ public final class ClockworkBody {
         }
     }
 
-    // Passa pelo prevent_death do NeoOrigins e por tudo que protege (tipo de dano drismp:heart_lost)
+    // Passa por tudo que protege (tipo de dano drismp:heart_lost, que passa por invulnerabilidade; ver onDeathFirst)
     private static void dieForGood(ServerPlayer player) {
         player.hurt(player.damageSources().source(PinoquioRegistry.HEART_LOST), Float.MAX_VALUE);
     }
 
-    // LOWEST: só conta mortes que ninguém impediu (o prevent_death do NeoOrigins cancela as comuns antes)
+    // A morte, antes de qualquer outro mod: HIGHEST, e registrado antes do PlayerRevive (também HIGHEST), que deixaria o
+    // Pinóquio caído no lugar. A morte comum não acontece: a vida fica no mínimo e o corpo para (petrify). Só o que passa
+    // por invulnerabilidade (o vazio, o /kill e a perda do Órgão P) mata de vez; com o PlayerRevive instalado, essa morte
+    // é refeita pelo tipo de dano dele, que ele deixa passar.
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onDeathFirst(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !isClockwork(player)) {
+            return;
+        }
+        DamageSource source = event.getSource();
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(PlayerReviveCompat.BLED_TO_DEATH)) {
+            if (PlayerReviveCompat.wouldDown(player, source)) {
+                event.setCanceled(true);
+                PlayerReviveCompat.dieForGood(player, source);
+            }
+            return;
+        }
+        event.setCanceled(true);
+        player.setHealth(1.0f);
+        petrify(player);
+    }
+
+    // LOWEST: só conta mortes que ninguém impediu (as comuns já viraram estátua em onDeathFirst)
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
