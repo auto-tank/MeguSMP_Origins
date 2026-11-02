@@ -17,14 +17,15 @@ import java.util.UUID;
 // O disfarce do Poltergeist: como o jogador aparece enquanto está num corpo. Num mob, ele é desenhado como o mob
 // (com os dados completos dele: bebê, tamanho do slime, cores, profissão...) e fica com o tamanho exato dele; no corpo de
 // outro jogador, é desenhado com a skin (e o modelo do CPM) da vítima. O servidor manda o disfarce para quem enxerga o
-// jogador (DisguisePayload); cada lado guarda o seu, e a classe não usa nada do cliente.
+// jogador (DisguisePayload); cada lado guarda o seu, e a classe não usa nada do cliente. flies: o corpo é de um mob que
+// voa, e ele voa nele (Poltergeist.inFlyingBody).
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class PoltergeistDisguise {
     public static final int MOB = 1;
     public static final int PLAYER = 2;
 
     public record Disguise(int kind, ResourceLocation type, CompoundTag data, @Nullable UUID skinOwner, String name,
-                           EntityDimensions size) {
+                           EntityDimensions size, boolean flies) {
         public CompoundTag toTag() {
             CompoundTag tag = new CompoundTag();
             tag.putInt("kind", kind);
@@ -37,6 +38,7 @@ public final class PoltergeistDisguise {
             tag.putFloat("width", size.width());
             tag.putFloat("height", size.height());
             tag.putFloat("eye", size.eyeHeight());
+            tag.putBoolean("flies", flies);
             return tag;
         }
 
@@ -52,7 +54,7 @@ public final class PoltergeistDisguise {
             EntityDimensions size = EntityDimensions.scalable(tag.getFloat("width"), tag.getFloat("height"))
                     .withEyeHeight(tag.getFloat("eye"));
             return new Disguise(tag.getInt("kind"), type, tag.getCompound("data"),
-                    tag.hasUUID("skin") ? tag.getUUID("skin") : null, tag.getString("name"), size);
+                    tag.hasUUID("skin") ? tag.getUUID("skin") : null, tag.getString("name"), size, tag.getBoolean("flies"));
         }
     }
 

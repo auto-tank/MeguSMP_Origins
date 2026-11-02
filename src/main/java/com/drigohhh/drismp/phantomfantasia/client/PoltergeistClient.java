@@ -20,10 +20,14 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -50,8 +54,19 @@ import java.util.WeakHashMap;
 //   SpectralForm e GhostFlightClient).
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
 public final class PoltergeistClient {
-    // Os corpos desenhados de cada jogador disfarçado (e o disfarce de onde saíram, para refazer quando ele muda)
-    private record Body(Disguise disguise, Entity entity) {}
+    // Os corpos desenhados de cada jogador disfarçado (e o disfarce de onde saíram, para refazer quando ele muda). Um
+    // corpo de mob roda o próprio tick até dar erro (ver onClientTick)
+    private static final class Body {
+        final Disguise disguise;
+        final Entity entity;
+        boolean ticking;
+
+        Body(Disguise disguise, Entity entity) {
+            this.disguise = disguise;
+            this.entity = entity;
+            this.ticking = entity instanceof Mob;
+        }
+    }
 
     private static final Map<Player, Body> BODIES = new WeakHashMap<>();
     // O corpo é desenhado de novo de dentro do próprio evento; sem isso o evento entraria em laço
@@ -95,8 +110,8 @@ public final class PoltergeistClient {
 
     private static Entity bodyFor(AbstractClientPlayer player, Disguise disguise) {
         Body body = BODIES.get(player);
-        if (body != null && body.disguise() == disguise && body.entity().level() == player.level()) {
-            return body.entity();
+        if (body != null && body.disguise == disguise && body.entity.level() == player.level()) {
+            return body.entity;
         }
         if (!(player.level() instanceof ClientLevel level)) {
             return null;
@@ -114,13 +129,23 @@ public final class PoltergeistClient {
                 return null;
             }
             entity.setSilent(true);
+            // A cópia sai como o mob estava, menos o que o deixaria parado numa pose: o morcego pendurado dormindo e o
+            // bicho domesticado sentado
+            if (entity instanceof Bat bat) {
+                bat.setResting(false);
+            } else if (entity instanceof TamableAnimal pet) {
+                pet.setInSittingPose(false);
+            }
+            // Rodando o tick, o corpo empurraria quem encosta nele, a começar pelo próprio jogador, que está no mesmo
+            // lugar; sem física ele não empurra ninguém
+            entity.noPhysics = true;
         }
         BODIES.put(player, new Body(disguise, entity));
         return entity;
     }
 
     // O corpo segue o jogador: posição, giros, pose, golpes, dano e os itens das mãos
-    private static void sync(AbstractClientPlayer player, Entity body) {
+    private static void sync(Player player, Entity body) {
         if (body instanceof CloneDummyPlayer dummy) {
             dummy.copyFromPlayer(player);
             return;
@@ -134,6 +159,8 @@ public final class PoltergeistClient {
         body.setXRot(player.getXRot());
         body.xRotO = player.xRotO;
         body.setOnGround(player.onGround());
+        // Modelos de mods que decidem se o mob está andando pela velocidade dele
+        body.setDeltaMovement(player.getX() - player.xo, player.getY() - player.yo, player.getZ() - player.zo);
         if (body instanceof LivingEntity living) {
             living.yHeadRot = player.yHeadRot;
             living.yHeadRotO = player.yHeadRotO;
@@ -155,9 +182,11 @@ public final class PoltergeistClient {
         }
     }
 
-    // Os passos e a idade do corpo andam junto com o jogador (as pernas, as patas, os braços e o "respirar" dos
-    // modelos), no corpo de mob e no de outro jogador: a mesma conta que o vanilla faz para o próprio jogador a cada
-    // tick, então o balanço sai igual ao dele
+    // O corpo de mob roda o próprio tick, como se estivesse no mundo, já na posição do jogador: é no tick que o vanilla
+    // e os mods animam o mob (as pernas pelo quanto ele andou, as asas do morcego, as poses dos mobs do Alex's Mobs...).
+    // Se o tick de algum mob der erro, aquele corpo para de rodar o tick e fica só com o balanço das pernas. O corpo de
+    // outro jogador só recebe esse balanço: a mesma conta que o vanilla faz para o próprio jogador a cada tick, então os
+    // passos saem iguais aos dele.
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         if (Minecraft.getInstance().getConnection() == null) {
@@ -167,9 +196,21 @@ public final class PoltergeistClient {
         }
         for (Map.Entry<Player, Body> entry : BODIES.entrySet()) {
             Player player = entry.getKey();
-            Entity body = entry.getValue().entity();
-            body.tickCount++;
-            if (body instanceof LivingEntity living) {
+            Body body = entry.getValue();
+            Entity entity = body.entity;
+            entity.tickCount++;
+            if (body.ticking) {
+                sync(player, entity);
+                try {
+                    entity.tick();
+                    continue;
+                } catch (RuntimeException e) {
+                    body.ticking = false;
+                    DriSMP.LOGGER.warn("[DriSMP] O corpo do Poltergeist ({}) deu erro no tick e vai ficar só com o balanço das pernas",
+                            BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()), e);
+                }
+            }
+            if (entity instanceof LivingEntity living) {
                 float moved = (float) Math.sqrt(Math.pow(player.getX() - player.xo, 2) + Math.pow(player.getZ() - player.zo, 2));
                 living.walkAnimation.update(Math.min(moved * 4.0f, 1.0f), 0.4f);
             }

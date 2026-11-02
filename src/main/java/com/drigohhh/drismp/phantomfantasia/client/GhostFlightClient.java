@@ -2,6 +2,7 @@ package com.drigohhh.drismp.phantomfantasia.client;
 
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.phantomfantasia.GhostlyComposition;
+import com.drigohhh.drismp.phantomfantasia.Poltergeist;
 import com.drigohhh.drismp.phantomfantasia.SpiritDuel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.level.ClipContext;
@@ -14,10 +15,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-// A flutuação da forma fantasmagórica (e de quem teve o corpo tomado pelo Poltergeist), lado do cliente (que é quem
-// move o próprio jogador): voando, ele não sobe mais de 10 blocos acima do chão logo abaixo (bloco ou líquido); acima
-// disso, desce devagar até o limite, e não corre voando. O tempo e o descanso do voo ficam no servidor
-// (GhostlyComposition, SpiritDuel).
+// A flutuação da forma fantasmagórica (e de quem teve o corpo tomado pelo Poltergeist, e do Poltergeist num corpo de
+// mob que voa), lado do cliente (que é quem move o próprio jogador): voando, ele não sobe mais de 10 blocos acima do
+// chão logo abaixo (bloco ou líquido); acima disso, desce devagar até o limite, e não corre voando. O tempo e o
+// descanso do voo ficam no servidor (GhostlyComposition, SpiritDuel).
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
 public final class GhostFlightClient {
     private static final double DRIFT_DOWN = -0.1;
@@ -29,7 +30,7 @@ public final class GhostFlightClient {
 
     private static boolean isGhostFlying(LocalPlayer me) {
         return me.getAbilities().flying && !me.isCreative() && !me.isSpectator()
-                && (GhostlyComposition.isGhost(me) || SpiritDuel.isHijacked(me));
+                && (GhostlyComposition.isGhost(me) || SpiritDuel.isHijacked(me) || Poltergeist.inFlyingBody(me));
     }
 
     // Antes do vanilla ler o espaço para subir no voo

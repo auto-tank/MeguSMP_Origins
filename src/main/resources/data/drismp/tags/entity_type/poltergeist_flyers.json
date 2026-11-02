@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "alexsmobs:bald_eagle", "required": false },
+    { "id": "alexsmobs:blue_jay", "required": false },
+    { "id": "alexsmobs:crow", "required": false },
+    { "id": "alexsmobs:crimson_mosquito", "required": false },
+    { "id": "alexsmobs:hummingbird", "required": false },
+    { "id": "alexsmobs:potoo", "required": false },
+    { "id": "alexsmobs:seagull", "required": false },
+    { "id": "alexsmobs:shoebill", "required": false },
+    { "id": "alexsmobs:tarantula_hawk", "required": false },
+    { "id": "alexsmobs:toucan", "required": false }
+  ]
+}

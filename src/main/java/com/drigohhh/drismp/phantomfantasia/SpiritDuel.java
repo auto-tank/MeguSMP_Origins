@@ -363,7 +363,8 @@ public final class SpiritDuel {
                 defender.getMaxHealth() - Poltergeist.baseValue(attacker, Attributes.MAX_HEALTH), AttributeModifier.Operation.ADD_VALUE);
         attacker.setHealth(Math.min(defender.getHealth(), attacker.getMaxHealth()));
         Disguise disguise = new Disguise(PoltergeistDisguise.PLAYER, ResourceLocation.withDefaultNamespace("player"),
-                new CompoundTag(), defender.getUUID(), defender.getGameProfile().getName(), EntityDimensions.scalable(0.6f, 1.8f));
+                new CompoundTag(), defender.getUUID(), defender.getGameProfile().getName(), EntityDimensions.scalable(0.6f, 1.8f),
+                false);
         PoltergeistDisguise.setServer(attacker, disguise);
         DisguisePayload.broadcast(attacker, disguise);
 

@@ -11,6 +11,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -18,19 +19,28 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
+import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
@@ -43,6 +53,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -58,11 +69,13 @@ import java.util.function.Predicate;
 // fantasmagórica: mirando (até 5 blocos) num mob ou num jogador com no máximo 40 de vida máxima.
 // - Num mob: 0,5s de canalização (as almas vão até ele, como na Possessão do Fantasma) e ele entra no corpo. O mob some e
 //   ele fica no lugar, desenhado como o mob (PoltergeistDisguise), com o tamanho, os olhos, a vida e a velocidade dele
-//   (no ritmo de um jogador), alcance, degrau e queda segura na mesma proporção do tamanho, e nenhum comportamento do
-//   mob; o dano e a repulsão das mãos continuam os de jogador. Fora da forma fantasmagórica, ele ataca, constrói e usa itens com o próprio inventário. Pode
-//   ficar no corpo para sempre; depois de 10s nele, a mesma tecla sai: o mob volta vivo ali, com a vida que o corpo
-//   tinha. Se o corpo morrer, o mob morre de verdade (os drops dele caem) e ele volta à forma fantasmagórica. Qualquer
-//   saída deixa 1 minuto de recarga.
+//   (no ritmo de um jogador, e nunca mais devagar que um), alcance, degrau e queda segura na mesma proporção do tamanho
+//   (a queda segura nunca menor que a de um jogador), e nenhum comportamento do mob; o dano e a repulsão das mãos
+//   continuam os de jogador. Fora da forma fantasmagórica, ele ataca, constrói e usa itens com o próprio inventário.
+//   Mobs aquáticos não servem de corpo; num mob que voa, ele voa como na forma fantasmagórica, sem dano de queda.
+//   Pode ficar no corpo para sempre; depois de 10s nele, a mesma tecla sai: o mob volta vivo ali, com a vida que o
+//   corpo tinha. Se o corpo morrer, o mob morre de verdade (os drops dele caem, e a morte é forçada se outro mod a
+//   negar) e ele volta à forma fantasmagórica. Qualquer saída deixa 1 minuto de recarga.
 // - Num jogador: a disputa espiritual e os 10s no corpo dele (SpiritDuel).
 // Ele só morre de verdade quando o espírito zera (GhostlyComposition); aí o corpo morre junto.
 @EventBusSubscriber(modid = DriSMP.MODID)
@@ -74,9 +87,8 @@ public final class Poltergeist {
     private static final int MIN_STAY_TICKS = 10 * 20;
     static final int MOB_COOLDOWN_TICKS = 60 * 20;
     static final int PLAYER_COOLDOWN_TICKS = 2 * 60 * 20;
-    // O mob anda com a velocidade ao quadrado (o vanilla multiplica a velocidade pelo próprio impulso); fica dentro de
-    // um limite jogável, para um bicho lento não travar e um rápido não voar
-    private static final double MIN_SPEED = 0.05;
+    // O mob anda com a velocidade ao quadrado (o vanilla multiplica a velocidade pelo próprio impulso); nunca mais
+    // devagar que um jogador (um zumbi andaria a metade), e até um limite, para um bicho rápido não voar
     private static final double MAX_SPEED = 0.15;
     private static final float PLAYER_HEIGHT = 1.8f;
 
@@ -87,6 +99,7 @@ public final class Poltergeist {
     private static final ResourceLocation ENTITY_REACH_ID = id("poltergeist_entity_reach");
     private static final ResourceLocation BLOCK_REACH_ID = id("poltergeist_block_reach");
     private static final ResourceLocation SAFE_FALL_ID = id("poltergeist_safe_fall");
+    private static final TagKey<EntityType<?>> FLYERS = TagKey.create(Registries.ENTITY_TYPE, id("poltergeist_flyers"));
 
     private record MobBody(CompoundTag data, long enteredAt) {}
 
@@ -148,6 +161,10 @@ public final class Poltergeist {
         }
         if (target.getMaxHealth() > MAX_TARGET_HEALTH) {
             player.displayClientMessage(Component.literal("Esse corpo é forte demais para você (mais de 40 de vida)"), true);
+            return;
+        }
+        if (target instanceof Mob mob && isAquatic(mob)) {
+            player.displayClientMessage(Component.literal("Esse corpo só vive na água"), true);
             return;
         }
         if (target instanceof ServerPlayer victim) {
@@ -244,6 +261,37 @@ public final class Poltergeist {
 
     // ===== O corpo de um mob =====
 
+    // Bichos da água não servem de corpo: pela classe, pelo jeito de andar (só na água) ou pela categoria de spawn, o
+    // que pega também os de mods. Os anfíbios (axolote, tartaruga, sapo) andam em terra e servem.
+    private static boolean isAquatic(Mob mob) {
+        MobCategory category = mob.getType().getCategory();
+        return mob instanceof WaterAnimal || mob.getNavigation() instanceof WaterBoundPathNavigation
+                || category == MobCategory.WATER_CREATURE || category == MobCategory.WATER_AMBIENT
+                || category == MobCategory.UNDERGROUND_WATER_CREATURE;
+    }
+
+    // Os voadores: pela classe ou pelo jeito de andar (pelo ar), e pela tag drismp:poltergeist_flyers os de mods que
+    // alternam entre andar e voar, que não dá para reconhecer assim (como os pássaros do Alex's Mobs)
+    private static boolean isFlyer(Mob mob) {
+        return mob instanceof FlyingAnimal || mob instanceof FlyingMob || mob instanceof Bat || mob instanceof Vex
+                || mob.getNavigation() instanceof FlyingPathNavigation || mob.getType().is(FLYERS);
+    }
+
+    // Num corpo de mob que voa, ele voa com as regras da forma fantasmagórica (GhostlyComposition, GhostFlightClient)
+    // e sem dano de queda. Vale nos dois lados: o disfarce também vai para o cliente
+    public static boolean inFlyingBody(Player player) {
+        Disguise disguise = PoltergeistDisguise.of(player);
+        return body(player) == PhantomFantasiaRegistry.BODY_MOB && disguise != null && disguise.flies();
+    }
+
+    // Como os voadores do vanilla
+    @SubscribeEvent
+    public static void onFall(LivingFallEvent event) {
+        if (event.getEntity() instanceof Player player && inFlyingBody(player)) {
+            event.setCanceled(true);
+        }
+    }
+
     private static void possessMob(ServerPlayer player, Mob mob) {
         ServerLevel level = player.serverLevel();
         CompoundTag data = new CompoundTag();
@@ -261,6 +309,7 @@ public final class Poltergeist {
         float pitch = mob.getXRot();
         String name = mob.getName().getString();
         ResourceLocation type = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        boolean flies = isFlyer(mob);
 
         mob.discard();
         player.resetFallDistance();
@@ -270,29 +319,32 @@ public final class Poltergeist {
         applyMobStats(player, maxHealth, speed, size.height());
         player.setHealth(Math.min(health, player.getMaxHealth()));
 
-        Disguise disguise = new Disguise(PoltergeistDisguise.MOB, type, data, null, name, size);
+        Disguise disguise = new Disguise(PoltergeistDisguise.MOB, type, data, null, name, size, flies);
         PoltergeistDisguise.setServer(player, disguise);
         player.refreshDimensions();
         DisguisePayload.broadcast(player, disguise);
 
         level.sendParticles(ParticleTypes.SCULK_SOUL, pos.x, pos.y + size.height() * 0.5, pos.z, 25, 0.3, 0.6, 0.3, 0.05);
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.2f, 0.6f);
-        player.displayClientMessage(Component.literal("Você possuiu " + name + "!").withStyle(ChatFormatting.DARK_AQUA), true);
+        player.displayClientMessage(Component.literal("Você possuiu " + name + "!" + (flies ? " Esse corpo voa" : ""))
+                .withStyle(ChatFormatting.DARK_AQUA), true);
     }
 
     // Vida e velocidade do mob, e o resto na proporção do tamanho (como a forma de coração do Pinóquio). O dano e a
-    // repulsão das mãos continuam os de um jogador: um urso polar não bate como urso polar.
+    // repulsão das mãos continuam os de um jogador: um urso polar não bate como urso polar. A queda segura só cresce:
+    // num bicho pequeno ela ficava menor que a altura do pulo, e pular no chão plano já tirava vida.
     private static void applyMobStats(ServerPlayer player, double maxHealth, double speed, float height) {
         setModifier(player, Attributes.MAX_HEALTH, HEALTH_ID, maxHealth - baseValue(player, Attributes.MAX_HEALTH),
                 AttributeModifier.Operation.ADD_VALUE);
-        double walk = Mth.clamp(speed * speed, MIN_SPEED, MAX_SPEED);
-        setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, walk - baseValue(player, Attributes.MOVEMENT_SPEED),
-                AttributeModifier.Operation.ADD_VALUE);
+        double baseSpeed = baseValue(player, Attributes.MOVEMENT_SPEED);
+        double walk = Mth.clamp(speed * speed, baseSpeed, MAX_SPEED);
+        setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, walk - baseSpeed, AttributeModifier.Operation.ADD_VALUE);
         double scale = height / PLAYER_HEIGHT - 1.0;
         setModifier(player, Attributes.STEP_HEIGHT, STEP_ID, scale, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         setModifier(player, Attributes.ENTITY_INTERACTION_RANGE, ENTITY_REACH_ID, scale, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         setModifier(player, Attributes.BLOCK_INTERACTION_RANGE, BLOCK_REACH_ID, scale, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        setModifier(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID, scale, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        setModifier(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID, Math.max(scale, 0.0),
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     private static void removeMobStats(ServerPlayer player) {
@@ -336,8 +388,8 @@ public final class Poltergeist {
                 living.setHealth(death != null ? 1.0f : Math.max(1.0f, bodyHealth));
             }
             level.addFreshEntity(restored);
-            if (death != null && restored instanceof LivingEntity living && !living.hurt(death, Float.MAX_VALUE)) {
-                living.kill();
+            if (death != null && restored instanceof LivingEntity living) {
+                killBody(living, death);
             }
         }
 
@@ -361,6 +413,20 @@ public final class Poltergeist {
     }
 
     // ===== A morte do corpo =====
+
+    // O mob morre do que matou o corpo: primeiro pelo golpe normal (quem matou, os drops e o XP). Se algo negar esse
+    // golpe ou essa morte (afixos de outros mods, como os do Champions) e ele seguir de pé, a morte é forçada: a vida
+    // zera e ele morre direto, sem passar pelo cálculo de dano. Se até essa morte for negada, a vida continua zerada e o
+    // vanilla o derruba e tira do mundo em 1s (LivingEntity.tickDeath).
+    private static void killBody(LivingEntity living, DamageSource death) {
+        living.hurt(death, Float.MAX_VALUE);
+        // "Não é <= 0" também pega a vida NaN, que não conta nem como viva nem como morta
+        if (!(living.getHealth() <= 0.0f)) {
+            living.setHealth(0.0f);
+            living.die(death);
+            living.setHealth(0.0f);
+        }
+    }
 
     // HIGHEST: o corpo morre no lugar dele, antes de qualquer outro mod tratar a morte. Se o espírito zerou (a morte
     // de verdade), o corpo vai junto e a morte segue normal.

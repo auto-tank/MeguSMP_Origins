@@ -52,7 +52,8 @@ import java.util.UUID;
 // - não pega fogo de forma nenhuma, em qualquer forma (nem chamas, nem o dano de queimar ou de estar no fogo);
 // - flutua com o voo vanilla (dois toques no espaço, liberado pelo atributo neoforge:creative_flight) por até 10s, no
 //   máximo 10 blocos acima do chão (o limite fica no cliente, GhostFlightClient). Acabam os 10s, ele pousa ou para de
-//   voar: só flutua de novo 2s depois. Um golpe com Julgamento corta o voo por 10s a partir do golpe;
+//   voar: só flutua de novo 2s depois. Um golpe com Julgamento corta o voo por 10s a partir do golpe. Num corpo de mob
+//   que voa (Poltergeist.inFlyingBody), ele voa do mesmo jeito;
 // - a vida dele é a do espírito (atributo drismp:spirit_health, barra azul em SpiritBarHud), não os corações vanilla,
 //   que ficam sempre cheios na forma fantasmagórica. Só um golpe com uma arma com Julgamento o atinge: ele fica tangível
 //   por 5s (renovados a cada golpe), e nesse tempo qualquer dano e os mobs o alcançam (SpectralForm.isUntouchable),
@@ -307,7 +308,12 @@ public final class GhostlyComposition {
         regenerate(player, now);
 
         if (!isGhost(player)) {
-            stopFlight(player);
+            // Num corpo de mob que voa (Poltergeist), o voo segue as mesmas regras; em qualquer outro corpo, sem voo
+            if (Poltergeist.inFlyingBody(player)) {
+                tickFlight(player, now);
+            } else {
+                stopFlight(player);
+            }
             return;
         }
         FoodData food = player.getFoodData();
