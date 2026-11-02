@@ -9,6 +9,7 @@ import com.drigohhh.drismp.registry.itens.ItensRegistry;
 import com.drigohhh.drismp.registry.maskeman.MaskemanRegistry;
 import com.drigohhh.drismp.pinoquio.compat.CpmCompat;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
+import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
 import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.drismp.registry.resenha.GuanoRegistry;
 import com.drigohhh.drismp.registry.sculkdemon.SculkDemonRegistry;
@@ -78,6 +79,12 @@ public class DriSMP {
         // SpectralForm (Forma Espectral), BodyPossession (Possessão), PossessionClockPayload e os do cliente se
         // registram sozinhos via @EventBusSubscriber.
         FantasmaRegistry.register(modEventBus);
+
+        // === MÓDULO: PHANTOM FANTASIA (usa a forma espectral do Fantasma como base) ===
+        // GhostlyComposition (Composição Fantasmagórica), Poltergeist, SpiritDuel e PoltergeistDisguise (Poltergeist),
+        // MindlessDungeon e Psychosis (Mindless Dungeon, com a dimensão drismp:backrooms), os pacotes DisguisePayload e
+        // SpiritDuelKeyPayload e os do cliente se registram sozinhos via @EventBusSubscriber.
+        PhantomFantasiaRegistry.register(modEventBus);
 
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.

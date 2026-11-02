@@ -38,9 +38,10 @@ public final class SpectralFormClient {
 
     private SpectralFormClient() {}
 
+    // Tangível (o Phantom Fantasia depois do Julgamento), ele volta a ver as cores e a ser desenhado inteiro
     private static boolean isLocalSpectral() {
         LocalPlayer me = Minecraft.getInstance().player;
-        return me != null && SpectralForm.isSpectral(me);
+        return me != null && SpectralForm.isUntouchable(me);
     }
 
     @SubscribeEvent
@@ -68,7 +69,7 @@ public final class SpectralFormClient {
     // o jogador (cancelando o evento), ele continua escondido.
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
-        if (redrawing || !SpectralForm.isSpectral(event.getEntity())
+        if (redrawing || !SpectralForm.isUntouchable(event.getEntity())
                 || !(event.getEntity() instanceof AbstractClientPlayer player)) {
             return;
         }

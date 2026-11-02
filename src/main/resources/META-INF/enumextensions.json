@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "DRISMP_MINDLESS_CAST",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "com/drigohhh/drismp/phantomfantasia/client/MindlessDungeonClient",
+        "field": "SPELLCASTING_POSE"
+      }
+    }
+  ]
+}

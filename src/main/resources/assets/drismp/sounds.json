@@ -49,5 +49,20 @@
     "sounds": [
       "drismp:pinoquio/wind_up_jam"
     ]
+  },
+  "phantom_fantasia.poltergeist_duel": {
+    "subtitle": "subtitles.drismp.phantom_fantasia.poltergeist_duel",
+    "sounds": [
+      {
+        "name": "drismp:phantom_fantasia/poltergeist_duel",
+        "stream": true
+      }
+    ]
+  },
+  "phantom_fantasia.poltergeist_fail": {
+    "subtitle": "subtitles.drismp.phantom_fantasia.poltergeist_fail",
+    "sounds": [
+      "drismp:phantom_fantasia/poltergeist_fail"
+    ]
   }
 }

@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:echo_shard",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_mindless_dungeon"
+  },
+  "name": "Mindless Dungeon",
+  "description": "\"Toda mente tem um porão. Eu só abro a porta.\" Em qualquer forma, mirando num jogador a até 20 blocos: você conjura por 10s com Lentidão III (na forma fantasmagórica, de braços erguidos e tangível). Enquanto isso, o alvo ouve o coração acelerar e vê na tela a mente dele se embaralhar. A conjuração cai se o alvo sair dos 20 blocos, se um jogador te acertar ou se você mudar de corpo, e fica 10s em recarga. Completa, o alvo entra em psicose por 8s: o corpo dele fica paralisado onde estava (leva dano, mas nunca fica com menos de 2 corações e nunca morre) e ele acorda nos backrooms, sem nada no inventário, sem levar dano, sem quebrar nem colocar blocos e sem usar itens (portas, botões e alavancas funcionam). No fim, ele volta para o corpo, com a vida que o corpo tiver e tudo o que tinha. A habilidade fica 1 minuto em recarga depois que ele volta."
+}

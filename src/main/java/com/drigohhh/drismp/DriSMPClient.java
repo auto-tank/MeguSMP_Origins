@@ -6,6 +6,7 @@ import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.drismp.pinoquio.client.DroppedHeartRenderer;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
+import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
 import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEntities;
@@ -51,6 +52,8 @@ public class DriSMPClient {
         // A estátua do Pinóquio usa o mesmo desenho da duplicata do Tecelão (o próprio dono)
         event.registerEntityRenderer(PinoquioRegistry.STATUE.get(), IllusionCloneRenderer::new);
         event.registerEntityRenderer(PinoquioRegistry.DROPPED_HEART.get(), DroppedHeartRenderer::new);
+        // O corpo de quem está na psicose do Mindless Dungeon também
+        event.registerEntityRenderer(PhantomFantasiaRegistry.PSYCHOSIS_BODY.get(), IllusionCloneRenderer::new);
     }
 
     // Avisa o servidor assim que a tecla muda (ver SkillKeyPayload); o tick cobre telas abertas soltando as teclas

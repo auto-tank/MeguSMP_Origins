@@ -1,7 +1,9 @@
 package com.drigohhh.drismp.fantasma;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.phantomfantasia.GhostlyComposition;
 import com.drigohhh.drismp.registry.fantasma.FantasmaRegistry;
+import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.Mob;
@@ -32,6 +34,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 //   uso do item na mão é bloqueado).
 // O estado vem dos atributos sincronizados drismp:fantasma e drismp:possessed, então o cliente sabe o mesmo que o
 // servidor (é assim que o cliente também para de quebrar blocos e desenha o jogador translúcido).
+// O Phantom Fantasia também tem a marca do Fantasma e usa esta forma como base, com diferenças que nunca valem para o
+// Fantasma: ele pega itens e XP do chão, abre o corpo do mod Corpse, e o dano nele fica por conta de
+// GhostlyComposition, que pode deixá-lo tangível por um tempo (aí os mobs e os projéteis voltam a alcançá-lo).
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class SpectralForm {
     // Mobs nesse raio que estavam mirando nele esquecem o alvo (a cada segundo, e ao voltar para a forma espectral)
@@ -48,8 +53,19 @@ public final class SpectralForm {
         return player.getAttributeBaseValue(FantasmaRegistry.POSSESSED) > 0;
     }
 
+    // O Phantom Fantasia num corpo (Poltergeist) também sai da forma espectral, e quem teve o corpo tomado por ele entra
+    // nela até recuperá-lo; o Fantasma nunca usa esses atributos
     public static boolean isSpectral(Player player) {
-        return isFantasma(player) && !isPossessing(player);
+        if (player.getAttributeValue(PhantomFantasiaRegistry.HIJACKED) > 0) {
+            return true;
+        }
+        return isFantasma(player) && !isPossessing(player)
+                && player.getAttributeValue(PhantomFantasiaRegistry.BODY) == PhantomFantasiaRegistry.BODY_GHOST;
+    }
+
+    // Na forma espectral e fora do alcance de tudo (o Phantom Fantasia tangível pode ser alcançado)
+    public static boolean isUntouchable(Player player) {
+        return isSpectral(player) && !GhostlyComposition.isTangible(player);
     }
 
     public static void forgetTargets(ServerPlayer player) {
@@ -72,7 +88,7 @@ public final class SpectralForm {
             return;
         }
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-            if (isSpectral(player)) {
+            if (isUntouchable(player)) {
                 forgetTargets(player);
             }
         }
@@ -85,7 +101,9 @@ public final class SpectralForm {
             return;
         }
         if (event.getEntity() instanceof Player player && isSpectral(player)) {
-            event.setCanceled(true);
+            if (!GhostlyComposition.isPhantom(player)) {
+                event.setCanceled(true);
+            }
             return;
         }
         if (event.getSource().getEntity() instanceof Player player && isSpectral(player)
@@ -104,7 +122,7 @@ public final class SpectralForm {
     // Mobs não conseguem mirar em quem não enxergam
     @SubscribeEvent
     public static void onChangeTarget(LivingChangeTargetEvent event) {
-        if (event.getNewAboutToBeSetTarget() instanceof Player player && isSpectral(player)) {
+        if (event.getNewAboutToBeSetTarget() instanceof Player player && isUntouchable(player)) {
             event.setCanceled(true);
         }
     }
@@ -113,7 +131,7 @@ public final class SpectralForm {
     @SubscribeEvent
     public static void onProjectileImpact(ProjectileImpactEvent event) {
         if (event.getRayTraceResult() instanceof EntityHitResult hit
-                && hit.getEntity() instanceof Player player && isSpectral(player)) {
+                && hit.getEntity() instanceof Player player && isUntouchable(player)) {
             event.setCanceled(true);
         }
     }
@@ -156,30 +174,32 @@ public final class SpectralForm {
         }
     }
 
+    // Só o Phantom Fantasia ainda abre o corpo do mod Corpse (para pegar os itens de volta depois de morrer)
     @SubscribeEvent
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (isSpectral(event.getEntity())) {
+        if (isSpectral(event.getEntity()) && !GhostlyComposition.canOpenCorpse(event.getEntity(), event.getTarget())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
-        if (isSpectral(event.getEntity())) {
+        if (isSpectral(event.getEntity()) && !GhostlyComposition.canOpenCorpse(event.getEntity(), event.getTarget())) {
             event.setCanceled(true);
         }
     }
 
+    // Só o Fantasma: o Phantom Fantasia pega itens e XP normalmente
     @SubscribeEvent
     public static void onItemPickup(ItemEntityPickupEvent.Pre event) {
-        if (isSpectral(event.getPlayer())) {
+        if (isSpectral(event.getPlayer()) && !GhostlyComposition.isPhantom(event.getPlayer())) {
             event.setCanPickup(TriState.FALSE);
         }
     }
 
     @SubscribeEvent
     public static void onXpPickup(PlayerXpEvent.PickupXp event) {
-        if (isSpectral(event.getEntity())) {
+        if (isSpectral(event.getEntity()) && !GhostlyComposition.isPhantom(event.getEntity())) {
             event.setCanceled(true);
         }
     }
