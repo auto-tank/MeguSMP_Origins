@@ -72,7 +72,8 @@ import java.util.function.Predicate;
 //   (no ritmo de um jogador, e nunca mais devagar que um), alcance, degrau e queda segura na mesma proporção do tamanho
 //   (a queda segura nunca menor que a de um jogador), e nenhum comportamento do mob; o dano e a repulsão das mãos
 //   continuam os de jogador. Fora da forma fantasmagórica, ele ataca, constrói e usa itens com o próprio inventário.
-//   Mobs aquáticos não servem de corpo; num mob que voa, ele voa como na forma fantasmagórica, sem dano de queda.
+//   Mobs aquáticos e os da tag drismp:poltergeist_blacklist (do datapack à parte) não servem de corpo; num mob que
+//   voa, ele voa como na forma fantasmagórica, sem dano de queda.
 //   Pode ficar no corpo para sempre; depois de 10s nele, a mesma tecla sai: o mob volta vivo ali, com a vida que o
 //   corpo tinha. Se o corpo morrer, o mob morre de verdade (os drops dele caem, e a morte é forçada se outro mod a
 //   negar) e ele volta à forma fantasmagórica. Qualquer saída deixa 1 minuto de recarga.
@@ -100,6 +101,9 @@ public final class Poltergeist {
     private static final ResourceLocation BLOCK_REACH_ID = id("poltergeist_block_reach");
     private static final ResourceLocation SAFE_FALL_ID = id("poltergeist_safe_fall");
     private static final TagKey<EntityType<?>> FLYERS = TagKey.create(Registries.ENTITY_TYPE, id("poltergeist_flyers"));
+    // Mobs que nunca servem de corpo. A tag não vem no mod: fica num datapack à parte, carregado no modpack (o
+    // drismp_poltergeist_blacklist, em .vscode/datapacks); sem ele, a lista é vazia
+    private static final TagKey<EntityType<?>> BLACKLIST = TagKey.create(Registries.ENTITY_TYPE, id("poltergeist_blacklist"));
 
     private record MobBody(CompoundTag data, long enteredAt) {}
 
@@ -165,6 +169,10 @@ public final class Poltergeist {
         }
         if (target instanceof Mob mob && isAquatic(mob)) {
             player.displayClientMessage(Component.literal("Esse corpo só vive na água"), true);
+            return;
+        }
+        if (target instanceof Mob mob && mob.getType().is(BLACKLIST)) {
+            player.displayClientMessage(Component.literal("Esse corpo não aceita um espírito"), true);
             return;
         }
         if (target instanceof ServerPlayer victim) {

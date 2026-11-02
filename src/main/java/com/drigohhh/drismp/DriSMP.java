@@ -82,7 +82,7 @@ public class DriSMP {
 
         // === MÓDULO: PHANTOM FANTASIA (usa a forma espectral do Fantasma como base) ===
         // GhostlyComposition (Composição Fantasmagórica), Poltergeist, SpiritDuel e PoltergeistDisguise (Poltergeist),
-        // MindlessDungeon e Psychosis (Mindless Dungeon, com a dimensão drismp:backrooms), os pacotes DisguisePayload e
+        // MindlessDungeon, Psychosis e BackroomsMap (Mindless Dungeon, com a dimensão drismp:backrooms e o mapa dela), os pacotes DisguisePayload e
         // SpiritDuelKeyPayload e os do cliente se registram sozinhos via @EventBusSubscriber.
         PhantomFantasiaRegistry.register(modEventBus);
 

@@ -3,11 +3,15 @@ package com.drigohhh.drismp.phantomfantasia.client;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.phantomfantasia.GhostlyComposition;
 import com.drigohhh.drismp.phantomfantasia.MindlessDungeon;
+import com.drigohhh.drismp.phantomfantasia.Psychosis;
+import com.drigohhh.drismp.pinoquio.client.PlayerLoopSound;
+import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,20 +21,38 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.asm.enumextension.EnumProxy;
 import net.neoforged.neoforge.client.IArmPoseTransformer;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+
+import java.util.Map;
+import java.util.WeakHashMap;
 
 // Mindless Dungeon, lado do cliente: quem conjura a psicose na forma fantasmagórica é desenhado com os braços erguidos
 // e balançando, como o evocador conjurando (para todos por perto e para ele mesmo em terceira pessoa). Num corpo não:
 // o corpo de um bicho não tem esses braços (e quem está num corpo já é desenhado como ele, ver PoltergeistClient).
 // A pose é uma pose de braço nova do vanilla (HumanoidModel.ArmPose), criada pelo NeoForge a partir de
 // META-INF/enumextensions.json com o transformador daqui.
+// Nos backrooms, a ambiência toca em loop no volume Geral (mesmo com Música e Ambiente zerados), a 50% (no sounds.json).
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
 public final class MindlessDungeonClient {
     // Lido pelo NeoForge ao criar a pose DRISMP_MINDLESS_CAST (os parâmetros do construtor dela)
     public static final EnumProxy<HumanoidModel.ArmPose> SPELLCASTING_POSE = new EnumProxy<>(
             HumanoidModel.ArmPose.class, false, (IArmPoseTransformer) MindlessDungeonClient::poseArm);
 
+    private static final Map<Player, PlayerLoopSound> AMBIENCE = new WeakHashMap<>();
+
     private MindlessDungeonClient() {}
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        PlayerLoopSound.update(AMBIENCE, PhantomFantasiaRegistry.BACKROOMS_AMBIENT.get(), SoundSource.MASTER,
+                MindlessDungeonClient::hearsBackrooms, 1.0f);
+    }
+
+    // Só o próprio jogador: o som de cada um que está lá tocaria de novo, por cima
+    private static boolean hearsBackrooms(Player player) {
+        return player == Minecraft.getInstance().player && Psychosis.isBackrooms(player.level());
+    }
 
     // Depois de o vanilla escolher as poses dos braços (pelos itens nas mãos) e antes de montar o modelo
     @SubscribeEvent

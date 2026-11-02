@@ -11,15 +11,16 @@ import net.minecraft.world.entity.player.Player;
 import java.util.Map;
 import java.util.function.Predicate;
 
-// Um som em loop preso a um jogador enquanto uma condição valer (o motor do Dar Corda, o relógio do corpo petrificado):
-// segue o jogador, abaixa com a distância como qualquer som vanilla e para na hora em que a condição deixa de valer ou
-// ele some. Um por jogador: quem usa guarda num mapa o que está tocando.
-final class PlayerLoopSound extends AbstractTickableSoundInstance {
+// Um som em loop preso a um jogador enquanto uma condição valer (o motor do Dar Corda, o relógio do corpo petrificado,
+// a ambiência dos backrooms do Phantom Fantasia): segue o jogador, abaixa com a distância como qualquer som vanilla e
+// para na hora em que a condição deixa de valer ou ele some. Um por jogador: quem usa guarda num mapa o que está
+// tocando. Toca no volume de Jogadores, a não ser que quem usa escolha outro.
+public final class PlayerLoopSound extends AbstractTickableSoundInstance {
     private final Player player;
     private final Predicate<Player> active;
 
-    private PlayerLoopSound(SoundEvent sound, Player player, Predicate<Player> active, float volume) {
-        super(sound, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
+    private PlayerLoopSound(SoundEvent sound, SoundSource source, Player player, Predicate<Player> active, float volume) {
+        super(sound, source, SoundInstance.createUnseededRandom());
         this.player = player;
         this.active = active;
         this.looping = true;
@@ -32,6 +33,11 @@ final class PlayerLoopSound extends AbstractTickableSoundInstance {
 
     // A cada tick do cliente: começa o som de quem passou a precisar dele (ou que o Minecraft cortou)
     static void update(Map<Player, PlayerLoopSound> playing, SoundEvent sound, Predicate<Player> active, float volume) {
+        update(playing, sound, SoundSource.PLAYERS, active, volume);
+    }
+
+    public static void update(Map<Player, PlayerLoopSound> playing, SoundEvent sound, SoundSource source,
+                              Predicate<Player> active, float volume) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null) {
             playing.clear();
@@ -43,7 +49,7 @@ final class PlayerLoopSound extends AbstractTickableSoundInstance {
             }
             PlayerLoopSound current = playing.get(player);
             if (current == null || current.isStopped()) {
-                current = new PlayerLoopSound(sound, player, active, volume);
+                current = new PlayerLoopSound(sound, source, player, active, volume);
                 playing.put(player, current);
                 minecraft.getSoundManager().play(current);
             }

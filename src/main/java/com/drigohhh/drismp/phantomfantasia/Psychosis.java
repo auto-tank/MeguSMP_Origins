@@ -56,7 +56,8 @@ import java.util.Map;
 import java.util.UUID;
 
 // A psicose do Mindless Dungeon: a dimensão drismp:backrooms (dimension, dimension_type e biome nos JSONs de
-// data/drismp: sempre meia-noite, com o relógio parado) e as idas até ela.
+// data/drismp: sempre meia-noite, com o relógio parado; a ambiência em loop para quem está nela fica em
+// MindlessDungeonClient) e as idas até ela. O mapa vem do mod e é montado pelo BackroomsMap.
 // - O alvo deixa no mundo o corpo (PsychosisBodyEntity: paralisado, com a cara, a vida e o equipamento dele; leva dano
 //   até 2 corações e nunca morre) e acorda no 0, 0 da dimensão, em pé no primeiro chão de baixo para cima (dentro do
 //   mapa, não em cima do teto), com o inventário vazio (o dele fica guardado nele, salvo com o jogador).

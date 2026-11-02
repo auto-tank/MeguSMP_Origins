@@ -64,5 +64,13 @@
     "sounds": [
       "drismp:phantom_fantasia/poltergeist_fail"
     ]
+  },
+  "phantom_fantasia.backrooms_ambient": {
+    "sounds": [
+      {
+        "name": "drismp:phantom_fantasia/backrooms_ambient",
+        "volume": 0.5
+      }
+    ]
   }
 }
