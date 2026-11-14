@@ -2,7 +2,8 @@
   "powers": [
     "drismp:phantom_fantasia/poltergeist",
     "drismp:phantom_fantasia/mindless_dungeon",
-    "drismp:phantom_fantasia/composicao_fantasmagorica"
+    "drismp:phantom_fantasia/composicao_fantasmagorica",
+    "drismp:phantom_fantasia/third_eye_tango"
   ],
   "icon": {
     "id": "minecraft:ghast_tear"

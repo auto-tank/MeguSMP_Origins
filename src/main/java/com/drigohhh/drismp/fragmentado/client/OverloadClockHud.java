@@ -1,8 +1,7 @@
-package com.drigohhh.drismp.fantasma.client;
+package com.drigohhh.drismp.fragmentado.client;
 
 import com.drigohhh.drismp.DriSMP;
-import com.drigohhh.drismp.fantasma.PossessionClock;
-import com.drigohhh.drismp.fantasma.SpectralForm;
+import com.drigohhh.drismp.fragmentado.OverloadClock;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -20,51 +19,53 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Matrix4f;
 
-// Relógio da Possessão, logo acima da barra de fome (centralizado nela), enquanto o Fantasma está num corpo possuído.
-// É um anel cheio ao meio-dia que vai se esvaziando no sentido do relógio, como um ponteiro: a cada 5 minutos ele
-// passa por uma "hora" (1h, 2h...) e, quando volta ao meio-dia, a 1 hora acabou e o corpo explode.
+// Relógio do Além do Limite, logo acima da barra de fome (centralizado nela), enquanto o corpo está acima do limite.
+// Como o relógio da antiga Possessão: um anel cheio ao meio-dia que vai se esvaziando no sentido do relógio, como um
+// ponteiro, até voltar ao meio-dia, quando o corpo vira pó. Cada aperto começa um estágio novo (o anel volta cheio com
+// o tempo que sobrou), e a cor do tempo fica mais quente a cada nível.
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
-public final class PossessionClockHud {
-    private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "possession_clock");
+public final class OverloadClockHud {
+    private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "overload_clock");
     private static final float OUTER_RADIUS = 8f;
     private static final float INNER_RADIUS = 4.5f;
     private static final float BORDER = 1f;
-    // Um pedaço do anel por minuto
     private static final int SEGMENTS = 60;
     private static final int HUNGER_WIDTH = 81;
     private static final int ICON_HEIGHT = 9;
     private static final int ROW_HEIGHT = 20;
     private static final int BORDER_COLOR = 0xFF000000;
     private static final int EMPTY_COLOR = 0xFF1C2328;
-    private static final int TIME_COLOR = 0xFFCFE6EE;
+    // Nível 1, 2 e 3
+    private static final int[] TIME_COLORS = {0xFFCFE6EE, 0xFFE0A050, 0xFFC02828};
 
-    private PossessionClockHud() {}
+    private OverloadClockHud() {}
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         if (Minecraft.getInstance().getConnection() == null) {
-            PossessionClock.reset();
+            OverloadClock.reset();
         }
     }
 
     // Logo depois da fome: ela já subiu o rightHeight, então o relógio fica acima dela (e as bolhas de ar, acima dele)
     @SubscribeEvent
     public static void registerGuiLayers(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, LAYER, PossessionClockHud::render);
+        event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, LAYER, OverloadClockHud::render);
     }
 
     private static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer me = minecraft.player;
         // Mesmas condições da fome vanilla: some no criativo, no espectador, com F1 e montado num animal com vida
-        if (me == null || minecraft.level == null || !SpectralForm.isFantasma(me) || !SpectralForm.isPossessing(me)
-                || minecraft.options.hideGui || minecraft.gameMode == null || !minecraft.gameMode.canHurtPlayer()
+        if (me == null || minecraft.level == null || minecraft.options.hideGui || minecraft.gameMode == null
+                || !minecraft.gameMode.canHurtPlayer()
                 || (me.getVehicle() instanceof LivingEntity vehicle && vehicle.showVehicleHealth())) {
             return;
         }
-        float remaining = PossessionClock.remaining(minecraft.level.getGameTime(),
+        float remaining = OverloadClock.remaining(minecraft.level.getGameTime(),
                 deltaTracker.getGameTimeDeltaPartialTick(false));
-        if (remaining <= 0) {
+        int level = OverloadClock.level();
+        if (remaining <= 0 || level <= 0) {
             return;
         }
 
@@ -77,7 +78,8 @@ public final class PossessionClockHud {
         ring(buffer, matrix, centerX, centerY, INNER_RADIUS - BORDER, OUTER_RADIUS + BORDER, 0, 1, BORDER_COLOR);
         ring(buffer, matrix, centerX, centerY, INNER_RADIUS, OUTER_RADIUS, 0, 1, EMPTY_COLOR);
         // O que já passou vai do meio-dia até o ponteiro; o que falta, do ponteiro até voltar ao meio-dia
-        ring(buffer, matrix, centerX, centerY, INNER_RADIUS, OUTER_RADIUS, 1 - remaining, 1, TIME_COLOR);
+        int color = TIME_COLORS[Math.min(level, TIME_COLORS.length) - 1];
+        ring(buffer, matrix, centerX, centerY, INNER_RADIUS, OUTER_RADIUS, 1 - remaining, 1, color);
         graphics.flush();
         minecraft.gui.rightHeight += ROW_HEIGHT;
     }

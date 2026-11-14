@@ -2,7 +2,7 @@
   "type": "neoorigins:multiple",
   "spectral": {
     "type": "neoorigins:attribute_modifier",
-    "attribute": "drismp:fantasma",
+    "attribute": "drismp:fragmentado",
     "amount": 1.0,
     "operation": "add_value"
   },

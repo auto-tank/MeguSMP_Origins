@@ -1,6 +1,6 @@
 #version 150
 
-// Forma espectral do Fantasma: o centro da tela fica normal e as bordas vão desbotando (menos cor, menos contraste,
+// Forma espectral do Fragmentado: o centro da tela fica normal e as bordas vão desbotando (menos cor, menos contraste,
 // puxadas para um cinza claro). Inner e Outer são distâncias do centro (1 = meio das bordas, 1.41 = cantos): até
 // Inner nada muda, a partir de Outer o desbotado é total.
 

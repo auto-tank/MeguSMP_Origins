@@ -1,7 +1,7 @@
 package com.drigohhh.drismp.phantomfantasia;
 
 import com.drigohhh.drismp.DriSMP;
-import com.drigohhh.drismp.fantasma.SpectralForm;
+import com.drigohhh.drismp.fragmentado.SpectralForm;
 import com.drigohhh.drismp.maskeman.Lasso;
 import com.drigohhh.drismp.network.DisguisePayload;
 import com.drigohhh.drismp.phantomfantasia.PoltergeistDisguise.Disguise;
@@ -62,7 +62,7 @@ import java.util.UUID;
 //   por 10s), a música para e toca o trombone triste.
 // - Ganhando, a música continua e ele fica 15s no corpo da vítima: no lugar dela, com a vida dela, desenhado com a skin
 //   dela (PoltergeistDisguise) e usando a hotbar de verdade dela (o inventário dele fica guardado, o resto do dela fica
-//   com ela, e o inventário não abre). A vítima vira um fantasma: a forma espectral do Fantasma (intocável, invisível
+//   com ela, e o inventário não abre). A vítima vira um fantasma: a forma espectral do Fragmentado (intocável, invisível
 //   para os mobs, translúcida, sem tocar em nada, nem com o clique direito), flutuando até 10 blocos do chão. No fim, o corpo volta para ela
 //   onde ele estiver, com a vida que tiver, e o que sobrou da hotbar volta para ela. Se o corpo morrer, a vítima morre
 //   de verdade e ele volta à forma fantasmagórica.

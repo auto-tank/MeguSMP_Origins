@@ -1,0 +1,8 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "drismp:third_eye",
+  "amount": 1.0,
+  "operation": "add_value",
+  "name": "Third Eye Tango",
+  "description": "\"Isso não é real, não pode te machucar... né?\" Só na forma fantasmagórica (num corpo, de jogador ou de mob, fica desligada). Olhar nos olhos de outro jogador (a até 32 blocos) enche a insanidade dele, numa barra abaixo da mira dele: 3s de encarada até 25%, mais 5s até 50%, mais 7s até 75% e mais 10s até 100% (a encarada não precisa ser contínua). Sem ser encarada, a barra desce com a metade da velocidade com que subiu. Nada disso causa dano. 25%: ele alucina você passando pela tela de cima para baixo a cada 10s. 50%: Cegueira III por 1s e 0,5s parado, sentindo vermes por baixo da pele (o stun no máximo 1 vez a cada 30s); daí em diante ele ouve sons que não existem. 75%: vários de você passando pela tela da esquerda para a direita, sem parar, e Náusea II. 100%: 1s parado ao chegar (no máximo 1 vez a cada 30s), e tudo piora: as alucinações de cima para baixo a cada 4s, mais sons e risadas, mais alucinações horizontais e Náusea III."
+}

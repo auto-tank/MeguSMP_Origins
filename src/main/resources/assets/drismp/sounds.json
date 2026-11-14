@@ -1,4 +1,13 @@
 {
+  "phantom_fantasia.insanity_laugh": {
+    "subtitle": "subtitles.drismp.phantom_fantasia.insanity_laugh",
+    "sounds": [
+      "drismp:phantom_fantasia/insanity_laugh_fredbear",
+      "drismp:phantom_fantasia/insanity_laugh_friend",
+      "drismp:phantom_fantasia/insanity_laugh_pink",
+      "drismp:phantom_fantasia/insanity_laugh_queen"
+    ]
+  },
   "pinoquio.heart_pulse": {
     "subtitle": "subtitles.drismp.pinoquio.heart_pulse",
     "sounds": [

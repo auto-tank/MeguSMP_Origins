@@ -1,8 +1,8 @@
-package com.drigohhh.drismp.fantasma;
+package com.drigohhh.drismp.fragmentado;
 
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.phantomfantasia.GhostlyComposition;
-import com.drigohhh.drismp.registry.fantasma.FantasmaRegistry;
+import com.drigohhh.drismp.registry.fragmentado.FragmentadoRegistry;
 import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -25,17 +25,17 @@ import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-// Forma espectral do Fantasma (a base das duas classes): é o estado normal dele, e só a Possessão (BodyPossession) o
-// tira dela, por 1 hora. Na forma espectral:
+// Forma espectral do Fragmentado (a base das duas classes): é o estado normal dele, e só um corpo tomado pelo
+// Poltergeist (a skill 1 das duas) o tira dela. Na forma espectral:
 // - os mobs não o veem (não miram nele) e nada o atinge (só o void e o /kill);
 // - os outros jogadores o veem, translúcido (SpectralFormClient), mas não conseguem feri-lo;
-// - ele não fere nada (a não ser pela própria Possessão), não quebra nem coloca blocos e não usa itens, mas abre
+// - ele não fere nada, não quebra nem coloca blocos e não usa itens, mas abre
 //   portas, aperta botões, abre fornalha, mesa de trabalho etc. (o clique direito no bloco continua valendo, só o
 //   uso do item na mão é bloqueado).
-// O estado vem dos atributos sincronizados drismp:fantasma e drismp:possessed, então o cliente sabe o mesmo que o
+// O estado vem dos atributos sincronizados drismp:fragmentado e drismp:phantom_body, então o cliente sabe o mesmo que o
 // servidor (é assim que o cliente também para de quebrar blocos e desenha o jogador translúcido).
-// O Phantom Fantasia também tem a marca do Fantasma e usa esta forma como base, com diferenças que nunca valem para o
-// Fantasma: ele pega itens e XP do chão, abre o corpo do mod Corpse, e o dano nele fica por conta de
+// O Phantom Fantasia também tem a marca do Fragmentado e usa esta forma como base, com diferenças que nunca valem para o
+// Fragmentado: ele pega itens e XP do chão, abre o corpo do mod Corpse, e o dano nele fica por conta de
 // GhostlyComposition, que pode deixá-lo tangível por um tempo (aí os mobs e os projéteis voltam a alcançá-lo).
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class SpectralForm {
@@ -46,20 +46,15 @@ public final class SpectralForm {
     private SpectralForm() {}
 
     public static boolean isFantasma(Player player) {
-        return player.getAttributeValue(FantasmaRegistry.FANTASMA) > 0;
+        return player.getAttributeValue(FragmentadoRegistry.FRAGMENTADO) > 0;
     }
 
-    public static boolean isPossessing(Player player) {
-        return player.getAttributeBaseValue(FantasmaRegistry.POSSESSED) > 0;
-    }
-
-    // O Phantom Fantasia num corpo (Poltergeist) também sai da forma espectral, e quem teve o corpo tomado por ele entra
-    // nela até recuperá-lo; o Fantasma nunca usa esses atributos
+    // Num corpo (Poltergeist) ele sai da forma espectral, e quem teve o corpo tomado entra nela até recuperá-lo
     public static boolean isSpectral(Player player) {
         if (player.getAttributeValue(PhantomFantasiaRegistry.HIJACKED) > 0) {
             return true;
         }
-        return isFantasma(player) && !isPossessing(player)
+        return isFantasma(player)
                 && player.getAttributeValue(PhantomFantasiaRegistry.BODY) == PhantomFantasiaRegistry.BODY_GHOST;
     }
 
@@ -81,7 +76,7 @@ public final class SpectralForm {
         }
     }
 
-    // Quem já estava mirando nele antes de ele virar Fantasma (ou de o corpo explodir) também desiste
+    // Quem já estava mirando nele antes de ele virar Fragmentado (ou de o corpo explodir) também desiste
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % FORGET_INTERVAL_TICKS != 0) {
@@ -94,7 +89,7 @@ public final class SpectralForm {
         }
     }
 
-    // Nada causa dano nele (só o void e o /kill), e ele não causa dano em nada além da Possessão
+    // Nada causa dano nele (só o void e o /kill), e ele não causa dano em nada
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
         if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
@@ -106,8 +101,7 @@ public final class SpectralForm {
             }
             return;
         }
-        if (event.getSource().getEntity() instanceof Player player && isSpectral(player)
-                && !event.getSource().is(BodyPossession.POSSESSION)) {
+        if (event.getSource().getEntity() instanceof Player player && isSpectral(player)) {
             event.setCanceled(true);
         }
     }
@@ -189,7 +183,7 @@ public final class SpectralForm {
         }
     }
 
-    // Só o Fantasma: o Phantom Fantasia pega itens e XP normalmente
+    // Só o Fragmentado: o Phantom Fantasia pega itens e XP normalmente
     @SubscribeEvent
     public static void onItemPickup(ItemEntityPickupEvent.Pre event) {
         if (isSpectral(event.getPlayer()) && !GhostlyComposition.isPhantom(event.getPlayer())) {

@@ -1,7 +1,8 @@
 package com.drigohhh.drismp.phantomfantasia;
 
 import com.drigohhh.drismp.DriSMP;
-import com.drigohhh.drismp.fantasma.SpectralForm;
+import com.drigohhh.drismp.fragmentado.Overload;
+import com.drigohhh.drismp.fragmentado.SpectralForm;
 import com.drigohhh.drismp.network.DisguisePayload;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.phantomfantasia.PoltergeistDisguise.Disguise;
@@ -65,9 +66,16 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-// Poltergeist (1ª habilidade do Phantom Fantasia): o poder do NeoOrigins só roda /drismp_poltergeist. Só na forma
-// fantasmagórica: mirando (até 5 blocos) num mob ou num jogador com no máximo 40 de vida máxima.
-// - Num mob: 0,5s de canalização (as almas vão até ele, como na Possessão do Fantasma) e ele entra no corpo. O mob some e
+// Poltergeist (skill 1 do Phantom Fantasia) e Errante (skill 1 do Fragmentado): duas skills de origens diferentes,
+// com o mesmo funcionamento, aqui. Cada uma tem o próprio poder e o próprio comando (/drismp_poltergeist e
+// /drismp_fragmentado_errante), o próprio nome nas mensagens e a própria recarga. Só na forma espectral: mirando (até 5 blocos) num mob ou num jogador com no máximo 40 de vida
+// máxima. A tecla decide pelo tempo segurada (o pacote dela chega antes da ativação, ver SkillKeyPayload):
+// - um toque (solta antes de HOLD_TICKS) toma o corpo na versão física: ele continua com a própria aparência, o próprio
+//   tamanho e a própria velocidade, só com a vida do mob;
+// - segurada até HOLD_TICKS, ele vira o mob (a versão de baixo).
+// Fora isso as duas são iguais: a canalização, a recarga, a saída (a mesma tecla, depois de 10s) e o que acontece se o
+// corpo morrer.
+// - Num mob: 0,5s de canalização (as almas vão até ele) e ele entra no corpo. O mob some e
 //   ele fica no lugar, desenhado como o mob (PoltergeistDisguise), com o tamanho, os olhos, a vida e a velocidade dele
 //   (no ritmo de um jogador, e nunca mais devagar que um), alcance, degrau e queda segura na mesma proporção do tamanho
 //   (a queda segura nunca menor que a de um jogador), e nenhum comportamento do mob; o dano e a repulsão das mãos
@@ -77,7 +85,7 @@ import java.util.function.Predicate;
 //   Pode ficar no corpo para sempre; depois de 10s nele, a mesma tecla sai: o mob volta vivo ali, com a vida que o
 //   corpo tinha. Se o corpo morrer, o mob morre de verdade (os drops dele caem, e a morte é forçada se outro mod a
 //   negar) e ele volta à forma fantasmagórica. Qualquer saída deixa 1 minuto de recarga.
-// - Num jogador: a disputa espiritual e os 10s no corpo dele (SpiritDuel).
+// - Num jogador: a disputa espiritual e os 10s no corpo dele (SpiritDuel), com toque ou segurando.
 // Ele só morre de verdade quando o espírito zera (GhostlyComposition); aí o corpo morre junto.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class Poltergeist {
@@ -86,6 +94,8 @@ public final class Poltergeist {
     private static final int CHANNEL_TICKS = 10;
     private static final double CHANNEL_KEEP_RANGE = RANGE + 2.0;
     private static final int MIN_STAY_TICKS = 10 * 20;
+    // Segurar a tecla por esse tempo vira o mob; soltar antes toma o corpo na versão física
+    private static final int HOLD_TICKS = 10;
     static final int MOB_COOLDOWN_TICKS = 60 * 20;
     static final int PLAYER_COOLDOWN_TICKS = 2 * 60 * 20;
     // O mob anda com a velocidade ao quadrado (o vanilla multiplica a velocidade pelo próprio impulso); nunca mais
@@ -109,17 +119,25 @@ public final class Poltergeist {
 
     private static final class Channel {
         final Mob target;
+        // A versão física (um toque): com a própria aparência
+        final boolean physical;
         int ticks;
 
-        Channel(Mob target) {
+        Channel(Mob target, boolean physical) {
             this.target = target;
+            this.physical = physical;
         }
     }
 
     // Só no servidor
     private static final Map<UUID, MobBody> MOB_BODIES = new HashMap<>();
     private static final Map<UUID, Channel> CHANNELING = new HashMap<>();
-    private static final Map<UUID, Long> COOLDOWN_ENDS = new HashMap<>();
+    // Quem apertou a tecla e ainda a segura → o gameTime do aperto (toque ou segurar ainda não decidido)
+    private static final Map<UUID, Long> PENDING = new HashMap<>();
+    // A skill que cada jogador usou (POLTERGEIST ou ERRANTE): dá o nome nas mensagens e separa as recargas
+    private static final Map<UUID, String> SKILL = new HashMap<>();
+    // Fim da recarga por jogador e skill (cooldownKey): trocar de origem não leva a recarga de uma para a outra
+    private static final Map<String, Long> COOLDOWN_ENDS = new HashMap<>();
     // Contagem de apertos de tecla de habilidade no último uso (ver WindUp): segurar a tecla não repete a habilidade
     private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
 
@@ -130,19 +148,49 @@ public final class Poltergeist {
         return (int) player.getAttributeValue(PhantomFantasiaRegistry.BODY);
     }
 
+    public static final String POLTERGEIST = "Poltergeist";
+    public static final String ERRANTE = "Errante";
+
+    // Chamados pelos poderes do NeoOrigins (que rodam comandos com permissão 2): o Poltergeist do Phantom Fantasia e o
+    // Errante do Fragmentado
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("drismp_poltergeist")
                 .requires(source -> source.hasPermission(2))
                 .executes(ctx -> {
-                    use(ctx.getSource().getPlayerOrException());
+                    use(ctx.getSource().getPlayerOrException(), POLTERGEIST);
+                    return 1;
+                }));
+        event.getDispatcher().register(Commands.literal("drismp_fragmentado_errante")
+                .requires(source -> source.hasPermission(2))
+                .executes(ctx -> {
+                    use(ctx.getSource().getPlayerOrException(), ERRANTE);
                     return 1;
                 }));
     }
 
-    private static void use(ServerPlayer player) {
-        if (!GhostlyComposition.isPhantom(player) || !freshPress(player) || CHANNELING.containsKey(player.getUUID())
-                || SpiritDuel.isInvolved(player) || MindlessDungeon.isCasting(player)) {
+    private static String skillName(ServerPlayer player) {
+        return SKILL.getOrDefault(player.getUUID(), POLTERGEIST);
+    }
+
+    private static String cooldownKey(ServerPlayer player) {
+        return player.getUUID() + "/" + skillName(player);
+    }
+
+    // Fragmentado ou Phantom Fantasia (os dois têm a marca do Fragmentado), fora de qualquer corpo
+    private static boolean isFreeSpirit(ServerPlayer player) {
+        return SpectralForm.isFantasma(player) && SpectralForm.isSpectral(player);
+    }
+
+    // Na forma espectral, a tecla decide pelo tempo segurada: um toque é a versão física, segurada até HOLD_TICKS vira
+    // o mob. Num corpo de mob (qualquer versão), qualquer aperto sai dele.
+    private static void use(ServerPlayer player, String skill) {
+        if (!SpectralForm.isFantasma(player)) {
+            return;
+        }
+        SKILL.put(player.getUUID(), skill);
+        if (!freshPress(player) || CHANNELING.containsKey(player.getUUID())
+                || PENDING.containsKey(player.getUUID()) || SpiritDuel.isInvolved(player) || MindlessDungeon.isCasting(player)) {
             return;
         }
         int body = body(player);
@@ -150,12 +198,22 @@ public final class Poltergeist {
             tryLeaveMob(player);
             return;
         }
-        if (body != PhantomFantasiaRegistry.BODY_GHOST || !GhostlyComposition.isGhost(player)) {
+        if (body != PhantomFantasiaRegistry.BODY_GHOST || !isFreeSpirit(player)) {
             return;
         }
+        // O pacote da tecla chega antes da ativação: um toque rápido já chega aqui como solta
+        if (!SkillKeyPayload.isHeld(player)) {
+            startPossession(player, true);
+            return;
+        }
+        PENDING.put(player.getUUID(), player.level().getGameTime());
+    }
+
+    // physical: um toque (a versão física); senão, a tecla foi segurada (vira o mob)
+    private static void startPossession(ServerPlayer player, boolean physical) {
         long remaining = remainingCooldown(player);
         if (remaining > 0) {
-            player.displayClientMessage(Component.literal("Poltergeist em recarga (" + (remaining + 19) / 20 + "s)"), true);
+            player.displayClientMessage(Component.literal(skillName(player) + " em recarga (" + (remaining + 19) / 20 + "s)"), true);
             return;
         }
         LivingEntity target = raycast(player);
@@ -183,7 +241,7 @@ public final class Poltergeist {
             }
             SpiritDuel.start(player, victim);
         } else if (target instanceof Mob mob) {
-            CHANNELING.put(player.getUUID(), new Channel(mob));
+            CHANNELING.put(player.getUUID(), new Channel(mob, physical));
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.VEX_CHARGE, SoundSource.PLAYERS, 1.0f, 0.6f);
         }
@@ -222,18 +280,34 @@ public final class Poltergeist {
     }
 
     static void setCooldown(ServerPlayer player, int ticks) {
-        COOLDOWN_ENDS.put(player.getUUID(), player.level().getGameTime() + ticks);
+        COOLDOWN_ENDS.put(cooldownKey(player), player.level().getGameTime() + ticks);
     }
 
     private static long remainingCooldown(ServerPlayer player) {
-        Long end = COOLDOWN_ENDS.get(player.getUUID());
+        Long end = COOLDOWN_ENDS.get(cooldownKey(player));
         return end == null ? 0 : end - player.level().getGameTime();
     }
 
-    // ===== Canalização (como a da Possessão do Fantasma) =====
+    // ===== Canalização (como a da Possessão do Fragmentado) =====
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
+        // Toque ou segurar: soltou antes do tempo é a versão física; segurou até o fim, vira o mob
+        for (UUID uuid : List.copyOf(PENDING.keySet())) {
+            ServerPlayer player = event.getServer().getPlayerList().getPlayer(uuid);
+            long start = PENDING.get(uuid);
+            if (player == null || player.isDeadOrDying() || !isFreeSpirit(player)
+                    || SpiritDuel.isInvolved(player) || MindlessDungeon.isCasting(player)) {
+                PENDING.remove(uuid);
+            } else if (!SkillKeyPayload.isHeld(player)) {
+                PENDING.remove(uuid);
+                startPossession(player, true);
+            } else if (player.level().getGameTime() - start >= HOLD_TICKS) {
+                PENDING.remove(uuid);
+                startPossession(player, false);
+            }
+        }
+
         for (UUID uuid : List.copyOf(CHANNELING.keySet())) {
             ServerPlayer player = event.getServer().getPlayerList().getPlayer(uuid);
             Channel channel = CHANNELING.get(uuid);
@@ -245,13 +319,13 @@ public final class Poltergeist {
             channelParticles(player, channel);
             if (channel.ticks >= CHANNEL_TICKS) {
                 CHANNELING.remove(uuid);
-                possessMob(player, channel.target);
+                possessMob(player, channel.target, channel.physical);
             }
         }
     }
 
     private static boolean canKeepChanneling(ServerPlayer player, Mob target) {
-        return !player.isDeadOrDying() && GhostlyComposition.isGhost(player) && target.isAlive()
+        return !player.isDeadOrDying() && isFreeSpirit(player) && target.isAlive()
                 && target.level() == player.level() && target.distanceToSqr(player) <= CHANNEL_KEEP_RANGE * CHANNEL_KEEP_RANGE;
     }
 
@@ -300,7 +374,8 @@ public final class Poltergeist {
         }
     }
 
-    private static void possessMob(ServerPlayer player, Mob mob) {
+    // physical: a versão física (um toque), com a própria aparência, tamanho e velocidade, só com a vida do mob
+    private static void possessMob(ServerPlayer player, Mob mob, boolean physical) {
         ServerLevel level = player.serverLevel();
         CompoundTag data = new CompoundTag();
         mob.saveWithoutId(data);
@@ -317,20 +392,27 @@ public final class Poltergeist {
         float pitch = mob.getXRot();
         String name = mob.getName().getString();
         ResourceLocation type = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        boolean flies = isFlyer(mob);
+        boolean flies = !physical && isFlyer(mob);
 
         mob.discard();
         player.resetFallDistance();
         player.teleportTo(level, pos.x, pos.y, pos.z, yaw, pitch);
         MOB_BODIES.put(player.getUUID(), new MobBody(data, level.getGameTime()));
         setBody(player, PhantomFantasiaRegistry.BODY_MOB);
-        applyMobStats(player, maxHealth, speed, size.height());
+        if (physical) {
+            setModifier(player, Attributes.MAX_HEALTH, HEALTH_ID, maxHealth - baseValue(player, Attributes.MAX_HEALTH),
+                    AttributeModifier.Operation.ADD_VALUE);
+        } else {
+            applyMobStats(player, maxHealth, speed, size.height());
+        }
         player.setHealth(Math.min(health, player.getMaxHealth()));
 
-        Disguise disguise = new Disguise(PoltergeistDisguise.MOB, type, data, null, name, size, flies);
-        PoltergeistDisguise.setServer(player, disguise);
-        player.refreshDimensions();
-        DisguisePayload.broadcast(player, disguise);
+        if (!physical) {
+            Disguise disguise = new Disguise(PoltergeistDisguise.MOB, type, data, null, name, size, flies);
+            PoltergeistDisguise.setServer(player, disguise);
+            player.refreshDimensions();
+            DisguisePayload.broadcast(player, disguise);
+        }
 
         level.sendParticles(ParticleTypes.SCULK_SOUL, pos.x, pos.y + size.height() * 0.5, pos.z, 25, 0.3, 0.6, 0.3, 0.05);
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.2f, 0.6f);
@@ -364,6 +446,11 @@ public final class Poltergeist {
         removeModifier(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID);
     }
 
+    // Sai do corpo de mob agora, sem os 10s mínimos (o corpo que virou pó, do Além do Limite)
+    public static void leaveBody(ServerPlayer player) {
+        leaveMob(player, null, false);
+    }
+
     private static void tryLeaveMob(ServerPlayer player) {
         MobBody body = MOB_BODIES.get(player.getUUID());
         if (body == null) {
@@ -385,6 +472,11 @@ public final class Poltergeist {
         if (body == null) {
             return;
         }
+        // Um corpo levado além do limite (Além do Limite, do Fragmentado) não volta vivo: qualquer saída o reduz a pó
+        if (death == null && Overload.isActive(player)) {
+            death = Overload.crumbleSource(player);
+        }
+        Overload.end(player);
         ServerLevel level = player.serverLevel();
         float bodyHealth = player.getHealth();
         Entity restored = EntityType.loadEntityRecursive(body.data(), level, entity -> {
@@ -440,7 +532,7 @@ public final class Poltergeist {
     // de verdade), o corpo vai junto e a morte segue normal.
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !GhostlyComposition.isPhantom(player)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !SpectralForm.isFantasma(player)) {
             return;
         }
         int body = body(player);
@@ -476,6 +568,7 @@ public final class Poltergeist {
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             CHANNELING.remove(player.getUUID());
+            PENDING.remove(player.getUUID());
             LAST_PRESS.remove(player.getUUID());
             leaveMob(player, null, false);
         }
@@ -486,6 +579,7 @@ public final class Poltergeist {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         CHANNELING.clear();
+        PENDING.clear();
         for (UUID uuid : List.copyOf(MOB_BODIES.keySet())) {
             ServerPlayer player = event.getServer().getPlayerList().getPlayer(uuid);
             if (player != null) {
@@ -494,6 +588,7 @@ public final class Poltergeist {
         }
         MOB_BODIES.clear();
         COOLDOWN_ENDS.clear();
+        SKILL.clear();
         LAST_PRESS.clear();
     }
 

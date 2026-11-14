@@ -18,12 +18,12 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.function.Supplier;
 
-// Registros do Phantom Fantasia (que usa a forma espectral do Fantasma como base)
+// Registros do Phantom Fantasia (que usa a forma espectral do Fragmentado como base)
 public class PhantomFantasiaRegistry {
     public static final DeferredRegister<Attribute> ATTRIBUTES =
             DeferredRegister.create(BuiltInRegistries.ATTRIBUTE, DriSMP.MODID);
 
-    // Marca da origem: a passiva Composição Fantasmagórica dá +1 (junto com a marca do Fantasma). Sincronizada.
+    // Marca da origem: a passiva Composição Fantasmagórica dá +1 (junto com a marca do Fragmentado). Sincronizada.
     public static final DeferredHolder<Attribute, Attribute> PHANTOM_FANTASIA = ATTRIBUTES.register(
             "phantom_fantasia",
             () -> new RangedAttribute("attribute.drismp.phantom_fantasia", 0.0, 0.0, 1.0).setSyncable(true)
@@ -72,6 +72,13 @@ public class PhantomFantasiaRegistry {
             () -> new RangedAttribute("attribute.drismp.mindless_cast", 0.0, 0.0, 1.0).setSyncable(true)
     );
 
+    // Marca do Third Eye Tango (só do Phantom Fantasia: o Fragmentado também tem a marca PHANTOM_FANTASIA, da passiva
+    // compartilhada). Só o servidor usa (ThirdEyeTango).
+    public static final DeferredHolder<Attribute, Attribute> THIRD_EYE = ATTRIBUTES.register(
+            "third_eye",
+            () -> new RangedAttribute("attribute.drismp.third_eye", 0.0, 0.0, 1.0)
+    );
+
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, DriSMP.MODID);
 
@@ -92,6 +99,8 @@ public class PhantomFantasiaRegistry {
     public static final DeferredHolder<SoundEvent, SoundEvent> POLTERGEIST_DUEL = sound("phantom_fantasia.poltergeist_duel");
     public static final DeferredHolder<SoundEvent, SoundEvent> POLTERGEIST_FAIL = sound("phantom_fantasia.poltergeist_fail");
     public static final DeferredHolder<SoundEvent, SoundEvent> BACKROOMS_AMBIENT = sound("phantom_fantasia.backrooms_ambient");
+    // As risadas que quem está a 100% de insanidade ouve (Third Eye Tango, ThirdEyeTangoClient)
+    public static final DeferredHolder<SoundEvent, SoundEvent> INSANITY_LAUGH = sound("phantom_fantasia.insanity_laugh");
 
     public static void register(IEventBus modBus) {
         ATTRIBUTES.register(modBus);
@@ -114,6 +123,7 @@ public class PhantomFantasiaRegistry {
         event.add(EntityType.PLAYER, DUEL);
         event.add(EntityType.PLAYER, HIJACKED);
         event.add(EntityType.PLAYER, MINDLESS_CAST);
+        event.add(EntityType.PLAYER, THIRD_EYE);
     }
 
     private static void onEntityAttributes(EntityAttributeCreationEvent event) {

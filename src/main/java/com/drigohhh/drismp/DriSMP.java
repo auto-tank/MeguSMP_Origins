@@ -3,7 +3,7 @@ package com.drigohhh.drismp;
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.drismp.registry.dwemer.DwemerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
-import com.drigohhh.drismp.registry.fantasma.FantasmaRegistry;
+import com.drigohhh.drismp.registry.fragmentado.FragmentadoRegistry;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.drismp.registry.itens.ItensRegistry;
 import com.drigohhh.drismp.registry.maskeman.MaskemanRegistry;
@@ -75,15 +75,16 @@ public class DriSMP {
         // === MÓDULO: WINDWEAVER ===
         // HauntedSibilantBreeze (Haunted Sibilant Breeze) se registra sozinho via @EventBusSubscriber.
 
-        // === MÓDULO: FANTASMA (base das duas classes de fantasma) ===
-        // SpectralForm (Forma Espectral), BodyPossession (Possessão), PossessionClockPayload e os do cliente se
-        // registram sozinhos via @EventBusSubscriber.
-        FantasmaRegistry.register(modEventBus);
+        // === MÓDULO: FRAGMENTADO (base das classes de fantasma) ===
+        // SpectralForm (Forma Espectral), Overload (Além do Limite, a skill 2), OverloadClockPayload e os do cliente se
+        // registram sozinhos via @EventBusSubscriber. A skill 1 e a passiva são o Poltergeist e a Composição
+        // Fantasmagórica, as mesmas do Phantom Fantasia (no módulo de baixo).
+        FragmentadoRegistry.register(modEventBus);
 
-        // === MÓDULO: PHANTOM FANTASIA (usa a forma espectral do Fantasma como base) ===
+        // === MÓDULO: PHANTOM FANTASIA (usa a forma espectral do Fragmentado como base) ===
         // GhostlyComposition (Composição Fantasmagórica), Poltergeist, SpiritDuel e PoltergeistDisguise (Poltergeist),
-        // MindlessDungeon, Psychosis e BackroomsMap (Mindless Dungeon, com a dimensão drismp:backrooms e o mapa dela), os pacotes DisguisePayload e
-        // SpiritDuelKeyPayload e os do cliente se registram sozinhos via @EventBusSubscriber.
+        // MindlessDungeon, Psychosis e BackroomsMap (Mindless Dungeon, com a dimensão drismp:backrooms e o mapa dela), ThirdEyeTango (Third Eye Tango), os pacotes DisguisePayload,
+        // SpiritDuelKeyPayload e InsanityPayload e os do cliente se registram sozinhos via @EventBusSubscriber.
         PhantomFantasiaRegistry.register(modEventBus);
 
         // === MÓDULO: RESENHA (easter eggs e memes) ===

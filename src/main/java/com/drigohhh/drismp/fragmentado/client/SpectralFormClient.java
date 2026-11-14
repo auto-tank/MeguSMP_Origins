@@ -1,7 +1,7 @@
-package com.drigohhh.drismp.fantasma.client;
+package com.drigohhh.drismp.fragmentado.client;
 
 import com.drigohhh.drismp.DriSMP;
-import com.drigohhh.drismp.fantasma.SpectralForm;
+import com.drigohhh.drismp.fragmentado.SpectralForm;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -18,7 +18,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
 
-// Forma espectral do Fantasma, lado do cliente (o estado vem dos atributos sincronizados, ver SpectralForm):
+// Forma espectral do Fragmentado, lado do cliente (o estado vem dos atributos sincronizados, ver SpectralForm):
 // - quem está na forma espectral vê as bordas da tela desbotadas, sem cor e meio enevoadas, e o centro normal
 //   (shader spectral_form, com o programa próprio spectral_vignette);
 // - todo jogador na forma espectral é desenhado translúcido, para os outros e para ele mesmo em terceira pessoa.

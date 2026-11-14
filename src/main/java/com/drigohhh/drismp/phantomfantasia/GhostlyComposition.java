@@ -2,7 +2,7 @@ package com.drigohhh.drismp.phantomfantasia;
 
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.compat.PlayerReviveCompat;
-import com.drigohhh.drismp.fantasma.SpectralForm;
+import com.drigohhh.drismp.fragmentado.SpectralForm;
 import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -45,7 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-// Composição Fantasmagórica (passiva do Phantom Fantasia). Ele usa a forma espectral do Fantasma (SpectralForm: os mobs
+// Composição Fantasmagórica (passiva do Phantom Fantasia e do Fragmentado, igual nas duas). Ele usa a forma espectral do Fragmentado (SpectralForm: os mobs
 // não o veem, nada o atinge, translúcido, tela desbotada, sem atacar, quebrar, colocar blocos nem usar itens, mas com o
 // clique direito nos blocos), com as diferenças daqui:
 // - pega itens e XP do chão, e não veste armaduras: o que estiver vestido na forma fantasmagórica volta ao inventário;
@@ -99,7 +99,8 @@ public final class GhostlyComposition {
 
     private GhostlyComposition() {}
 
-    // Valem nos dois lados: os atributos são sincronizados
+    // Valem nos dois lados: os atributos são sincronizados. A marca vem desta passiva, que o Fragmentado também tem
+    // (as duas origens são iguais, menos a skill 2 do Phantom Fantasia)
     public static boolean isPhantom(Player player) {
         return player.getAttributeValue(PhantomFantasiaRegistry.PHANTOM_FANTASIA) > 0;
     }
