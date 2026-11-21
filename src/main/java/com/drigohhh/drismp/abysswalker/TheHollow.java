@@ -72,9 +72,9 @@ public final class TheHollow {
     private static final AABB PORTAL_AREA = new AABB(
             PORTAL_CENTER.x - RiftParticles.RADIUS_X, PORTAL_CENTER.y - RiftParticles.RADIUS_Y, PORTAL_CENTER.z - 0.25,
             PORTAL_CENTER.x + RiftParticles.RADIUS_X, PORTAL_CENTER.y + RiftParticles.RADIUS_Y, PORTAL_CENTER.z + 0.25);
-    // Quem chega pela fenda aparece 2 blocos à frente do portal, olhando para ele (yaw 180 = norte), na altura da base
-    // dele: em pé num piso colocado na camada livre, ou caindo 1 bloco até a bedrock se não houver piso
-    private static final Vec3 ARRIVAL = new Vec3(0.5, MIN + 2, 2.5);
+    // Quem chega pela fenda aparece em pé no chão (topo da bedrock), 2 blocos à frente do portal e olhando para ele
+    // (yaw 180 = norte). Só o portal do Ponto Zero fica 1 bloco acima do chão; a chegada continua no chão.
+    private static final Vec3 ARRIVAL = new Vec3(0.5, MIN + 1, 2.5);
     private static final float ARRIVAL_YAW = 180;
 
     private TheHollow() {}
