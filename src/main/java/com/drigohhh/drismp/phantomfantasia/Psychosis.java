@@ -93,7 +93,7 @@ public final class Psychosis {
     }
 
     // Na psicose, ou ainda com o inventário guardado por ela
-    static boolean isInPsychosis(ServerPlayer player) {
+    public static boolean isInPsychosis(ServerPlayer player) {
         return TRIPS.containsKey(player.getUUID()) || player.getPersistentData().contains(DATA_TAG)
                 || isBackrooms(player.level());
     }

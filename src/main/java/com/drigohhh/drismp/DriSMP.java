@@ -1,6 +1,7 @@
 package com.drigohhh.drismp;
 
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
+import com.drigohhh.drismp.registry.combat.CombatRegistry;
 import com.drigohhh.drismp.registry.dwemer.DwemerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.drismp.registry.fragmentado.FragmentadoRegistry;
@@ -96,6 +97,11 @@ public class DriSMP {
 
         // === MÓDULO: ADMIN ===
         // TabHide e NameHide se registram sozinhos via @EventBusSubscriber.
+
+        // === MÓDULO: COMBATE (vale para todos os jogadores) ===
+        // InCombat (o In-Combat e o combat log), CombatLogRestore (/drismp_restore) e InCombatHud (o letreiro) se
+        // registram sozinhos via @EventBusSubscriber.
+        CombatRegistry.register(modEventBus);
 
         // === FUTUROS MÓDULOS DE CLASSES / JOGADORES ===
         // PaladinSounds.register(modEventBus);
