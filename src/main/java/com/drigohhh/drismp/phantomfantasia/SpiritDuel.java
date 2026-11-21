@@ -21,6 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -45,6 +46,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -171,7 +173,7 @@ public final class SpiritDuel {
 
         level.sendParticles(ParticleTypes.SOUL, attacker.getX(), attacker.getY() + 1.0, attacker.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
         level.sendParticles(ParticleTypes.SCULK_SOUL, attacker.getX(), attacker.getY() + 1.0, attacker.getZ(), 15, 0.3, 0.6, 0.3, 0.03);
-        level.playSound(null, attacker, PhantomFantasiaRegistry.POLTERGEIST_DUEL.get(), SoundSource.PLAYERS, MUSIC_VOLUME, 1.0f);
+        level.playSound(null, attacker, duelMusic(attacker).get(), SoundSource.PLAYERS, MUSIC_VOLUME, 1.0f);
         defender.displayClientMessage(Component.literal("Você está sendo possuído!").withStyle(ChatFormatting.DARK_RED), true);
         showTitles(level.getServer(), duel);
     }
@@ -325,9 +327,14 @@ public final class SpiritDuel {
                 Component.literal("O espírito foi expulso").withStyle(ChatFormatting.GRAY));
     }
 
+    // Cada origem com o Poltergeist tem a sua música da disputa: a do Phantom Fantasia e a do Fragmentado
+    private static DeferredHolder<SoundEvent, SoundEvent> duelMusic(ServerPlayer attacker) {
+        return GhostlyComposition.isPhantom(attacker) ? PhantomFantasiaRegistry.POLTERGEIST_DUEL : PhantomFantasiaRegistry.FRAGMENTADO_DUEL;
+    }
+
     // A música para para todo mundo por perto
     private static void stopMusic(ServerPlayer attacker) {
-        ClientboundStopSoundPacket stop = new ClientboundStopSoundPacket(PhantomFantasiaRegistry.POLTERGEIST_DUEL.getId(), SoundSource.PLAYERS);
+        ClientboundStopSoundPacket stop = new ClientboundStopSoundPacket(duelMusic(attacker).getId(), SoundSource.PLAYERS);
         for (ServerPlayer near : attacker.serverLevel().players()) {
             if (near.distanceToSqr(attacker) <= STOP_SOUND_RANGE * STOP_SOUND_RANGE) {
                 near.connection.send(stop);

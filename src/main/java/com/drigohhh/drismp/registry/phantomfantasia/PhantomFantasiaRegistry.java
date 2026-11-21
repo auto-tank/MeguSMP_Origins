@@ -94,9 +94,10 @@ public class PhantomFantasiaRegistry {
 
     public static final DeferredRegister<SoundEvent> SOUNDS =
             DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, DriSMP.MODID);
-    // Os arquivos estão em assets/drismp/sounds.json: a música da disputa, o trombone de quem perde e a ambiência dos
-    // backrooms (MindlessDungeonClient)
+    // Os arquivos estão em assets/drismp/sounds.json: a música da disputa (uma para cada origem que usa o Poltergeist),
+    // o trombone de quem perde e a ambiência dos backrooms (MindlessDungeonClient)
     public static final DeferredHolder<SoundEvent, SoundEvent> POLTERGEIST_DUEL = sound("phantom_fantasia.poltergeist_duel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FRAGMENTADO_DUEL = sound("fragmentado.poltergeist_duel");
     public static final DeferredHolder<SoundEvent, SoundEvent> POLTERGEIST_FAIL = sound("phantom_fantasia.poltergeist_fail");
     public static final DeferredHolder<SoundEvent, SoundEvent> BACKROOMS_AMBIENT = sound("phantom_fantasia.backrooms_ambient");
     // As risadas que quem está a 100% de insanidade ouve (Third Eye Tango, ThirdEyeTangoClient)

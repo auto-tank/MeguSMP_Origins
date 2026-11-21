@@ -68,6 +68,15 @@
       }
     ]
   },
+  "fragmentado.poltergeist_duel": {
+    "subtitle": "subtitles.drismp.phantom_fantasia.poltergeist_duel",
+    "sounds": [
+      {
+        "name": "drismp:fragmentado/poltergeist_duel",
+        "stream": true
+      }
+    ]
+  },
   "phantom_fantasia.poltergeist_fail": {
     "subtitle": "subtitles.drismp.phantom_fantasia.poltergeist_fail",
     "sounds": [
