@@ -35,8 +35,8 @@ import java.util.UUID;
 // mob tomado pelo Poltergeist (na versão física ou na de mob). Cada aperto leva o corpo um nível acima do limite:
 // - nível 1: Força I e Resistência I, e o corpo começa uma contagem de 30 minutos;
 // - nível 2: Força II e Resistência II, e o que falta da contagem cai 75%;
-// - nível 3: Força III e Resistência III, e a contagem cai para 1 minuto (se já faltava 1 minuto ou menos, cai pela
-//   metade do que falta). Depois disso não sobe mais.
+// - nível 3: Força III e Resistência III, e a contagem passa a ser exatamente 10s, não importa quanto faltava.
+//   Depois disso não sobe mais.
 // A aparência não muda (no corpo de mob ele continua desenhado como o mob), e a fumaça do Wither sai do corpo enquanto
 // durar. O tempo aparece no relógio acima da fome
 // (OverloadClockHud). Quando a contagem zera, o corpo explode e vira pó: o mob morre de verdade (os drops caem) e ele
@@ -46,7 +46,7 @@ import java.util.UUID;
 public final class Overload {
     public static final int MAX_LEVEL = 3;
     private static final int FIRST_TICKS = 30 * 60 * 20;
-    private static final int LAST_STAGE_TICKS = 60 * 20;
+    private static final int LAST_STAGE_TICKS = 10 * 20;
     private static final int PARTICLE_INTERVAL_TICKS = 2;
 
     private static final class State {
@@ -96,7 +96,7 @@ public final class Overload {
             state.ticksLeft = Math.max(1, state.ticksLeft / 4);
         } else if (state.level == 2) {
             state.level = 3;
-            state.ticksLeft = state.ticksLeft > LAST_STAGE_TICKS ? LAST_STAGE_TICKS : Math.max(1, state.ticksLeft / 2);
+            state.ticksLeft = LAST_STAGE_TICKS;
         } else {
             player.displayClientMessage(Component.literal("Seu corpo já está no limite"), true);
             return;
