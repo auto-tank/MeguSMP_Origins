@@ -50,7 +50,7 @@ import java.util.List;
 // - world border de 21 blocos em volta (invisível no cliente), e nada fora dela;
 // - só dá para colocar blocos dentro do cubo, e o jogador é mantido dentro dele (inclusive no teto, que a border não cobre);
 // - a fenda do Riftwalk traz o jogador para cá (bringIn), na frente do Ponto Zero;
-// - no Ponto Zero (0, -8, 0) um portal que nunca fecha devolve o jogador para onde ele estava antes de entrar,
+// - no Ponto Zero (0, -7, 0), 1 bloco acima do chão, um portal que nunca fecha devolve o jogador para onde ele estava antes de entrar,
 //   gravado no instante em que ele viaja para cá (por qualquer meio: fenda, comando etc.).
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class TheHollow {
@@ -64,15 +64,17 @@ public final class TheHollow {
     // Folga antes de empurrar o jogador de volta, para não brigar com arredondamentos do cliente encostado na border
     private static final double CLAMP_TOLERANCE = 0.05;
 
-    // Portal do Ponto Zero: centro do bloco (0, -8, 0), com a base encostando no chão (topo da bedrock, y = -9),
+    // Portal do Ponto Zero: centro do bloco (0, -7, 0), com a base 1 bloco acima da bedrock (em y = -8): sobra a
+    // camada y = -9 livre para o jogador colocar o piso que quiser embaixo dele.
     // virado para o eixo Z (yaw 0, largura ao longo de X)
-    private static final Vec3 PORTAL_CENTER = new Vec3(0.5, -7.5, 0.5);
+    private static final Vec3 PORTAL_CENTER = new Vec3(0.5, -6.5, 0.5);
     private static final float PORTAL_YAW = 0;
     private static final AABB PORTAL_AREA = new AABB(
             PORTAL_CENTER.x - RiftParticles.RADIUS_X, PORTAL_CENTER.y - RiftParticles.RADIUS_Y, PORTAL_CENTER.z - 0.25,
             PORTAL_CENTER.x + RiftParticles.RADIUS_X, PORTAL_CENTER.y + RiftParticles.RADIUS_Y, PORTAL_CENTER.z + 0.25);
-    // Quem chega pela fenda aparece em pé no chão, 2 blocos à frente do portal e olhando para ele (yaw 180 = norte)
-    private static final Vec3 ARRIVAL = new Vec3(0.5, MIN + 1, 2.5);
+    // Quem chega pela fenda aparece 2 blocos à frente do portal, olhando para ele (yaw 180 = norte), na altura da base
+    // dele: em pé num piso colocado na camada livre, ou caindo 1 bloco até a bedrock se não houver piso
+    private static final Vec3 ARRIVAL = new Vec3(0.5, MIN + 2, 2.5);
     private static final float ARRIVAL_YAW = 180;
 
     private TheHollow() {}
