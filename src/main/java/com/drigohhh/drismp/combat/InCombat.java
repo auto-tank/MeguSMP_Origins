@@ -22,6 +22,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -34,14 +35,15 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
-// In-Combat (vale para todos os jogadores, fora do criativo e do espectador): dar ou levar um golpe que causa dano, de
-// jogador ou de mob hostil (inclusive flechas, habilidades e os espectros do Monarca, que contam como o dono), põe em combate
-// por 60s, renovados a cada golpe. O cliente mostra o letreiro (InCombatHud) pelo atributo drismp:in_combat. Nada fica
-// bloqueado em combate.
-// Combat log: quem sai do jogo (por vontade ou queda de conexão) tendo dado ou levado golpe de jogador nesses 60s
-// morre de vez na hora, sem ficar caído no PlayerRevive; os itens ficam no corpo do Corpse ali mesmo, que o admin pode
-// devolver com /drismp_restore (CombatLogRestore). Combate só contra mobs não mata ninguém ao sair. Quem está na
-// psicose do Mindless Dungeon não morre (o corpo dele já está paralisado no mundo).
+// In-Combat (vale para todos os jogadores, fora do criativo e do espectador): só quem LEVA um golpe que causa dano, de
+// jogador ou de mob hostil (inclusive flechas, habilidades e os espectros do Monarca, que contam como o dono), entra em
+// combate; quem bate só entra se também levar. Cada fonte (quem bateu) segura o combate por 60s, renovados a cada golpe
+// dela, e larga na hora se morrer, sair do jogo ou sumir do mundo; o combate acaba quando não sobra nenhuma fonte. O
+// cliente mostra o letreiro (InCombatHud) pelo atributo drismp:in_combat. Nada fica bloqueado em combate.
+// Combat log: quem sai do jogo (por vontade ou queda de conexão) ainda em combate com algum jogador morre de vez na
+// hora, sem ficar caído no PlayerRevive; os itens ficam no corpo do Corpse ali mesmo, que o admin pode devolver com
+// /drismp_restore (CombatLogRestore). Combate só contra mobs não mata ninguém ao sair. Quem está na psicose do Mindless
+// Dungeon não morre (o corpo dele já está paralisado no mundo).
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class InCombat {
     public static final ResourceKey<DamageType> COMBAT_LOG =
@@ -49,15 +51,12 @@ public final class InCombat {
     private static final int COMBAT_TICKS = 60 * 20;
     private static final ResourceLocation STATE_ID = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "in_combat_state");
 
-    private static final class Combat {
-        long until;
-        long pvpUntil;
-        @Nullable
-        UUID lastOpponent;
-    }
+    // Um golpe de uma fonte: até quando ela segura o combate e se é um jogador
+    private record Hit(long until, boolean player) {}
 
-    // Só no servidor, pelo relógio do Overworld (o mesmo em todas as dimensões)
-    private static final Map<UUID, Combat> COMBAT = new HashMap<>();
+    // Só no servidor, pelo relógio do Overworld (o mesmo em todas as dimensões): quem está em combate → as fontes que o
+    // seguram (quem bateu nele)
+    private static final Map<UUID, Map<UUID, Hit>> COMBAT = new HashMap<>();
 
     private InCombat() {}
 
@@ -74,18 +73,15 @@ public final class InCombat {
         if (event.getNewDamage() <= 0 && event.getReduction(DamageContainer.Reduction.ABSORPTION) <= 0) {
             return;
         }
-        LivingEntity victim = event.getEntity();
         Entity attacker = attackerOf(event.getSource());
-        if (victim.level().isClientSide || attacker == null || attacker == victim) {
+        if (!(event.getEntity() instanceof ServerPlayer victim) || attacker == null || attacker == victim
+                || !(attacker instanceof Player || attacker instanceof Enemy) || victim.isCreative() || victim.isSpectator()) {
             return;
         }
-        boolean pvp = victim instanceof Player && attacker instanceof Player;
-        if (victim instanceof ServerPlayer player && (pvp || attacker instanceof Enemy)) {
-            tag(player, pvp ? attacker : null);
-        }
-        if (attacker instanceof ServerPlayer player && (pvp || victim instanceof Enemy)) {
-            tag(player, pvp ? victim : null);
-        }
+        long now = victim.server.overworld().getGameTime();
+        COMBAT.computeIfAbsent(victim.getUUID(), id -> new HashMap<>())
+                .put(attacker.getUUID(), new Hit(now + COMBAT_TICKS, attacker instanceof Player));
+        setState(victim, true);
     }
 
     // Quem causou o golpe; o espectro do Monarca conta como o dono
@@ -96,20 +92,6 @@ public final class InCombat {
         return owner != null ? owner : attacker;
     }
 
-    private static void tag(ServerPlayer player, @Nullable Entity opponent) {
-        if (player.isCreative() || player.isSpectator()) {
-            return;
-        }
-        long now = player.server.overworld().getGameTime();
-        Combat combat = COMBAT.computeIfAbsent(player.getUUID(), id -> new Combat());
-        combat.until = now + COMBAT_TICKS;
-        if (opponent != null) {
-            combat.pvpUntil = now + COMBAT_TICKS;
-            combat.lastOpponent = opponent.getUUID();
-        }
-        setState(player, true);
-    }
-
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         if (COMBAT.isEmpty()) {
@@ -117,10 +99,11 @@ public final class InCombat {
         }
         MinecraftServer server = event.getServer();
         long now = server.overworld().getGameTime();
-        for (Iterator<Map.Entry<UUID, Combat>> it = COMBAT.entrySet().iterator(); it.hasNext(); ) {
-            Map.Entry<UUID, Combat> entry = it.next();
+        for (Iterator<Map.Entry<UUID, Map<UUID, Hit>>> it = COMBAT.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, Map<UUID, Hit>> entry = it.next();
+            entry.getValue().values().removeIf(hit -> hit.until() <= now);
             ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
-            if (player == null || entry.getValue().until <= now || player.isCreative() || player.isSpectator()) {
+            if (player == null || entry.getValue().isEmpty() || player.isCreative() || player.isSpectator()) {
                 it.remove();
                 if (player != null) {
                     setState(player, false);
@@ -129,37 +112,88 @@ public final class InCombat {
         }
     }
 
-    // A morte acaba com o combate (o jogador renascido já vem sem o modificador)
+    // A morte acaba com o combate de quem morreu (o jogador renascido já vem sem o modificador) e solta quem ele segurava
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && COMBAT.remove(player.getUUID()) != null) {
+        LivingEntity entity = event.getEntity();
+        if (entity.level().isClientSide || COMBAT.isEmpty()) {
+            return;
+        }
+        if (entity instanceof ServerPlayer player && COMBAT.remove(player.getUUID()) != null) {
             setState(player, false);
+        }
+        releaseSource(entity.getServer(), entity.getUUID());
+    }
+
+    // Um mob que some do mundo sem morrer (despawn, chunk descarregado) também solta quem ele segurava; trocar de
+    // dimensão não conta (ele continua existindo)
+    @SubscribeEvent
+    public static void onLeaveLevel(EntityLeaveLevelEvent event) {
+        Entity entity = event.getEntity();
+        if (COMBAT.isEmpty() || event.getLevel().isClientSide || !(entity instanceof LivingEntity) || entity instanceof Player
+                || entity.getRemovalReason() == Entity.RemovalReason.CHANGED_DIMENSION) {
+            return;
+        }
+        releaseSource(entity.getServer(), entity.getUUID());
+    }
+
+    // A fonte morreu, saiu do jogo ou sumiu: quem ela segurava em combate deixa de contar com ela (e sai do combate se
+    // não sobrar mais nenhuma)
+    private static void releaseSource(@Nullable MinecraftServer server, UUID source) {
+        if (server == null) {
+            return;
+        }
+        for (Iterator<Map.Entry<UUID, Map<UUID, Hit>>> it = COMBAT.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, Map<UUID, Hit>> entry = it.next();
+            if (entry.getValue().remove(source) != null && entry.getValue().isEmpty()) {
+                it.remove();
+                ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+                if (player != null) {
+                    setState(player, false);
+                }
+            }
         }
     }
 
     // ===== Combat log =====
 
     // LOWEST: depois de todo o resto que roda ao sair (o Poltergeist já saiu do corpo, o Sculk Demon do chão, o
-    // PlayerRevive já matou quem estava caído). Ainda antes de o jogador ser salvo, então ele volta morto.
+    // PlayerRevive já matou quem estava caído). Ainda antes de o jogador ser salvo, então ele volta morto. Quem ele
+    // segurava em combate é solto (pela morte do combat log, ou aqui mesmo se ele não morrer).
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        Combat combat = COMBAT.remove(player.getUUID());
-        if (combat == null || combat.pvpUntil <= player.server.overworld().getGameTime() || player.isDeadOrDying()
-                || player.isCreative() || player.isSpectator() || Psychosis.isInPsychosis(player)) {
-            return;
+        Map<UUID, Hit> hits = COMBAT.remove(player.getUUID());
+        UUID opponent = hits == null ? null : lastPlayerHit(hits, player.server.overworld().getGameTime());
+        if (opponent != null && !player.isDeadOrDying() && !player.isCreative() && !player.isSpectator()
+                && !Psychosis.isInPsychosis(player)) {
+            combatLog(player, opponent);
         }
-        combatLog(player, combat.lastOpponent);
+        releaseSource(player.server, player.getUUID());
+    }
+
+    // O jogador que bateu por último entre os que ainda o seguram em combate, se houver algum
+    @Nullable
+    private static UUID lastPlayerHit(Map<UUID, Hit> hits, long now) {
+        UUID last = null;
+        long lastUntil = now;
+        for (Map.Entry<UUID, Hit> entry : hits.entrySet()) {
+            if (entry.getValue().player() && entry.getValue().until() > lastUntil) {
+                last = entry.getKey();
+                lastUntil = entry.getValue().until();
+            }
+        }
+        return last;
     }
 
     // Morre de vez na hora. A mensagem de morte é a do combat log (com o último adversário, que leva a kill), mesmo
     // quando a morte em si vai pelo tipo de dano do PlayerRevive, para ele não deixar o jogador caído.
-    private static void combatLog(ServerPlayer player, @Nullable UUID lastOpponent) {
+    private static void combatLog(ServerPlayer player, UUID lastOpponent) {
         DamageSource source = new DamageSource(player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                 .getHolderOrThrow(COMBAT_LOG));
-        ServerPlayer opponent = lastOpponent == null ? null : player.server.getPlayerList().getPlayer(lastOpponent);
+        ServerPlayer opponent = player.server.getPlayerList().getPlayer(lastOpponent);
         if (opponent != null) {
             player.setLastHurtByPlayer(opponent);
         }

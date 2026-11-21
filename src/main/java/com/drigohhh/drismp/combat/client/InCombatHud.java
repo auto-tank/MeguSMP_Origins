@@ -18,8 +18,8 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
-// O letreiro do In-Combat (InCombat): grande, no topo da tela e logo abaixo das barras de vida dos bosses, enquanto o
-// jogador está em combate. Por enquanto é o texto na fonte do Minecraft, ampliado e pulsando; quando vier a imagem do
+// O letreiro do In-Combat (InCombat): grande, na parte de cima da tela, abaixo da caixa do Jade e das barras de vida
+// dos bosses (desce junto se houver muitas), enquanto o jogador está em combate. Por enquanto é o texto na fonte do Minecraft, ampliado e pulsando; quando vier a imagem do
 // letreiro, ela entra no lugar do texto em render().
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
 public final class InCombatHud {
@@ -29,6 +29,8 @@ public final class InCombatHud {
     // Onde as barras de boss começam (BossHealthOverlay) e a folga entre elas e o letreiro
     private static final int BOSS_TOP = 12;
     private static final int GAP = 4;
+    // Nunca acima de 1/4 da altura da tela: o topo fica para a caixa do Jade (o que se está olhando), que cobriria o texto
+    private static final float MIN_TOP = 0.25f;
     private static final int COLOR = 0xE02020;
 
     // Onde terminou a última barra de boss desenhada neste quadro
@@ -65,7 +67,8 @@ public final class InCombatHud {
         int color = ((int) (alpha * 255) << 24) | COLOR;
 
         graphics.pose().pushPose();
-        graphics.pose().translate(graphics.guiWidth() / 2.0f, bossBottom + GAP, 0.0f);
+        float top = Math.max(bossBottom + GAP, graphics.guiHeight() * MIN_TOP);
+        graphics.pose().translate(graphics.guiWidth() / 2.0f, top, 0.0f);
         graphics.pose().scale(SCALE, SCALE, 1.0f);
         graphics.drawString(font, TEXT, -font.width(TEXT) / 2, 0, color, true);
         graphics.pose().popPose();
