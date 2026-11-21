@@ -29,8 +29,8 @@ public final class InCombatHud {
     // Onde as barras de boss começam (BossHealthOverlay) e a folga entre elas e o letreiro
     private static final int BOSS_TOP = 12;
     private static final int GAP = 4;
-    // Nunca acima de 1/4 da altura da tela: o topo fica para a caixa do Jade (o que se está olhando), que cobriria o texto
-    private static final float MIN_TOP = 0.25f;
+    // Nunca acima de 15% da altura da tela: o topo fica para a caixa do Jade (o que se está olhando), que cobriria o texto
+    private static final float MIN_TOP = 0.15f;
     private static final int COLOR = 0xE02020;
 
     // Onde terminou a última barra de boss desenhada neste quadro
