@@ -8,6 +8,7 @@ import com.drigohhh.drismp.registry.fragmentado.FragmentadoRegistry;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.drismp.registry.itens.ItensRegistry;
 import com.drigohhh.drismp.registry.maskeman.MaskemanRegistry;
+import com.drigohhh.drismp.registry.oath.OathRegistry;
 import com.drigohhh.drismp.pinoquio.compat.CpmCompat;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
@@ -93,6 +94,11 @@ public class DriSMP {
         // BladeDomain (Blade Domain, Non-ending Arsenal e a passiva), BladeDomainMenu, DullEdge (Dull Edge / Severing
         // Requiem), ThrownWeaponEntity e os do cliente se registram sozinhos via @EventBusSubscriber.
         WeaponMasterRegistry.register(modEventBus);
+
+        // === MÓDULO: JURAMENTOS (Oath, a devoção a um Deus; vale para todos os jogadores) ===
+        // Oaths (as Maçãs Divinas e a cor do nome) e OathClient se registram sozinhos via @EventBusSubscriber. Os
+        // juramentos são a camada drismp:oath do NeoOrigins.
+        OathRegistry.register(modEventBus);
 
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.

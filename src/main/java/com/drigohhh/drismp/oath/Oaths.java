@@ -1,0 +1,165 @@
+package com.drigohhh.drismp.oath;
+
+import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.compat.PlayerReviveCompat;
+import com.drigohhh.drismp.registry.oath.OathRegistry;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+// O que a Maçã Divina de um Deus faz, pelo juramento de quem come:
+// - sem juramento: jura àquele Deus (sem os efeitos da maçã) e o servidor todo lê "Fulano jurou a devoção de sua fé
+//   a Caelum, o Deus Celeste" (o Deus na cor dele);
+// - jurado ao mesmo Deus: os efeitos da maçã encantada, com os bônus do Deus no lugar da Resistência ao Fogo;
+// - fruta de um Deus do Overworld de quem jurou a outro Deus (do Overworld ou não): morre na hora;
+// - fruta de Mephistopheles ou da Ender Goddess de quem jurou a outro Deus: troca de juramento, e todos leem "Alguém
+//   traiu a devoção do seu Deus" e ouvem o cave2.
+// O juramento é aplicado pelo comando do NeoOrigins (/neoorigins set na camada drismp:oath; o /origin é o mesmo
+// comando, mas o nome pode colidir com o de outros mods), o mesmo que a staff usa para
+// os nativos e os anjos (e para trocar ou quebrar juramentos: o mod não impõe regra nenhuma nas trocas da staff).
+// O nome de quem jurou fica com a cor do Deus no chat, no Tab e acima da cabeça (NameFormat; no cliente, OathClient).
+@EventBusSubscriber(modid = DriSMP.MODID)
+public final class Oaths {
+    public static final ResourceKey<DamageType> DIVINE_WRATH =
+            ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "divine_wrath"));
+    private static final String LAYER = "drismp:oath";
+    // A maçã encantada: Regeneração II por 20s, Absorção IV por 2 min e Resistência I por 5 min; os bônus do Deus
+    // duram os 5 min da Resistência ao Fogo que eles substituem
+    private static final int REGENERATION_TICKS = 20 * 20;
+    private static final int ABSORPTION_TICKS = 2 * 60 * 20;
+    private static final int BLESSING_TICKS = 5 * 60 * 20;
+    private static final int REFRESH_INTERVAL = 20;
+
+    // Só no servidor: o juramento com que o nome de cada um foi pintado por último
+    private static final Map<UUID, Integer> PAINTED = new HashMap<>();
+
+    private Oaths() {}
+
+    public static void eat(ServerPlayer player, Oath god) {
+        Oath current = Oath.of(player);
+        if (current == null) {
+            swear(player, god);
+            announce(player.server, Component.literal(player.getGameProfile().getName() + " jurou a devoção de sua fé a ")
+                    .append(Component.literal(god.title).withStyle(style -> style.withColor(god.color))));
+        } else if (current == god) {
+            bless(player, god);
+        } else if (god.overworld) {
+            // Os Deuses do Overworld não aceitam quem serve a outro Deus
+            PlayerReviveCompat.killNow(player, new DamageSource(player.level().registryAccess()
+                    .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DIVINE_WRATH)));
+        } else {
+            swear(player, god);
+            betrayal(player.server);
+            player.sendSystemMessage(Component.literal(god.devotion).withStyle(style -> style.withColor(god.color)));
+        }
+    }
+
+    // Pelo comando do NeoOrigins, como faria a staff (o jogador pelo UUID, para servir qualquer nome)
+    private static void swear(ServerPlayer player, Oath god) {
+        MinecraftServer server = player.server;
+        CommandSourceStack source = server.createCommandSourceStack().withSuppressedOutput().withPermission(4);
+        server.getCommands().performPrefixedCommand(source,
+                "neoorigins set " + player.getStringUUID() + " " + LAYER + " " + god.origin());
+    }
+
+    private static void bless(ServerPlayer player, Oath god) {
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, REGENERATION_TICKS, 1));
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ABSORPTION_TICKS, 3));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, BLESSING_TICKS, 0));
+        switch (god) {
+            case CAELUM -> {
+                player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, BLESSING_TICKS, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.JUMP, BLESSING_TICKS, 1));
+            }
+            case GAIA -> {
+                player.getFoodData().setFoodLevel(20);
+                player.getFoodData().setSaturation(20.0f);
+                player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, BLESSING_TICKS, 0));
+            }
+            case EBALON -> {
+                player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, BLESSING_TICKS, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, BLESSING_TICKS, 0));
+            }
+            case MEPHISTOPHELES -> {
+                player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, BLESSING_TICKS, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, BLESSING_TICKS, 0));
+            }
+            case ENDER_GODDESS -> {
+                player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, BLESSING_TICKS, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BLESSING_TICKS, 1));
+            }
+        }
+    }
+
+    // Ninguém sabe quem foi: a mensagem e o cave2 vão para todos, em qualquer lugar (no volume Geral)
+    private static void betrayal(MinecraftServer server) {
+        announce(server, Component.literal("Alguém traiu a devoção do seu Deus...").withStyle(ChatFormatting.DARK_RED));
+        for (ServerPlayer listener : server.getPlayerList().getPlayers()) {
+            listener.playNotifySound(OathRegistry.BETRAYAL.get(), SoundSource.MASTER, 1.0f, 1.0f);
+        }
+    }
+
+    private static void announce(MinecraftServer server, Component message) {
+        server.getPlayerList().broadcastSystemMessage(message, false);
+    }
+
+    // ===== A cor do nome =====
+
+    // Vale nos dois lados (o atributo do juramento é sincronizado): o nome no chat e acima da cabeça
+    @SubscribeEvent
+    public static void onNameFormat(PlayerEvent.NameFormat event) {
+        Oath oath = Oath.of(event.getEntity());
+        if (oath != null) {
+            event.setDisplayname(event.getDisplayname().copy().withColor(oath.color));
+        }
+    }
+
+    // O nome no Tab
+    @SubscribeEvent
+    public static void onTabListNameFormat(PlayerEvent.TabListNameFormat event) {
+        Player player = event.getEntity();
+        Oath oath = Oath.of(player);
+        if (oath != null) {
+            Component name = event.getDisplayName() != null ? event.getDisplayName() : player.getDisplayName();
+            event.setDisplayName(name.copy().withColor(oath.color));
+        }
+    }
+
+    // O nome é guardado depois de montado: quando o juramento muda (fruta, staff, ao entrar), monta de novo
+    @SubscribeEvent
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % REFRESH_INTERVAL != 0) {
+            return;
+        }
+        int oath = (int) player.getAttributeValue(OathRegistry.OATH);
+        Integer painted = PAINTED.put(player.getUUID(), oath);
+        if (painted == null || painted != oath) {
+            player.refreshDisplayName();
+            player.refreshTabListName();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        PAINTED.remove(event.getEntity().getUUID());
+    }
+}

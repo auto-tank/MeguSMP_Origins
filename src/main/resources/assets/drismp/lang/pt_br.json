@@ -94,5 +94,18 @@
   "item.drismp.arashi": "Arashi",
   "item.drismp.arashi.desc": "Na mão: Velocidade II e Salto I",
   "item.drismp.nereid": "Nereid",
-  "item.drismp.nereid.desc": "Ao sacar: cura 2 corações e dá 5 de absorção"
+  "item.drismp.nereid.desc": "Ao sacar: cura 2 corações e dá 5 de absorção",
+  "attribute.drismp.oath": "Juramento",
+  "death.attack.drismp.divine_wrath": "%1$s provou a fruta de outro Deus",
+  "death.attack.drismp.divine_wrath.player": "%1$s provou a fruta de outro Deus enquanto lutava contra %2$s",
+  "item.drismp.divine_apple_caelum": "Maçã Divina",
+  "item.drismp.divine_apple_caelum.desc": "Fruta do Deus Celeste Caelum.",
+  "item.drismp.divine_apple_gaia": "Maçã Divina",
+  "item.drismp.divine_apple_gaia.desc": "Fruta da Mãe Natureza Gaia.",
+  "item.drismp.divine_apple_ebalon": "Maçã Divina",
+  "item.drismp.divine_apple_ebalon.desc": "Fruta do Soberano das Águas Ebalon.",
+  "item.drismp.divine_apple_mephistopheles": "Maçã Divina",
+  "item.drismp.divine_apple_mephistopheles.desc": "Fruta do Guardião dos Infernos Mephistopheles.",
+  "item.drismp.divine_apple_ender_goddess": "Maçã Divina",
+  "item.drismp.divine_apple_ender_goddess.desc": "Fruta da Presságio da Extinção..."
 }

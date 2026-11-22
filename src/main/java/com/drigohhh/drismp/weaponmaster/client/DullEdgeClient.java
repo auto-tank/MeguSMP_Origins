@@ -143,10 +143,11 @@ public final class DullEdgeClient {
             float angle = time * ORBIT_SPEED + i * Mth.TWO_PI / blades.size();
             poseStack.pushPose();
             poseStack.translate(x + Mth.cos(angle) * ORBIT_RADIUS, y + Mth.sin(time * 0.1f + i) * 0.05, z + Mth.sin(angle) * ORBIT_RADIUS);
-            // De lado para quem está no centro, com a ponta para cima (o desenho do item tem a ponta na diagonal)
+            // De lado para quem está no centro, com a ponta para cima (o desenho do item tem a ponta na diagonal). Sem
+            // transformação de exibição: a do modo FIXED (a das molduras) gira o modelo 180° e a arma ficava invertida
             poseStack.mulPose(Axis.YP.rotation(-angle));
             poseStack.mulPose(Axis.ZP.rotationDegrees(45.0f));
-            minecraft.getItemRenderer().renderStatic(new ItemStack(blades.get(i).item()), ItemDisplayContext.FIXED, light,
+            minecraft.getItemRenderer().renderStatic(new ItemStack(blades.get(i).item()), ItemDisplayContext.NONE, light,
                     OverlayTexture.NO_OVERLAY, poseStack, buffers, level, player.getId() * 8 + i);
             poseStack.popPose();
         }

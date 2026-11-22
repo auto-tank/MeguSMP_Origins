@@ -38,4 +38,13 @@ public final class PlayerReviveCompat {
         bledToDeath(player.level()).ifPresent(type ->
                 player.die(new DamageSource(type, source.getDirectEntity(), source.getEntity())));
     }
+
+    // Mata de vez agora, sem passar pelo cálculo de dano (nada segura: armadura, totem, efeitos), com a mensagem de morte
+    // de source; com o PlayerRevive instalado, morre pelo tipo de dano dele, que não deixa caído (o combat log, a fruta
+    // de outro Deus)
+    public static void killNow(ServerPlayer player, DamageSource source) {
+        player.getCombatTracker().recordDamage(source, player.getHealth());
+        player.setHealth(0.0f);
+        player.die(bledToDeath(player.level()).<DamageSource>map(type -> new DamageSource(type)).orElse(source));
+    }
 }

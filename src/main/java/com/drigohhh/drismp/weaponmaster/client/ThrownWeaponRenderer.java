@@ -32,12 +32,13 @@ public class ThrownWeaponRenderer extends EntityRenderer<ThrownWeaponEntity> {
         poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTicks, weapon.yRotO, weapon.getYRot()) - 90.0f));
         poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partialTicks, weapon.xRotO, weapon.getXRot())));
-        // O desenho do item tem a ponta na diagonal: -45° a deixa apontada para a frente
+        // O desenho do item tem a ponta na diagonal: -45° a deixa apontada para a frente. Sem transformação de exibição:
+        // a do modo FIXED (a das molduras) gira o modelo 180° e desalinhava a ponta
         float spin = weapon.isStuckInTarget() || weapon.getDeltaMovement().lengthSqr() < 0.01
                 ? 0.0f : (weapon.tickCount + partialTicks) * SPIN_DEGREES_PER_TICK;
         poseStack.mulPose(Axis.ZP.rotationDegrees(-45.0f - spin));
         poseStack.scale(SCALE, SCALE, SCALE);
-        itemRenderer.renderStatic(weapon.displayStack(), ItemDisplayContext.FIXED, packedLight, OverlayTexture.NO_OVERLAY,
+        itemRenderer.renderStatic(weapon.displayStack(), ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY,
                 poseStack, buffer, weapon.level(), weapon.getId());
         poseStack.popPose();
         super.render(weapon, entityYaw, partialTicks, poseStack, buffer, packedLight);

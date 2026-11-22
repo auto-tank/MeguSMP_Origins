@@ -2,7 +2,9 @@ package com.drigohhh.drismp.registry.itens;
 
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.item.itens.YgvarCrystalItem;
+import com.drigohhh.drismp.oath.Oath;
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
+import com.drigohhh.drismp.registry.oath.OathRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -34,6 +36,9 @@ public class ItensRegistry {
                     .displayItems((parameters, output) -> {
                         output.accept(YGVAR_CRYSTAL.get());
                         output.accept(AbysswalkerRegistry.VOID_KEY.get());
+                        for (Oath oath : Oath.values()) {
+                            output.accept(OathRegistry.apple(oath));
+                        }
                     })
                     .build()
     );

@@ -199,12 +199,7 @@ public final class InCombat {
         }
         DriSMP.LOGGER.info("[DriSMP] {} saiu do jogo em combate em {} {}", player.getGameProfile().getName(),
                 player.level().dimension().location(), player.blockPosition().toShortString());
-        player.getCombatTracker().recordDamage(source, player.getHealth());
-        player.setHealth(0.0f);
-        DamageSource death = PlayerReviveCompat.bledToDeath(player.level())
-                .<DamageSource>map(type -> new DamageSource(type))
-                .orElse(source);
-        CombatLogRestore.recordCorpse(player, () -> player.die(death));
+        CombatLogRestore.recordCorpse(player, () -> PlayerReviveCompat.killNow(player, source));
     }
 
     private static void setState(ServerPlayer player, boolean inCombat) {

@@ -68,6 +68,11 @@
       }
     ]
   },
+  "oath.betrayal": {
+    "sounds": [
+      "minecraft:ambient/cave/cave2"
+    ]
+  },
   "fragmentado.poltergeist_duel": {
     "subtitle": "subtitles.drismp.phantom_fantasia.poltergeist_duel",
     "sounds": [
