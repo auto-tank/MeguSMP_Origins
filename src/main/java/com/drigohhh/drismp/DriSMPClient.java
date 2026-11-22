@@ -10,7 +10,9 @@ import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
 import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEntities;
+import com.drigohhh.drismp.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.drismp.tecelao.client.IllusionCloneRenderer;
+import com.drigohhh.drismp.weaponmaster.client.ThrownWeaponRenderer;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -54,6 +56,7 @@ public class DriSMPClient {
         event.registerEntityRenderer(PinoquioRegistry.DROPPED_HEART.get(), DroppedHeartRenderer::new);
         // O corpo de quem está na psicose do Mindless Dungeon também
         event.registerEntityRenderer(PhantomFantasiaRegistry.PSYCHOSIS_BODY.get(), IllusionCloneRenderer::new);
+        event.registerEntityRenderer(WeaponMasterRegistry.THROWN_WEAPON.get(), ThrownWeaponRenderer::new);
     }
 
     // Avisa o servidor assim que a tecla muda (ver SkillKeyPayload); o tick cobre telas abertas soltando as teclas

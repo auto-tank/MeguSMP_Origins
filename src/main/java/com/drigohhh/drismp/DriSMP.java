@@ -16,6 +16,7 @@ import com.drigohhh.drismp.registry.resenha.GuanoRegistry;
 import com.drigohhh.drismp.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEntities;
+import com.drigohhh.drismp.registry.weaponmaster.WeaponMasterRegistry;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -87,6 +88,11 @@ public class DriSMP {
         // MindlessDungeon, Psychosis e BackroomsMap (Mindless Dungeon, com a dimensão drismp:backrooms e o mapa dela), ThirdEyeTango (Third Eye Tango), os pacotes DisguisePayload,
         // SpiritDuelKeyPayload e InsanityPayload e os do cliente se registram sozinhos via @EventBusSubscriber.
         PhantomFantasiaRegistry.register(modEventBus);
+
+        // === MÓDULO: WEAPON MASTER ===
+        // BladeDomain (Blade Domain, Non-ending Arsenal e a passiva), BladeDomainMenu, DullEdge (Dull Edge / Severing
+        // Requiem), ThrownWeaponEntity e os do cliente se registram sozinhos via @EventBusSubscriber.
+        WeaponMasterRegistry.register(modEventBus);
 
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.

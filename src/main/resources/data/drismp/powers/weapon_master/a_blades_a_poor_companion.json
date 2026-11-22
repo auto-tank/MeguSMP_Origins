@@ -1,0 +1,19 @@
+{
+  "type": "neoorigins:multiple",
+  "marker": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "drismp:weapon_master",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "speed": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:generic.movement_speed",
+    "amount": 0.2,
+    "operation": "add_multiplied_total",
+    "hidden": true
+  },
+  "name": "A blade's a poor companion for a road trip",
+  "description": "Por causa da sua grande maestria em manusear diversas armas, você anda sempre com Velocidade I e toda arma que segura (espadas, machados, tridente, maça e as do seu arsenal) bate como se tivesse 1 nível a mais de Afiação."
+}

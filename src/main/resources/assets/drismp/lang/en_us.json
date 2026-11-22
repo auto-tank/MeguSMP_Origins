@@ -80,5 +80,19 @@
   "subtitles.drismp.phantom_fantasia.poltergeist_duel": "Spirit duel begins",
   "subtitles.drismp.phantom_fantasia.poltergeist_fail": "Spirit repelled",
   "biome.drismp.the_hollow": "The Hollow",
-  "biome.drismp.backrooms": "The Backrooms"
+  "biome.drismp.backrooms": "The Backrooms",
+  "attribute.drismp.weapon_master": "Weapon Master",
+  "attribute.drismp.dull_edge_stored": "Stored Damage (Dull Edge)",
+  "attribute.drismp.dull_edge_blades": "Dull Edge Blades",
+  "entity.drismp.thrown_weapon": "Thrown Weapon",
+  "item.drismp.viperidae": "Viperidae",
+  "item.drismp.viperidae.desc": "Veneno II por 3s em quem acertar",
+  "item.drismp.obscura": "Obscura",
+  "item.drismp.obscura.desc": "Cegueira e sons de caverna por 3s em quem acertar",
+  "item.drismp.igna": "Igna",
+  "item.drismp.igna.desc": "Põe fogo por 3s em quem acertar",
+  "item.drismp.arashi": "Arashi",
+  "item.drismp.arashi.desc": "Na mão: Velocidade II e Salto I",
+  "item.drismp.nereid": "Nereid",
+  "item.drismp.nereid.desc": "Ao sacar: cura 2 corações e dá 5 de absorção"
 }
