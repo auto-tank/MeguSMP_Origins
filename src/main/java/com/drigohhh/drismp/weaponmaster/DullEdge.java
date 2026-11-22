@@ -38,6 +38,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -45,7 +46,8 @@ import java.util.UUID;
 // "Dull Edge" / "Severing Requiem" (a 3ª tecla do Weapon Master; o poder do NeoOrigins só roda /drismp_dull_edge).
 // 1º Ato, Dull Edge: apertar começa 1s de canalização; depois as armas giram em volta dele por 5s e guardam parte de todo
 // dano que ele levaria (a não ser o vazio e o /kill) num medidor (a barra embaixo da mira, DullEdgeClient), até 10
-// corações. Do começo da canalização ao fim dos 5s ele fica com Lentidão III, e o Blade Domain e o arremesso ficam
+// corações. O medidor conta o dano bruto (como se ele estivesse sem armadura); o dano que ele leva continua reduzido
+// pela armadura. Do começo da canalização ao fim dos 5s ele fica com Lentidão III, e o Blade Domain e o arremesso ficam
 // travados (as armas estão no Dull Edge). Quanto guarda depende das armas que contam (as livres no rodízio e a da mão,
 // que some da mão ao usar): 5 armas guardam 30%, 4 guardam 25%, 3, 20%, 2, 15% e 1, 10%. Levar dano durante a
 // canalização a interrompe; depois que a proteção começa, nada a cancela. Recarga: 30s a partir do fim da proteção (15s
@@ -53,7 +55,8 @@ import java.util.UUID;
 // 2º Ato, Severing Requiem: o primeiro acerto (golpe ou arremesso) com uma arma do Arsenal depois do 1º Ato soma o dano
 // guardado ao golpe (não ignora armadura) e esvazia o medidor; se ele estiver com menos de 5 corações, cura metade do
 // dano causado. Só com o medidor vazio o 1º Ato pode ser usado de novo.
-// Ainda sem a regra especial do medidor no vermelho (provisório: libera o que estiver guardado).
+// Regra do vermelho: se a defesa termina com o medidor cheio, o dano guardado passa a ser o maior entre ele e
+// (0,5 × corações que faltam) × (0,5 × corações guardados), em pontos de dano (redRule).
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class DullEdge {
     private static final int CHANNEL_TICKS = 20;
@@ -188,6 +191,7 @@ public final class DullEdge {
                 }
             } else if (cast.ticks >= ACTIVE_TICKS) {
                 it.remove();
+                redRule(player);
                 end(player, COOLDOWN_TICKS);
             }
         }
@@ -201,6 +205,24 @@ public final class DullEdge {
                 SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.PLAYERS, 1.0f, 1.2f);
         player.displayClientMessage(Component.literal("Dull Edge: " + Math.round(cast.protection * 100) + "% do dano vai para o medidor")
                 .withStyle(ChatFormatting.GRAY), true);
+    }
+
+    // A regra do vermelho, no fim da defesa: com o medidor cheio (vermelho), o Severing Requiem soma
+    // (0,5 × corações que faltam) × (0,5 × corações guardados) pontos de dano, se isso passar do que está guardado.
+    // Ex.: com 6 de 10 corações, 2 × 5 = 10 (menos que os 20 guardados: ficam os 20); com 1 coração, 4,5 × 5 = 22,5
+    private static void redRule(ServerPlayer player) {
+        double stored = stored(player);
+        if (stored < WeaponMasterRegistry.DULL_EDGE_MAX_STORED) {
+            return;
+        }
+        double missingHearts = Math.max(0.0, player.getMaxHealth() - player.getHealth()) / 2.0;
+        double red = (0.5 * missingHearts) * (0.5 * stored / 2.0);
+        AttributeInstance instance = player.getAttribute(WeaponMasterRegistry.DULL_EDGE_STORED);
+        if (red > stored && instance != null) {
+            instance.setBaseValue(red);
+            player.displayClientMessage(Component.literal("Medidor no vermelho: o Severing Requiem vai somar "
+                    + String.format(Locale.forLanguageTag("pt-BR"), "%.1f", red) + " de dano").withStyle(ChatFormatting.RED), true);
+        }
     }
 
     // Acabou a proteção ou a canalização foi interrompida: a Lentidão e as lâminas somem e a recarga começa
@@ -238,20 +260,28 @@ public final class DullEdge {
         }
     }
 
-    // Durante a proteção: a parte do dano que iria para a vida vai para o medidor (LOWEST: o dano final, depois de
-    // armadura, encantamentos e absorção)
+    // Durante a proteção, a parte da proteção (10% a 30%) sai do dano que ele leva e vai para o medidor. O medidor conta
+    // o dano bruto, como se ele estivesse sem armadura (antes da armadura, dos encantamentos de proteção e da
+    // Resistência); o dano que ele leva continua reduzido por eles. Ex.: 9 de dano, 30% de proteção e armadura que
+    // corta 70%: o medidor ganha 2,7 e ele leva 1,89 (2,7 menos 30%). LOWEST: depois dos outros mods, antes da absorção
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDamagePre(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return;
         }
         Cast cast = CASTS.get(player.getUUID());
-        if (cast == null || !cast.active || event.getNewDamage() <= 0) {
+        if (cast == null || !cast.active) {
             return;
         }
-        float kept = (float) (event.getNewDamage() * cast.protection);
-        event.setNewDamage(event.getNewDamage() - kept);
-        setStored(player, stored(player) + kept);
+        DamageContainer container = event.getContainer();
+        float raw = event.getNewDamage() + container.getReduction(DamageContainer.Reduction.ARMOR)
+                + container.getReduction(DamageContainer.Reduction.ENCHANTMENTS)
+                + container.getReduction(DamageContainer.Reduction.MOB_EFFECTS);
+        if (raw <= 0) {
+            return;
+        }
+        event.setNewDamage((float) (event.getNewDamage() * (1.0 - cast.protection)));
+        setStored(player, stored(player) + raw * cast.protection);
     }
 
     // Levar dano durante a canalização a interrompe (com metade da recarga)

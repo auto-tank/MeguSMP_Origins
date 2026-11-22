@@ -52,7 +52,8 @@ import java.util.UUID;
 // /drismp_arsenal_throw) e a passiva A blade's a poor companion for a road trip.
 // - Blade Domain: um menu de 5 espaços (BladeDomainMenu) com as armas, na ordem de Arsenal. Clicar numa arma a saca
 //   para a mão; clicar de novo com ela na mão a guarda. Uma arma fora por vez: sacar outra guarda a da mão.
-//   Rodízio: cada arma sai uma vez por rodada; quando a quinta sai, começa outra rodada (com ela já contada).
+//   Rodízio: cada arma sai uma vez por rodada; quando a quinta sai, a rodada recomeça do zero e as cinco voltam a
+//   ficar disponíveis (a quinta também, depois de guardada).
 // - A arma só existe na mão: mudar de espaço na hotbar, ir para a outra mão ou para o cursor, abrir um baú ou outro
 //   menu, sair do jogo, morrer ou deixar de ser Weapon Master a guarda na hora (o item some; ver ArsenalWeaponItem).
 // - Non-ending Arsenal: a tecla arremessa a arma da mão (ThrownWeaponEntity), que volta para o Domain quando o dono a
@@ -184,7 +185,7 @@ public final class BladeDomain {
         inventory.setItem(inventory.selected, new ItemStack(weapon.item()));
         domain.drawn = weapon;
         int used = used(player) | weapon.bit();
-        player.setData(WeaponMasterRegistry.USED_WEAPONS, used == Arsenal.ALL ? weapon.bit() : used);
+        player.setData(WeaponMasterRegistry.USED_WEAPONS, used == Arsenal.ALL ? 0 : used);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ARMOR_EQUIP_NETHERITE.value(), SoundSource.PLAYERS, 1.0f, 1.2f);
         if (weapon == Arsenal.NEREID) {

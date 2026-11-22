@@ -50,11 +50,13 @@ public class WeaponMasterRegistry {
 
     // Dull Edge (ver DullEdge):
     // - o dano guardado no medidor, em pontos de vida (até 10 corações). O valor base é o medidor: fica salvo com o
-    //   jogador, se perde ao morrer e chega ao cliente (a barra embaixo da mira) pela sincronização de atributos;
+    //   jogador, se perde ao morrer e chega ao cliente (a barra embaixo da mira) pela sincronização de atributos. O
+    //   atributo aceita mais que o medidor cheio por causa da regra do vermelho (DullEdge.redRule);
     public static final double DULL_EDGE_MAX_STORED = 20.0;
+    private static final double DULL_EDGE_STORED_LIMIT = 1024.0;
     public static final DeferredHolder<Attribute, Attribute> DULL_EDGE_STORED = ATTRIBUTES.register(
             "dull_edge_stored",
-            () -> new RangedAttribute("attribute.drismp.dull_edge_stored", 0.0, 0.0, DULL_EDGE_MAX_STORED).setSyncable(true)
+            () -> new RangedAttribute("attribute.drismp.dull_edge_stored", 0.0, 0.0, DULL_EDGE_STORED_LIMIT).setSyncable(true)
     );
     // - as lâminas girando em volta dele durante a proteção (um bit por arma), como modificador temporário: todos os
     //   clientes por perto as desenham;

@@ -79,7 +79,8 @@ public final class DullEdgeClient {
         int x = graphics.guiWidth() / 2 - BAR_WIDTH / 2;
         int y = graphics.guiHeight() / 2 + 12 + (InsanityView.value() > 0 ? INSANITY_BAR_OFFSET : 0);
         graphics.fill(x - 1, y - 1, x + BAR_WIDTH + 1, y + BAR_HEIGHT + 1, 0xAA000000);
-        graphics.fill(x, y, x + (int) Math.round(BAR_WIDTH * stored / MAX), y + BAR_HEIGHT, color(stored));
+        // A regra do vermelho pode passar do medidor cheio: a barra só enche
+        graphics.fill(x, y, x + (int) Math.round(BAR_WIDTH * Math.min(stored, MAX) / MAX), y + BAR_HEIGHT, color(stored));
         // Marcas dos 4 e dos 6 corações
         for (double mark : new double[] {GREEN_FROM, YELLOW_FROM}) {
             int markX = x + (int) Math.round(BAR_WIDTH * mark / MAX);
