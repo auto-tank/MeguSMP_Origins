@@ -9,7 +9,7 @@ import javax.annotation.Nullable;
 // da tela de escolha: vem da Maçã Divina ou da staff, por /neoorigins set), e o power dela marca o atributo drismp:oath
 // com o número do Deus. Os 3 do Overworld não aceitam a fruta um do outro (ver Oaths).
 public enum Oath {
-    CAELUM(1, "caelum", "Caelum, o Deus Celeste", 0xE3E3E3, true, "Devoção ao Deus Celeste Caelum.",
+    CAELUM(1, "caelum", "Caelum, o Deus Celeste", 0xFFF2B3, true, "Devoção ao Deus Celeste Caelum.",
             "Fruta do Deus Celeste Caelum."),
     GAIA(2, "gaia", "Gaia, a Mãe Natureza", 0xAEDB3B, true, "Devoção à Mãe Natureza Gaia.", "Fruta da Mãe Natureza Gaia."),
     EBALON(3, "ebalon", "Ebalon, o Soberano das Águas", 0x3179AD, true, "Devoção ao Soberano das Águas Ebalon.",

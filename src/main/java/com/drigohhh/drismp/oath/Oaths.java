@@ -4,6 +4,7 @@ import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.compat.PlayerReviveCompat;
 import com.drigohhh.drismp.registry.oath.OathRegistry;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -17,12 +18,15 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -31,8 +35,10 @@ import java.util.UUID;
 //   a Caelum, o Deus Celeste" (o Deus na cor dele);
 // - jurado ao mesmo Deus: os efeitos da maçã encantada, com os bônus do Deus no lugar da Resistência ao Fogo;
 // - fruta de um Deus do Overworld de quem jurou a outro Deus (do Overworld ou não): morre na hora;
-// - fruta de Mephistopheles ou da Ender Goddess de quem jurou a outro Deus: troca de juramento, e todos leem "Alguém
-//   traiu a devoção do seu Deus" e ouvem o cave2.
+// - fruta de Mephistopheles ou da Ender Goddess de quem jurou a um Deus do Overworld: troca de juramento (a traição),
+//   e todos leem "Alguém traiu a devoção do seu Deus" e ouvem o cave2;
+// - fruta de Mephistopheles de quem jurou à Ender Goddess (ou o contrário): troca de juramento, sem traição.
+// Se o NeoOrigins recusar o juramento, nada é anunciado e o motivo vai para o log.
 // O juramento é aplicado pelo comando do NeoOrigins (/neoorigins set na camada drismp:oath; o /origin é o mesmo
 // comando, mas o nome pode colidir com o de outros mods), o mesmo que a staff usa para
 // os nativos e os anjos (e para trocar ou quebrar juramentos: o mod não impõe regra nenhuma nas trocas da staff).
@@ -57,28 +63,63 @@ public final class Oaths {
     public static void eat(ServerPlayer player, Oath god) {
         Oath current = Oath.of(player);
         if (current == null) {
-            swear(player, god);
-            announce(player.server, Component.literal(player.getGameProfile().getName() + " jurou a devoção de sua fé a ")
-                    .append(Component.literal(god.title).withStyle(style -> style.withColor(god.color))));
+            if (swear(player, god)) {
+                announce(player.server, Component.literal(player.getGameProfile().getName() + " jurou a devoção de sua fé a ")
+                        .append(Component.literal(god.title).withStyle(style -> style.withColor(god.color))));
+            }
         } else if (current == god) {
             bless(player, god);
         } else if (god.overworld) {
             // Os Deuses do Overworld não aceitam quem serve a outro Deus
             PlayerReviveCompat.killNow(player, new DamageSource(player.level().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DIVINE_WRATH)));
-        } else {
-            swear(player, god);
-            betrayal(player.server);
+        } else if (swear(player, god)) {
+            // A traição só existe de um Deus do Overworld para um das outras dimensões; entre Mephistopheles e a Ender
+            // Goddess a troca é sem traição
+            if (current.overworld) {
+                betrayal(player.server);
+            }
             player.sendSystemMessage(Component.literal(god.devotion).withStyle(style -> style.withColor(god.color)));
         }
     }
 
-    // Pelo comando do NeoOrigins, como faria a staff (o jogador pelo UUID, para servir qualquer nome)
-    private static void swear(ServerPlayer player, Oath god) {
+    // Pelo comando do NeoOrigins, como faria a staff. O jogador vai pelo nome: o argumento de jogador recusa UUIDs (o
+    // vanilla trata um UUID como "qualquer entidade"). Diz se deu certo; se não, o motivo vai para o log.
+    private static boolean swear(ServerPlayer player, Oath god) {
         MinecraftServer server = player.server;
-        CommandSourceStack source = server.createCommandSourceStack().withSuppressedOutput().withPermission(4);
-        server.getCommands().performPrefixedCommand(source,
-                "neoorigins set " + player.getStringUUID() + " " + LAYER + " " + god.origin());
+        String command = "neoorigins set " + player.getGameProfile().getName() + " " + LAYER + " " + god.origin();
+        List<String> failures = new ArrayList<>();
+        CommandSource output = new CommandSource() {
+            @Override
+            public void sendSystemMessage(Component message) {
+                failures.add(message.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return false;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        boolean[] succeeded = {true};
+        CommandSourceStack source = server.createCommandSourceStack().withSource(output).withPermission(4)
+                .withCallback((success, result) -> succeeded[0] = success);
+        server.getCommands().performPrefixedCommand(source, command);
+        if (!succeeded[0] || !failures.isEmpty()) {
+            DriSMP.LOGGER.error("[DriSMP] O juramento não foi aplicado ({}): {}", command, String.join(" / ", failures));
+            player.displayClientMessage(Component.literal("O juramento falhou: avise a staff").withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        return true;
     }
 
     private static void bless(ServerPlayer player, Oath god) {
@@ -124,8 +165,9 @@ public final class Oaths {
 
     // ===== A cor do nome =====
 
-    // Vale nos dois lados (o atributo do juramento é sincronizado): o nome no chat e acima da cabeça
-    @SubscribeEvent
+    // Vale nos dois lados (o atributo do juramento é sincronizado): o nome no chat e acima da cabeça. Por último, para
+    // pintar por cima do nome que outros mods (ranks, apelidos) montarem
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onNameFormat(PlayerEvent.NameFormat event) {
         Oath oath = Oath.of(event.getEntity());
         if (oath != null) {
@@ -134,7 +176,7 @@ public final class Oaths {
     }
 
     // O nome no Tab
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onTabListNameFormat(PlayerEvent.TabListNameFormat event) {
         Player player = event.getEntity();
         Oath oath = Oath.of(player);
@@ -160,6 +202,12 @@ public final class Oaths {
 
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        PAINTED.remove(event.getEntity().getUUID());
+    }
+
+    // Ao renascer o jogador é um objeto novo, que monta o nome antes do NeoOrigins devolver o juramento: pinta de novo
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         PAINTED.remove(event.getEntity().getUUID());
     }
 }
