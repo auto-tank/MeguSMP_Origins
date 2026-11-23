@@ -138,17 +138,24 @@ public final class ThirdEyeTangoClient {
         } else {
             nextSound = 0;
         }
-        if (stage >= 4) {
-            if (nextLaugh == 0) {
-                nextLaugh = ticks + 20 + random.nextInt(40);
-            } else if (ticks >= nextLaugh) {
-                // Como as vozes do Pinóquio: um dos arquivos do som, sorteado pelo próprio Minecraft, no tom original
-                playPhantomSound(minecraft, me, PhantomFantasiaRegistry.INSANITY_LAUGH.get(), random, 1.0f, 1.0f);
-                nextLaugh = ticks + LAUGH_COOLDOWN;
-            }
-        } else {
-            nextLaugh = 0;
+        // A recarga da risada não zera quando o estágio cai: nos 100% a barra fica no limite, e qualquer tick sem a encarada
+        // já a tira de lá (cai para 75% por um instante). Zerar aqui fazia a espera recomeçar sem parar e nunca tocar.
+        // Então a risada vem logo ao chegar nos 100%, e depois só a cada LAUGH_COOLDOWN.
+        if (stage >= 4 && ticks >= nextLaugh) {
+            // Como as vozes do Pinóquio: um dos arquivos do som, sorteado pelo próprio Minecraft, no tom original
+            playLaugh(minecraft, me, random);
+            nextLaugh = ticks + LAUGH_COOLDOWN;
         }
+    }
+
+    // A risada sai perto da cabeça dele (a 1-2 blocos), na categoria dos jogadores: alta e clara, e não some se o volume
+    // de ambiente estiver baixo
+    private static void playLaugh(Minecraft minecraft, LocalPlayer me, RandomSource random) {
+        double angle = random.nextDouble() * Math.PI * 2;
+        double distance = 1 + random.nextDouble();
+        minecraft.getSoundManager().play(new SimpleSoundInstance(PhantomFantasiaRegistry.INSANITY_LAUGH.get(),
+                SoundSource.PLAYERS, 1.0f, 1.0f, random, me.getX() + Math.cos(angle) * distance, me.getEyeY(),
+                me.getZ() + Math.sin(angle) * distance));
     }
 
     // A primeira aparição vem logo ao chegar no estágio; depois, uma a cada interval

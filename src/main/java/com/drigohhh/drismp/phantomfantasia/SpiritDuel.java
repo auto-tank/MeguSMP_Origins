@@ -62,7 +62,7 @@ import java.util.UUID;
 //   manda as teclas por SpiritDuelKeyPayload). No fim, ganha quem tiver mais pontos (no empate, a vítima segura o corpo).
 // - Perdendo, o espírito dele se desestabiliza: Lentidão III e Fadiga de Mineração II por 5s e tangível por 5s (sem voar
 //   por 10s), a música para e toca o trombone triste.
-// - Ganhando, a música continua e ele fica 15s no corpo da vítima: no lugar dela, com a vida dela, desenhado com a skin
+// - Ganhando, a música continua até ele sair do corpo e ele fica 15s no corpo da vítima: no lugar dela, com a vida dela, desenhado com a skin
 //   dela (PoltergeistDisguise) e usando a hotbar de verdade dela (o inventário dele fica guardado, o resto do dela fica
 //   com ela, e o inventário não abre). A vítima vira um fantasma: a forma espectral do Fragmentado (intocável, invisível
 //   para os mobs, translúcida, sem tocar em nada, nem com o clique direito), flutuando até 10 blocos do chão. No fim, o corpo volta para ela
@@ -419,6 +419,8 @@ public final class SpiritDuel {
             }
         }
         restoreStash(attacker);
+        // A música da disputa tocou o tempo todo no corpo dela: para quando ele sai
+        stopMusic(attacker);
 
         Poltergeist.removeModifier(attacker, Attributes.MAX_HEALTH, Poltergeist.HEALTH_ID);
         Poltergeist.setBody(attacker, PhantomFantasiaRegistry.BODY_GHOST);
