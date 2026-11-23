@@ -44,10 +44,10 @@ import java.util.Set;
 import java.util.UUID;
 
 // "Dull Edge" / "Severing Requiem" (a 3ª tecla do Weapon Master; o poder do NeoOrigins só roda /drismp_dull_edge).
-// 1º Ato, Dull Edge: apertar começa 1s de canalização; depois as armas giram em volta dele por 5s e guardam parte de todo
+// 1º Ato, Dull Edge: apertar começa 1s de canalização; depois as armas giram em volta dele por 7s e guardam parte de todo
 // dano que ele levaria (a não ser o vazio e o /kill) num medidor (a barra embaixo da mira, DullEdgeClient), até 10
 // corações. O medidor conta o dano bruto (como se ele estivesse sem armadura); o dano que ele leva continua reduzido
-// pela armadura. Do começo da canalização ao fim dos 5s ele fica com Lentidão III, e o Blade Domain e o arremesso ficam
+// pela armadura. Do começo da canalização ao fim dos 7s ele fica com Lentidão III, e o Blade Domain e o arremesso ficam
 // travados (as armas estão no Dull Edge). Quanto guarda depende das armas que contam (as livres no rodízio e a da mão,
 // que some da mão ao usar): 5 armas guardam 30%, 4 guardam 25%, 3, 20%, 2, 15% e 1, 10%. Levar dano durante a
 // canalização a interrompe; depois que a proteção começa, nada a cancela. Recarga: 30s a partir do fim da proteção (15s
@@ -60,7 +60,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class DullEdge {
     private static final int CHANNEL_TICKS = 20;
-    private static final int ACTIVE_TICKS = 5 * 20;
+    private static final int ACTIVE_TICKS = 7 * 20;
     private static final int COOLDOWN_TICKS = 30 * 20;
     private static final int INTERRUPTED_COOLDOWN_TICKS = COOLDOWN_TICKS / 2;
     // 10% com uma arma e mais 5% por arma, até 30% com as cinco
