@@ -41,7 +41,8 @@ import java.util.UUID;
 //   CustomPlayerModels pode aplicar o modelo que ele estiver usando) atravessando a tela. A partir de 25%, de cima para
 //   baixo, de frente, a cada 10s (a cada 4s em 100%); a partir de 75%, vários da esquerda para a direita, de lado, um
 //   atrás do outro, sem parar (mais juntos em 100%). São só desenhos na tela: não existem no mundo;
-// - a partir de 50%, sons que não estão ali (passos, portas, mobs, a caverna), e em 100% mais sons e risadas.
+// - a partir de 50%, sons que não estão ali (passos, portas, mobs, a caverna); a partir de 75%, risadas (uma a cada
+//   10s); em 100%, mais sons.
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
 public final class ThirdEyeTangoClient {
     private static final ResourceLocation BAR_LAYER = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "insanity_bar");
@@ -138,10 +139,10 @@ public final class ThirdEyeTangoClient {
         } else {
             nextSound = 0;
         }
-        // A recarga da risada não zera quando o estágio cai: nos 100% a barra fica no limite, e qualquer tick sem a encarada
-        // já a tira de lá (cai para 75% por um instante). Zerar aqui fazia a espera recomeçar sem parar e nunca tocar.
-        // Então a risada vem logo ao chegar nos 100%, e depois só a cada LAUGH_COOLDOWN.
-        if (stage >= 4 && ticks >= nextLaugh) {
+        // As risadas, a partir de 75%. A recarga não zera quando o estágio cai: a barra pode ficar oscilando no limite de um
+        // estágio (qualquer tick sem a encarada a faz descer um pouco), e zerar aqui fazia a espera recomeçar sem parar.
+        // Então a risada vem logo ao chegar nos 75%, e depois só a cada LAUGH_COOLDOWN.
+        if (stage >= 3 && ticks >= nextLaugh) {
             // Como as vozes do Pinóquio: um dos arquivos do som, sorteado pelo próprio Minecraft, no tom original
             playLaugh(minecraft, me, random);
             nextLaugh = ticks + LAUGH_COOLDOWN;

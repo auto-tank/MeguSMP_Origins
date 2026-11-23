@@ -100,7 +100,7 @@ public class PhantomFantasiaRegistry {
     public static final DeferredHolder<SoundEvent, SoundEvent> FRAGMENTADO_DUEL = sound("fragmentado.poltergeist_duel");
     public static final DeferredHolder<SoundEvent, SoundEvent> POLTERGEIST_FAIL = sound("phantom_fantasia.poltergeist_fail");
     public static final DeferredHolder<SoundEvent, SoundEvent> BACKROOMS_AMBIENT = sound("phantom_fantasia.backrooms_ambient");
-    // As risadas que quem está a 100% de insanidade ouve (Third Eye Tango, ThirdEyeTangoClient)
+    // As risadas que quem está a 75% de insanidade ou mais ouve (Third Eye Tango, ThirdEyeTangoClient)
     public static final DeferredHolder<SoundEvent, SoundEvent> INSANITY_LAUGH = sound("phantom_fantasia.insanity_laugh");
 
     public static void register(IEventBus modBus) {

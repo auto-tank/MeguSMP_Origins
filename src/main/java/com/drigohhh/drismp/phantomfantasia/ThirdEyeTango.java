@@ -35,8 +35,9 @@ import java.util.UUID;
 // - 25%: alucina o Phantom passando pela tela na vertical a cada 10s (só no cliente, ThirdEyeTangoClient);
 // - 50%: ao chegar, Cegueira III por 1s e 0,5s parado (os vermes por baixo da pele; o stun no máximo 1 vez a cada
 //   30s); daí em diante ouve sons que não existem;
-// - 75%: também alucina vários Phantoms passando da esquerda para a direita, sem parar, e fica com Náusea II;
-// - 100%: ao chegar, 1s parado (no máximo 1 vez a cada 30s); tudo piora: as verticais a cada 4s, mais sons e risadas, mais horizontais e Náusea III.
+// - 75%: também alucina vários Phantoms passando da esquerda para a direita, sem parar, ouve risadas e fica com
+//   Náusea II;
+// - 100%: ao chegar, 1s parado (no máximo 1 vez a cada 30s); tudo piora: as verticais a cada 4s, mais sons, mais horizontais e Náusea III.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class ThirdEyeTango {
     // Até onde ele "olha nos olhos" (o Enderman vai até 64)
