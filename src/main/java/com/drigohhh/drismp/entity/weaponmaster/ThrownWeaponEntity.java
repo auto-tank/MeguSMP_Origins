@@ -27,11 +27,16 @@ import java.util.UUID;
 
 // Uma arma do Non-ending Arsenal arremessada (BladeDomain). Voa como um tridente; acertando uma criatura, dá o dano do
 // golpe da arma e o efeito dela (Viperidae, Igna, Obscura), fica presa no alvo por 2s e cai. No chão (ou cravada num
-// bloco), só o dono a pega, passando por cima, e ela volta para o Blade Domain. Volta sozinha depois de 20s, se o dono
-// sair do jogo ou se ela sumir do mundo por qualquer motivo. Nunca é salva com o mundo.
+// bloco, pela ponta), só o dono a pega, passando por cima, e ela volta para o Blade Domain. Volta sozinha depois de 20s,
+// se o dono sair do jogo ou se ela sumir do mundo por qualquer motivo. Nunca é salva com o mundo.
+// Se o arremesso não acertou ninguém (errou, ou o golpe foi bloqueado), ela volta disponível no rodízio; acertando, ela
+// continua contando como usada.
 public class ThrownWeaponEntity extends AbstractArrow {
     private static final EntityDataAccessor<Integer> DATA_WEAPON =
             SynchedEntityData.defineId(ThrownWeaponEntity.class, EntityDataSerializers.INT);
+    // Cravada num bloco: o cliente desenha a ponta no ponto do impacto (o inGround do vanilla não chega ao cliente)
+    private static final EntityDataAccessor<Boolean> DATA_IN_GROUND =
+            SynchedEntityData.defineId(ThrownWeaponEntity.class, EntityDataSerializers.BOOLEAN);
     private static final int STUCK_TICKS = 2 * 20;
     private static final int RETURN_TICKS = 20 * 20;
 
@@ -41,6 +46,8 @@ public class ThrownWeaponEntity extends AbstractArrow {
     private Entity stuckIn;
     private int stuckTicks;
     private boolean dealtDamage;
+    // O dano entrou em alguém: a arma conta como usada no rodízio
+    private boolean landed;
     private boolean returned;
 
     public ThrownWeaponEntity(EntityType<? extends ThrownWeaponEntity> type, Level level) {
@@ -59,6 +66,7 @@ public class ThrownWeaponEntity extends AbstractArrow {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_WEAPON, 0);
+        builder.define(DATA_IN_GROUND, false);
     }
 
     public Arsenal weapon() {
@@ -72,6 +80,10 @@ public class ThrownWeaponEntity extends AbstractArrow {
 
     public boolean isStuckInTarget() {
         return isNoPhysics();
+    }
+
+    public boolean isStuckInBlock() {
+        return this.entityData.get(DATA_IN_GROUND);
     }
 
     @Override
@@ -97,6 +109,9 @@ public class ThrownWeaponEntity extends AbstractArrow {
             setXRot(xRot);
             yRotO = yRot;
             xRotO = xRot;
+        }
+        if (!level().isClientSide && !isRemoved() && inGround != isStuckInBlock()) {
+            this.entityData.set(DATA_IN_GROUND, inGround);
         }
     }
 
@@ -127,6 +142,7 @@ public class ThrownWeaponEntity extends AbstractArrow {
         DamageSource source = damageSources().trident(this, owner == null ? this : owner);
         dealtDamage = true;
         if (target.hurt(source, (float) weapon().damage) && target instanceof LivingEntity living) {
+            landed = true;
             BladeDomain.applyHitEffect(weapon(), living);
             stuckIn = target;
             stuckTicks = 0;
@@ -164,6 +180,11 @@ public class ThrownWeaponEntity extends AbstractArrow {
         if (!returned && ownerId != null) {
             returned = true;
             BladeDomain.returnThrown(ownerId, weapon());
+            // Errou: volta disponível no rodízio (precisa do dono no jogo, para mexer no rodízio dele)
+            ServerPlayer owner = level().getServer() == null ? null : level().getServer().getPlayerList().getPlayer(ownerId);
+            if (!landed && owner != null) {
+                BladeDomain.refund(owner, weapon());
+            }
         }
     }
 

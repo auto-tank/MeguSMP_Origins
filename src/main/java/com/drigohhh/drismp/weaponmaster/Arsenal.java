@@ -5,9 +5,9 @@ import net.minecraft.world.item.Item;
 
 // As cinco armas do Non-ending Arsenal, na ordem do Blade Domain. Dano e golpes por segundo na base das armas de
 // diamante, cada uma com o seu perfil (o arremesso dá o mesmo dano do golpe).
-// Modelos: PROVISÓRIOS. Cada arma tem o seu arquivo em assets/drismp/models/item/<id>.json, que por enquanto só herda
-// o modelo de netherite do vanilla; os definitivos (2D ou 3D) entram trocando esses arquivos, sem mexer em código. A
-// arma arremessada usa o mesmo modelo (ThrownWeaponRenderer; num modelo 3D, conferir o giro de -45° de lá).
+// Modelos: 3D, feitos no Blockbench (assets/drismp/models/item/<id>.json, convertidos dos .bbmodel, com a textura em
+// textures/item/<id>.png). Ficam em pé, com a ponta para cima: a arma arremessada (ThrownWeaponRenderer) e as lâminas do
+// Dull Edge (DullEdgeClient) contam com isso.
 public enum Arsenal {
     VIPERIDAE("viperidae", 7.0, 1.6),
     OBSCURA("obscura", 9.0, 1.0),

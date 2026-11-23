@@ -57,7 +57,8 @@ import java.util.UUID;
 // - A arma só existe na mão: mudar de espaço na hotbar, ir para a outra mão ou para o cursor, abrir um baú ou outro
 //   menu, sair do jogo, morrer ou deixar de ser Weapon Master a guarda na hora (o item some; ver ArsenalWeaponItem).
 // - Non-ending Arsenal: a tecla arremessa a arma da mão (ThrownWeaponEntity), que volta para o Domain quando o dono a
-//   pega do chão ou depois de 20s. Arremessada, ela continua fora do Domain e conta como usada.
+//   pega do chão ou depois de 20s. Arremessada, ela continua fora do Domain; ao voltar, conta como usada se acertou
+//   alguém e volta disponível no rodízio se errou (refund).
 // - Efeitos: Viperidae, Igna e Obscura aplicam o efeito delas no golpe e no arremesso (applyHitEffect); a Nereid cura
 //   e dá absorção ao ser sacada; a Arashi dá Velocidade II e Salto I enquanto está na mão.
 // - Passiva: Velocidade I (power do NeoOrigins) e +1 nível de Afiação em qualquer arma na mão (sharpnessBonus).
@@ -259,6 +260,11 @@ public final class BladeDomain {
         if (domain != null) {
             domain.thrown.remove(weapon);
         }
+    }
+
+    // O arremesso errou: a arma volta disponível no rodízio
+    public static void refund(ServerPlayer player, Arsenal weapon) {
+        player.setData(WeaponMasterRegistry.USED_WEAPONS, used(player) & ~weapon.bit());
     }
 
     public static boolean isThrown(UUID owner, Arsenal weapon) {
