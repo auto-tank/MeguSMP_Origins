@@ -5,6 +5,7 @@ import com.drigohhh.drismp.registry.combat.CombatRegistry;
 import com.drigohhh.drismp.registry.dwemer.DwemerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.drismp.registry.fragmentado.FragmentadoRegistry;
+import com.drigohhh.drismp.registry.icarus.IcarusRegistry;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.drismp.registry.itens.ItensRegistry;
 import com.drigohhh.drismp.registry.maskeman.MaskemanRegistry;
@@ -94,6 +95,12 @@ public class DriSMP {
         // BladeDomain (Blade Domain, Non-ending Arsenal e a passiva), BladeDomainMenu, DullEdge (Dull Edge / Severing
         // Requiem), ThrownWeaponEntity e os do cliente se registram sozinhos via @EventBusSubscriber.
         WeaponMasterRegistry.register(modEventBus);
+
+        // === MÓDULO: A RÉPLICA DE ÍCARUS ===
+        // IcarusFlight (Alcançar os céus?), IcarusKnowledge (O conhecimento é o seu sol) e os do cliente (as asas de
+        // metal e a névoa do apagão) se registram sozinhos via @EventBusSubscriber. As passivas e a fraqueza à água são
+        // só JSON (persistent_effect do NeoOrigins).
+        IcarusRegistry.register(modEventBus);
 
         // === MÓDULO: JURAMENTOS (Oath, a devoção a um Deus; vale para todos os jogadores) ===
         // Oaths (as Maçãs Divinas e a cor do nome) e OathClient se registram sozinhos via @EventBusSubscriber. Os

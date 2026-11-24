@@ -1,0 +1,46 @@
+{
+  "type": "neoorigins:multiple",
+  "sun": {
+    "type": "neoorigins:persistent_effect",
+    "toggleable": false,
+    "condition": {
+      "type": "neoorigins:and",
+      "conditions": [
+        { "type": "neoorigins:dimension", "dimension": "minecraft:overworld" },
+        { "type": "neoorigins:time_of_day", "comparison": "<", "compare_to": 12000 },
+        { "type": "neoorigins:exposed_to_sky" },
+        { "type": "neoorigins:weather", "state": "clear" }
+      ]
+    },
+    "ambient": false,
+    "show_particles": false,
+    "show_icon": true,
+    "effects": [
+      { "effect": "minecraft:regeneration", "amplifier": 0 },
+      { "effect": "minecraft:saturation", "amplifier": 0 }
+    ]
+  },
+  "moon": {
+    "type": "neoorigins:persistent_effect",
+    "toggleable": false,
+    "condition": {
+      "type": "neoorigins:and",
+      "conditions": [
+        { "type": "neoorigins:dimension", "dimension": "minecraft:overworld" },
+        { "type": "neoorigins:night" },
+        { "type": "neoorigins:exposed_to_sky" },
+        { "type": "neoorigins:weather", "state": "clear" },
+        { "type": "neoorigins:not", "condition": { "type": "neoorigins:creative_mode" } }
+      ]
+    },
+    "ambient": false,
+    "show_particles": false,
+    "show_icon": true,
+    "effects": [
+      { "effect": "minecraft:hunger", "amplifier": 0 },
+      { "effect": "minecraft:slowness", "amplifier": 0 }
+    ]
+  },
+  "name": "O sol te conforta como o ventre de uma mãe",
+  "description": "Sob o sol (de dia, a céu aberto e sem chuva) você recebe Regeneração I e Saturação. Sob a lua (à noite, a céu aberto e sem chuva) você recebe Fome e Lentidão I. Só vale no mundo normal."
+}

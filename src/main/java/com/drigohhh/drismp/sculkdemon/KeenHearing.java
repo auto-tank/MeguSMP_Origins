@@ -2,10 +2,9 @@ package com.drigohhh.drismp.sculkdemon;
 
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.registry.sculkdemon.SculkDemonRegistry;
+import com.drigohhh.drismp.util.PrivateGlow;
 import net.minecraft.ChatFormatting;
-import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -15,7 +14,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
-import net.minecraft.world.scores.Scoreboard;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.VanillaGameEvent;
@@ -25,7 +23,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -40,7 +37,7 @@ public final class KeenHearing {
     private static final int HIGHLIGHT_TICKS = 20 * 6;
     // O servidor ressincroniza as flags reais quando a entidade volta ao alcance de visão: reenvia de tempos em tempos
     private static final int RESEND_INTERVAL = 10;
-    private static final byte GLOWING_FLAG = 1 << 6;
+    private static final byte GLOWING_FLAG = PrivateGlow.GLOWING_FLAG;
 
     // Time que só existe no cliente de cada Sculk Demon (nunca entra no placar do servidor)
     private static final PlayerTeam HEARING_TEAM = createTeam();
@@ -178,12 +175,11 @@ public final class KeenHearing {
     }
 
     private static byte realFlags(Entity entity) {
-        return entity.getEntityData().get(Entity.DATA_SHARED_FLAGS_ID);
+        return PrivateGlow.realFlags(entity);
     }
 
     private static void sendFlags(ServerPlayer listener, Entity entity, byte flags) {
-        listener.connection.send(new ClientboundSetEntityDataPacket(entity.getId(),
-                List.of(SynchedEntityData.DataValue.create(Entity.DATA_SHARED_FLAGS_ID, flags))));
+        PrivateGlow.sendFlags(listener, entity, flags);
     }
 
     // Vale nos dois lados: o atributo é sincronizado com o próprio jogador
@@ -192,8 +188,6 @@ public final class KeenHearing {
     }
 
     private static PlayerTeam createTeam() {
-        PlayerTeam team = new PlayerTeam(new Scoreboard(), "drismp_keen_hearing");
-        team.setColor(ChatFormatting.AQUA);
-        return team;
+        return PrivateGlow.createTeam("drismp_keen_hearing", ChatFormatting.AQUA);
     }
 }

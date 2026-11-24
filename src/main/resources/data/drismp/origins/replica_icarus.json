@@ -1,0 +1,16 @@
+{
+  "powers": [
+    "drismp:replica_icarus/alcancar_os_ceus",
+    "drismp:replica_icarus/o_conhecimento_e_o_seu_sol",
+    "drismp:replica_icarus/o_sol_te_conforta",
+    "drismp:replica_icarus/a_agua_foi_seu_unico_erro",
+    "drismp:replica_icarus/asas_de_metal"
+  ],
+  "icon": {
+    "id": "minecraft:elytra"
+  },
+  "order": 14,
+  "impact": 2,
+  "name": "A Réplica de Ícarus",
+  "description": "Um dia foi um humano que se via como Ícaro e buscava sempre mais conhecimento, até ser transformado em um android: a melhor ferramenta possível, e descartável. Carrega nas costas asas de metal que lembram as asas de cera do conto, sempre dobradas, que nunca serão fortes o suficiente para alcançar o sol."
+}
