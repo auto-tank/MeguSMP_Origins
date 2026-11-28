@@ -46,8 +46,8 @@ import java.util.Map;
 import java.util.UUID;
 
 // Emissário do Piche, segurando a tecla (TarEmissary): o Domínio de Piche. Gasta a barra inteira (precisa de pelo menos
-// 1%) e picha o chão em volta dele por 30s; a recarga de 1 minuto começa no fim.
-// - O raio depende do que foi gasto: menos de 20% = 2 blocos; 20% = 5; 40% = 6; 60% = 7; 80% = 8; 100% = 10. A área
+// 10%) e picha o chão em volta dele por 30s; a recarga de 1 minuto começa no fim.
+// - O raio depende do que foi gasto: de 10% a 20% = 2 blocos; 20% = 5; 40% = 6; 60% = 7; 80% = 8; 100% = 10. A área
 //   acompanha ele, do Y dele até 2 blocos abaixo e 5 acima. O piche é só visual (TarClient): nenhum bloco muda.
 // - Ele: Lentidão I e sem pular (correr pode); encostado numa parede, sobe por ela como numa vinha (TarClient) e não
 //   leva dano de queda enquanto está nela.
@@ -65,6 +65,8 @@ public final class TarDomain {
     // A altura da área, a partir do Y de quem usou
     public static final int BELOW = 2;
     public static final int ABOVE = 5;
+    // Só com pelo menos isso na barra
+    private static final double MIN_SPENT = 10.0;
     private static final double MOB_THRESHOLD = 50.0;
     private static final double FULL = 100.0;
     // Areia das almas: 40% da velocidade; a 100%, mais 50% a menos
@@ -144,8 +146,8 @@ public final class TarDomain {
             return;
         }
         double spent = Math.floor(TarStock.tar(player));
-        if (spent < 1) {
-            player.displayClientMessage(Component.literal("Sem piche: mate mobs hostis para encher a barra"), true);
+        if (spent < MIN_SPENT) {
+            player.displayClientMessage(Component.literal("Piche insuficiente: o Domínio precisa de 10% da barra"), true);
             return;
         }
         TarStock.set(player, TarStock.tar(player) - spent);
