@@ -1,5 +1,6 @@
 package com.drigohhh.drismp;
 
+import com.drigohhh.drismp.client.DroppedItemRenderer;
 import com.drigohhh.drismp.entity.monarca.PossessionSpellEntity;
 import com.drigohhh.drismp.monarca.PossessionHud;
 import com.drigohhh.drismp.network.SkillKeyPayload;
@@ -49,6 +50,7 @@ public class DriSMPClient {
         event.registerEntityRenderer(TestEntities.BLOOD_SPHERE.get(), NoopRenderer::new);
         event.registerEntityRenderer(TestEntities.PLASMA_BITE.get(), NoopRenderer::new);
         event.registerEntityRenderer(MonarcaRegistry.POSSESSION_SPELL.get(), NoopRenderer::new);
+        event.registerEntityRenderer(MonarcaRegistry.DROPPED_ORB.get(), DroppedItemRenderer::new);
         event.registerEntityRenderer(AbysswalkerRegistry.RIFT_PORTAL.get(), NoopRenderer::new);
         event.registerEntityRenderer(TecelaoRegistry.ILLUSION_CLONE.get(), IllusionCloneRenderer::new);
         // A estátua do Pinóquio usa o mesmo desenho da duplicata do Tecelão (o próprio dono)

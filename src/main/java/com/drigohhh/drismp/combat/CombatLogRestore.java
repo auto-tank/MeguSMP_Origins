@@ -95,6 +95,11 @@ public final class CombatLogRestore {
         }
     }
 
+    // Itens que viram outra entidade ao cair (SpectralOrbItem) precisam continuar itens vanilla para serem pegos aqui
+    public static boolean isCapturing() {
+        return capturing != null;
+    }
+
     // HIGHEST: os itens do corpo são pegos antes de qualquer outro mod mexer neles
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onItemDropped(EntityJoinLevelEvent event) {

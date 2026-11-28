@@ -2,6 +2,7 @@ package com.drigohhh.drismp.registry.monarca;
 
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.entity.monarca.PossessionSpellEntity;
+import com.drigohhh.drismp.entity.monarca.SpectralOrbEntity;
 import com.drigohhh.drismp.item.monarca.SpectralOrbItem;
 import com.drigohhh.drismp.monarca.UtopiaStorage;
 import net.minecraft.core.component.DataComponentType;
@@ -39,6 +40,18 @@ public class MonarcaRegistry {
                     .clientTrackingRange(8)
                     .updateInterval(2)
                     .build("possession_spell")
+    );
+
+    // O Orbe Espectral caído no chão (mesmo tamanho do item vanilla)
+    public static final Supplier<EntityType<SpectralOrbEntity>> DROPPED_ORB = ENTITIES.register(
+            "spectral_orb",
+            () -> EntityType.Builder.<SpectralOrbEntity>of(SpectralOrbEntity::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f)
+                    .eyeHeight(0.2125f)
+                    .fireImmune()
+                    .clientTrackingRange(6)
+                    .updateInterval(20)
+                    .build("spectral_orb")
     );
 
     public static final DeferredItem<SpectralOrbItem> SPECTRAL_ORB = ITEMS.register(

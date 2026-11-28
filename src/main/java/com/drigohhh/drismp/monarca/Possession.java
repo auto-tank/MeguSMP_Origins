@@ -88,7 +88,8 @@ public final class Possession {
         }
         ItemEntity drop = new ItemEntity(level, mob.getX(), mob.getY() + mob.getBbHeight() / 2, mob.getZ(), orb);
         drop.setDefaultPickUpDelay();
-        // Recurso do próprio ItemEntity do vanilla: só o jogador com esse UUID consegue pegar o item
+        // Recurso do próprio ItemEntity do vanilla: só o jogador com esse UUID consegue pegar o item. Ao entrar no mundo
+        // ele vira um SpectralOrbEntity, que mantém essa regra e não deixa nenhum mob pegar
         drop.setTarget(mark.caster());
         level.addFreshEntity(drop);
 

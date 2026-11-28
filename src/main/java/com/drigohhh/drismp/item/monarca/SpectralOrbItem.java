@@ -1,5 +1,7 @@
 package com.drigohhh.drismp.item.monarca;
 
+import com.drigohhh.drismp.combat.CombatLogRestore;
+import com.drigohhh.drismp.entity.monarca.SpectralOrbEntity;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
@@ -7,6 +9,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.EnderMan;
@@ -14,6 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -21,6 +26,7 @@ import java.util.UUID;
 
 // Orbe Espectral: o que sobra de um mob capturado pela Posse do Absurdo.
 // Guarda o mob como ele era (tipo, variante, tamanho, equipamento, nome) para a Utopia Assombrada invocar o espectro.
+// No chão ele vira a entidade própria dele (SpectralOrbEntity): só jogadores o pegam, nunca mobs.
 public class SpectralOrbItem extends Item {
     private static final String KEY_BEAST = "Beast";
     private static final String KEY_BEAST_ID = "BeastId";
@@ -103,6 +109,20 @@ public class SpectralOrbItem extends Item {
     @Override
     public boolean isFoil(ItemStack stack) {
         return true;
+    }
+
+    @Override
+    public boolean hasCustomEntity(ItemStack stack) {
+        return true;
+    }
+
+    // O NeoForge troca a entidade de item vanilla por esta sempre que o orbe cai no mundo (captura, Q, morte, baú
+    // quebrado...) e também nos orbes que já estavam no chão. No /drismp_restore ele continua item, para ser devolvido
+    @Nullable
+    @Override
+    public Entity createEntity(Level level, Entity location, ItemStack stack) {
+        return level instanceof ServerLevel serverLevel && !CombatLogRestore.isCapturing()
+                ? SpectralOrbEntity.replacing(serverLevel, location, stack) : null;
     }
 
     @Override
