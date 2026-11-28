@@ -50,8 +50,9 @@ import java.util.UUID;
 
 // Weapon Master: o Blade Domain e o Non-ending Arsenal (as duas teclas do NeoOrigins só rodam /drismp_blade_domain e
 // /drismp_arsenal_throw) e a passiva A blade's a poor companion for a road trip.
-// - Blade Domain: um menu de 5 espaços (BladeDomainMenu) com as armas, na ordem de Arsenal. Clicar numa arma a saca
-//   para a mão; clicar de novo com ela na mão a guarda. Uma arma fora por vez: sacar outra guarda a da mão.
+// - Blade Domain: um toque na tecla saca a primeira arma disponível, na ordem de Arsenal (drawNext). Segurar a tecla por
+//   0,3s abre um menu de 5 espaços (BladeDomainMenu) com as armas, na mesma ordem: clicar numa arma a saca para a mão;
+//   clicar de novo com ela na mão a guarda. Uma arma fora por vez: sacar outra guarda a da mão.
 //   Rodízio: cada arma sai uma vez por rodada; quando a quinta sai, a rodada recomeça do zero e as cinco voltam a
 //   ficar disponíveis (a quinta também, depois de guardada).
 // - A arma só existe na mão: mudar de espaço na hotbar, ir para a outra mão ou para o cursor, abrir um baú ou outro
@@ -65,6 +66,8 @@ import java.util.UUID;
 // - Enquanto o Dull Edge (o 1º Ato, DullEdge) dura, as armas estão nele: sacar, guardar e arremessar ficam travados.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class BladeDomain {
+    // Segurando a tecla do Blade Domain por esse tempo, abre o menu; soltando antes, saca a próxima arma
+    private static final int HOLD_TICKS = 6;
     private static final float THROW_VELOCITY = 2.5f;
     // Nereid: 2 corações de cura e 5 de absorção por 2 minutos (como a maçã dourada)
     private static final float NEREID_HEAL = 4.0f;
@@ -87,6 +90,10 @@ public final class BladeDomain {
     private static final Map<UUID, Domain> DOMAINS = new HashMap<>();
     // Contagem de apertos de tecla de habilidade no último arremesso (ver WindUp): segurar a tecla não repete
     private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    // O mesmo para a tecla do Blade Domain
+    private static final Map<UUID, Integer> LAST_DOMAIN_PRESS = new HashMap<>();
+    // Quem está com a tecla do Blade Domain segura, ainda sem saber se é toque ou menu: há quantos ticks
+    private static final Map<UUID, Integer> HOLDING = new HashMap<>();
 
     private BladeDomain() {}
 
@@ -131,10 +138,7 @@ public final class BladeDomain {
         event.getDispatcher().register(Commands.literal("drismp_blade_domain")
                 .requires(source -> source.hasPermission(2))
                 .executes(ctx -> {
-                    ServerPlayer player = ctx.getSource().getPlayerOrException();
-                    if (isWeaponMaster(player)) {
-                        BladeDomainMenu.open(player);
-                    }
+                    pressDomain(ctx.getSource().getPlayerOrException());
                     return 1;
                 }));
         event.getDispatcher().register(Commands.literal("drismp_arsenal_throw")
@@ -145,15 +149,63 @@ public final class BladeDomain {
                 }));
     }
 
-    private static boolean freshPress(ServerPlayer player) {
+    private static boolean freshPress(ServerPlayer player, Map<UUID, Integer> lastPresses) {
         int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
+        Integer last = lastPresses.put(player.getUUID(), presses);
         return last == null || presses > last;
     }
 
-    // ===== Sacar e guardar (pelo menu) =====
+    // ===== A tecla do Blade Domain: toque ou segurar =====
 
-    // Clique no espaço da arma: guarda se ela está na mão, saca se ela está disponível
+    private static void pressDomain(ServerPlayer player) {
+        if (!isWeaponMaster(player) || !freshPress(player, LAST_DOMAIN_PRESS)) {
+            return;
+        }
+        // Num toque rápido a tecla já chega solta aqui (ver SkillKeyPayload)
+        if (SkillKeyPayload.isHeld(player)) {
+            HOLDING.put(player.getUUID(), 0);
+        } else {
+            drawNext(player);
+        }
+    }
+
+    private static void tickHold(ServerPlayer player) {
+        Integer ticks = HOLDING.get(player.getUUID());
+        if (ticks == null) {
+            return;
+        }
+        // Morreu, virou espectador ou abriu outro menu no meio: não é toque nem menu
+        if (player.isDeadOrDying() || player.isSpectator() || player.containerMenu != player.inventoryMenu) {
+            HOLDING.remove(player.getUUID());
+        } else if (!SkillKeyPayload.isHeld(player)) {
+            HOLDING.remove(player.getUUID());
+            drawNext(player);
+        } else if (ticks + 1 >= HOLD_TICKS) {
+            HOLDING.remove(player.getUUID());
+            BladeDomainMenu.open(player);
+        } else {
+            HOLDING.put(player.getUUID(), ticks + 1);
+        }
+    }
+
+    // A primeira arma disponível, da esquerda para a direita no menu
+    private static void drawNext(ServerPlayer player) {
+        if (DullEdge.isCasting(player)) {
+            player.displayClientMessage(Component.literal("As armas estão no Dull Edge"), true);
+            return;
+        }
+        for (Arsenal weapon : Arsenal.values()) {
+            if (state(player, weapon) == State.AVAILABLE) {
+                draw(player, weapon);
+                return;
+            }
+        }
+        player.displayClientMessage(Component.literal("Nenhuma outra arma disponível no Blade Domain"), true);
+    }
+
+    // ===== Sacar e guardar =====
+
+    // Clique no espaço da arma, no menu: guarda se ela está na mão, saca se ela está disponível
     static void clicked(ServerPlayer player, Arsenal weapon) {
         if (DullEdge.isCasting(player)) {
             player.displayClientMessage(Component.literal("As armas estão no Dull Edge"), true);
@@ -231,7 +283,7 @@ public final class BladeDomain {
     // ===== Arremessar =====
 
     private static void throwHeld(ServerPlayer player) {
-        if (!isWeaponMaster(player) || !freshPress(player)) {
+        if (!isWeaponMaster(player) || !freshPress(player, LAST_PRESS)) {
             return;
         }
         if (DullEdge.isCasting(player)) {
@@ -308,6 +360,7 @@ public final class BladeDomain {
             return;
         }
         if (!isWeaponMaster(player)) {
+            HOLDING.remove(player.getUUID());
             if (DOMAINS.containsKey(player.getUUID())) {
                 store(player, false);
                 DOMAINS.remove(player.getUUID());
@@ -315,6 +368,7 @@ public final class BladeDomain {
             removeModifier(player);
             return;
         }
+        tickHold(player);
         Domain domain = domain(player);
         // A arma saiu da mão (outro espaço, outra mão, cursor...): volta para o Domain
         if (domain.drawn != null && !(player.getMainHandItem().getItem() instanceof ArsenalWeaponItem item && item.weapon() == domain.drawn)) {
@@ -388,6 +442,8 @@ public final class BladeDomain {
             store(player, false);
             DOMAINS.remove(player.getUUID());
             LAST_PRESS.remove(player.getUUID());
+            LAST_DOMAIN_PRESS.remove(player.getUUID());
+            HOLDING.remove(player.getUUID());
         }
     }
 
@@ -395,5 +451,7 @@ public final class BladeDomain {
     public static void onServerStopping(ServerStoppingEvent event) {
         DOMAINS.clear();
         LAST_PRESS.clear();
+        LAST_DOMAIN_PRESS.clear();
+        HOLDING.clear();
     }
 }
