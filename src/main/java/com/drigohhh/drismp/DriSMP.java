@@ -10,6 +10,7 @@ import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.drismp.registry.itens.ItensRegistry;
 import com.drigohhh.drismp.registry.maskeman.MaskemanRegistry;
 import com.drigohhh.drismp.registry.oath.OathRegistry;
+import com.drigohhh.drismp.registry.particula.ParticulaRegistry;
 import com.drigohhh.drismp.pinoquio.compat.CpmCompat;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
@@ -101,6 +102,12 @@ public class DriSMP {
         // metal e a névoa do apagão) se registram sozinhos via @EventBusSubscriber. As passivas e a fraqueza à água são
         // só JSON (persistent_effect do NeoOrigins).
         IcarusRegistry.register(modEventBus);
+
+        // === MÓDULO: PARTÍCULA DE DEUS ===
+        // TarStock (Estoque de Piche), TarEmissary, TarWeapons e TarDomain (Emissário do Piche: o piche na arma e o
+        // Domínio de Piche) e os do cliente (TarClient e TarItemModels) se registram sozinhos via @EventBusSubscriber.
+        // Os aliados vêm do FTB Teams (FtbTeamsCompat, opcional).
+        ParticulaRegistry.register(modEventBus);
 
         // === MÓDULO: JURAMENTOS (Oath, a devoção a um Deus; vale para todos os jogadores) ===
         // Oaths (as Maçãs Divinas e a cor do nome) e OathClient se registram sozinhos via @EventBusSubscriber. Os

@@ -349,6 +349,14 @@ public final class DullEdge {
         }
     }
 
+    // O valor base dos atributos passa para o jogador que renasce: o dano guardado se perde na morte
+    @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone event) {
+        if (event.isWasDeath() && event.getEntity() instanceof ServerPlayer player) {
+            setStored(player, 0.0);
+        }
+    }
+
     // Sair no meio conta como usar até o fim (a recarga cheia)
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {

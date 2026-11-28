@@ -50,7 +50,8 @@ public class WeaponMasterRegistry {
 
     // Dull Edge (ver DullEdge):
     // - o dano guardado no medidor, em pontos de vida (até 10 corações). O valor base é o medidor: fica salvo com o
-    //   jogador, se perde ao morrer e chega ao cliente (a barra embaixo da mira) pela sincronização de atributos. O
+    //   jogador, se perde ao morrer (DullEdge.onClone) e chega ao cliente (a barra embaixo da mira) pela sincronização
+    //   de atributos. O
     //   atributo aceita mais que o medidor cheio por causa da regra do vermelho (DullEdge.redRule);
     public static final double DULL_EDGE_MAX_STORED = 20.0;
     private static final double DULL_EDGE_STORED_LIMIT = 1024.0;

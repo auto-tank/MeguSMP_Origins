@@ -1,0 +1,13 @@
+{
+  "powers": [
+    "drismp:particula_de_deus/emissario_do_piche",
+    "drismp:particula_de_deus/estoque_de_piche"
+  ],
+  "icon": {
+    "id": "minecraft:black_dye"
+  },
+  "order": 15,
+  "impact": 2,
+  "name": "Partícula de Deus",
+  "description": "Uma partícula de Deus que controla o piche: endurece em armas, picha o chão e transforma os vivos em seres de piche."
+}

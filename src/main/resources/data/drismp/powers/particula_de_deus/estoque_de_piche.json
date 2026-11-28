@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:multiple",
+  "marker": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "drismp:particula_de_deus",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "name": "Estoque de Piche",
+  "description": "\"Toda vida que se apaga deixa um pouco de piche para trás.\" Sua barra de piche fica embaixo da mira, de 0 a 100%. Matar um mob hostil dá 1% (100 mobs enchem a barra) e matar um jogador dá 10%. A barra zera quando você morre."
+}
