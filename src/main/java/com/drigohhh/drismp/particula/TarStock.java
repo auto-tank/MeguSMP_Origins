@@ -17,12 +17,12 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 // Estoque de Piche (passiva da Partícula de Deus): a barra de piche, de 0 a 100%, embaixo da mira (TarClient).
-// Matar um mob hostil dá 1% (100 mobs enchem a barra) e matar um jogador dá 10%; o piche sai do corpo e vai até ele,
+// Matar um mob hostil dá 2% (50 mobs enchem a barra) e matar um jogador dá 10%; o piche sai do corpo e vai até ele,
 // como um rastro de Wither. A barra zera ao morrer. Quem gasta é o Emissário do Piche (TarCoat e TarDomain).
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class TarStock {
     public static final double MAX = 100.0;
-    private static final double PER_MOB = 1.0;
+    private static final double PER_MOB = 2.0;
     private static final double PER_PLAYER = 10.0;
     private static final int TRAIL_POINTS = 12;
 
