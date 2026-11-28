@@ -23,4 +23,9 @@ public interface PlayerLookalike {
     default boolean isFrozen() {
         return false;
     }
+
+    // Desenhada como um fantasma cinza e translúcido (o corpo da Repatriação da Partícula de Deus)
+    default boolean isGhost() {
+        return false;
+    }
 }

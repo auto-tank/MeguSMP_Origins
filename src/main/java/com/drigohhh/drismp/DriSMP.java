@@ -105,7 +105,9 @@ public class DriSMP {
 
         // === MÓDULO: PARTÍCULA DE DEUS ===
         // TarStock (Estoque de Piche), TarEmissary, TarWeapons e TarDomain (Emissário do Piche: o piche na arma e o
-        // Domínio de Piche) e os do cliente (TarClient e TarItemModels) se registram sozinhos via @EventBusSubscriber.
+        // Domínio de Piche), TarDrain (O Senhor da Praia dos Mortos, com o AlcatraoItem), Repatriation (Repatriação, na
+        // praia dos mortos TheSeam, dentro da dimensão dos backrooms) e os do cliente (TarClient e TarItemModels) se
+        // registram sozinhos via @EventBusSubscriber.
         // Os aliados vêm do FTB Teams (FtbTeamsCompat, opcional).
         ParticulaRegistry.register(modEventBus);
 

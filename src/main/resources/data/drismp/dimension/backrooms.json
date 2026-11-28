@@ -1,18 +1,19 @@
 {
   "type": "drismp:backrooms",
   "generator": {
-    "type": "minecraft:flat",
-    "settings": {
-      "biome": "drismp:backrooms",
-      "layers": [
-        {
-          "block": "minecraft:air",
-          "height": 1
-        }
-      ],
-      "lakes": false,
-      "features": false,
-      "structure_overrides": []
+    "type": "minecraft:noise",
+    "settings": "drismp:backrooms",
+    "biome_source": {
+      "type": "minecraft:checkerboard",
+      "scale": 5,
+      "biomes": [
+        "drismp:backrooms",
+        "drismp:the_seam",
+        "drismp:the_seam",
+        "drismp:the_seam",
+        "drismp:backrooms",
+        "drismp:backrooms"
+      ]
     }
   }
 }

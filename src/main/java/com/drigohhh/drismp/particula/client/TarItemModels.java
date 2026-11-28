@@ -1,6 +1,8 @@
 package com.drigohhh.drismp.particula.client;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.item.particula.AlcatraoItem;
+import com.drigohhh.drismp.particula.AlcatraoData;
 import com.drigohhh.drismp.particula.TarCoat;
 import com.drigohhh.drismp.particula.TarWeapons;
 import com.drigohhh.drismp.registry.particula.ParticulaRegistry;
@@ -28,6 +30,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
@@ -37,6 +40,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 // A arma pichada (TarWeapons) aparece escurecida em qualquer lugar (mão, inventário, chão, moldura), ainda dando para ver
@@ -44,6 +48,7 @@ import java.util.Map;
 // camada por fora que, só para um item com piche, troca o modelo por uma cópia com a cor dos vértices escurecida. Item
 // sem piche usa o modelo de sempre. Itens desenhados por código (tridente, escudo, ferramentas do Create...) ficam de
 // fora: o desenho deles não passa pelo modelo.
+// O Alcatrão (O Senhor da Praia dos Mortos) mostra na descrição e numa barrinha no ícone quanto falta para secar.
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
 public final class TarItemModels {
     private static final float BRIGHTNESS = 0.3f;
@@ -77,11 +82,18 @@ public final class TarItemModels {
         return world != null && coat.activeAt(world.getGameTime());
     }
 
-    // A descrição: quanto falta para o piche secar
+    // A descrição: quanto falta para o piche (ou o Alcatrão) secar
     @SubscribeEvent
     public static void onTooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
         ClientLevel level = Minecraft.getInstance().level;
+        AlcatraoData alcatrao = AlcatraoItem.data(stack);
+        if (alcatrao != null && level != null && !alcatrao.driedAt(level.getGameTime())) {
+            double seconds = (alcatrao.expiresAt() - level.getGameTime()) / 20.0;
+            event.getToolTip().add(Math.min(1, event.getToolTip().size()), Component.literal(
+                    String.format(Locale.forLanguageTag("pt-BR"), "Seca em %.1fs", seconds)).withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
         TarCoat coat = stack.get(ParticulaRegistry.TAR_COAT.get());
         if (coat == null || level == null || !coat.activeAt(level.getGameTime())) {
             return;
@@ -90,6 +102,26 @@ public final class TarItemModels {
         String text = "Piche: " + seconds + "s" + (coat.level() >= 2 ? " (os golpes murcham)" : "");
         List<Component> tooltip = event.getToolTip();
         tooltip.add(Math.min(1, tooltip.size()), Component.literal(text).withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    // O Alcatrão mostra no ícone, como a barra de durabilidade, quanto falta para secar
+    @SubscribeEvent
+    public static void onRegisterDecorations(RegisterItemDecorationsEvent event) {
+        event.register(ParticulaRegistry.ALCATRAO.get(), (graphics, font, stack, x, y) -> {
+            AlcatraoData data = AlcatraoItem.data(stack);
+            ClientLevel level = Minecraft.getInstance().level;
+            if (data == null || level == null || data.lifetime() <= 0) {
+                return false;
+            }
+            float left = Math.clamp((data.expiresAt() - level.getGameTime()) / (float) data.lifetime(), 0.0f, 1.0f);
+            int width = Math.round(13 * left);
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, 0, 200);
+            graphics.fill(x + 2, y + 13, x + 15, y + 15, 0xFF000000);
+            graphics.fill(x + 2, y + 13, x + 2 + width, y + 14, 0xFF7A5C9E);
+            graphics.pose().popPose();
+            return false;
+        });
     }
 
     // A camada por fora do modelo do item: escolhe entre o modelo de sempre e o escurecido

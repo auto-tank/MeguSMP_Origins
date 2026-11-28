@@ -1,5 +1,6 @@
 package com.drigohhh.drismp.tecelao.client;
 
+import com.drigohhh.drismp.client.TintedBuffers;
 import com.drigohhh.drismp.entity.PlayerLookalike;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -21,8 +22,13 @@ import java.util.WeakHashMap;
 
 // Desenha a entidade como o próprio dono: um CloneDummyPlayer com o perfil dele, desenhado pelo renderizador de
 // jogador do vanilla (skin, camadas da skin, armadura, itens nas mãos, capa e nome acima da cabeça).
-// Serve para a duplicata do Tecelão e para a estátua do Pinóquio (ver PlayerLookalike).
+// Serve para a duplicata do Tecelão e para a estátua do Pinóquio (ver PlayerLookalike), entre outros; o corpo da
+// Repatriação da Partícula de Deus sai como um fantasma cinza translúcido.
 public class IllusionCloneRenderer<T extends LivingEntity & PlayerLookalike> extends EntityRenderer<T> {
+    // O fantasma (PlayerLookalike.isGhost): as cores escurecidas, puxando para o cinza, e a pele meio transparente
+    private static final float GHOST_BRIGHTNESS = 0.6f;
+    private static final int GHOST_ALPHA = 140;
+
     private final Map<T, CloneDummyPlayer> dummies = new WeakHashMap<>();
 
     public IllusionCloneRenderer(EntityRendererProvider.Context context) {
@@ -38,8 +44,9 @@ public class IllusionCloneRenderer<T extends LivingEntity & PlayerLookalike> ext
             return;
         }
         dummy.copyFrom(clone);
+        MultiBufferSource buffers = clone.isGhost() ? new TintedBuffers(buffer, GHOST_BRIGHTNESS, GHOST_ALPHA) : buffer;
         Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(dummy)
-                .render(dummy, entityYaw, partialTicks, poseStack, buffer, packedLight);
+                .render(dummy, entityYaw, partialTicks, poseStack, buffers, packedLight);
     }
 
     private CloneDummyPlayer dummyFor(T clone) {

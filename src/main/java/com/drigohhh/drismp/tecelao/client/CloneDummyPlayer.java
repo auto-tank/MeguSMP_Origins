@@ -28,6 +28,7 @@ import java.util.function.Predicate;
 public final class CloneDummyPlayer extends RemotePlayer {
     @Nullable
     private final UUID skinOwner;
+    private boolean ghost;
 
     public CloneDummyPlayer(ClientLevel level, GameProfile profile, @Nullable UUID skinOwner) {
         super(level, profile);
@@ -47,6 +48,15 @@ public final class CloneDummyPlayer extends RemotePlayer {
 
     <T extends LivingEntity & PlayerLookalike> void copyFrom(T clone) {
         copyState(clone, clone.isFrozen(), clone::isModelPartShown);
+        // Fantasma: o renderizador de jogador do vanilla desenha o "invisível que eu enxergo" translúcido
+        ghost = clone.isGhost();
+        setInvisible(ghost);
+    }
+
+    // O fantasma é invisível só para ser desenhado translúcido: todo mundo o enxerga
+    @Override
+    public boolean isInvisibleTo(Player player) {
+        return !ghost && super.isInvisibleTo(player);
     }
 
     // Um jogador de verdade (o Poltergeist no corpo da vítima)

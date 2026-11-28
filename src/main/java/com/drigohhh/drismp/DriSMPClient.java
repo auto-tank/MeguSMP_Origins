@@ -7,6 +7,7 @@ import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.drismp.pinoquio.client.DroppedHeartRenderer;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
+import com.drigohhh.drismp.registry.particula.ParticulaRegistry;
 import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
 import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
@@ -58,6 +59,8 @@ public class DriSMPClient {
         event.registerEntityRenderer(PinoquioRegistry.DROPPED_HEART.get(), DroppedHeartRenderer::new);
         // O corpo de quem está na psicose do Mindless Dungeon também
         event.registerEntityRenderer(PhantomFantasiaRegistry.PSYCHOSIS_BODY.get(), IllusionCloneRenderer::new);
+        // E os corpos da Repatriação da Partícula de Deus (o do mundo, como um fantasma, e a réplica na praia)
+        event.registerEntityRenderer(ParticulaRegistry.REPATRIATION_BODY.get(), IllusionCloneRenderer::new);
         event.registerEntityRenderer(WeaponMasterRegistry.THROWN_WEAPON.get(), ThrownWeaponRenderer::new);
     }
 

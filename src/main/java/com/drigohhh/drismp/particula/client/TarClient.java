@@ -1,6 +1,7 @@
 package com.drigohhh.drismp.particula.client;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.client.TintedBuffers;
 import com.drigohhh.drismp.particula.TarDomain;
 import com.drigohhh.drismp.particula.TarStock;
 import com.drigohhh.drismp.phantomfantasia.InsanityView;
@@ -13,10 +14,14 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
+import net.minecraft.util.Mth;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,7 +37,6 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,7 +46,8 @@ import java.util.Map;
 // Partícula de Deus, lado do cliente (o estado vem dos atributos sincronizados, ver TarStock e TarDomain):
 // - a barra de piche embaixo da mira (como a do Dull Edge; se a da Insanidade aparecer junto, esta desce);
 // - o chão pichado em volta de quem está com o Domínio de Piche, para todos verem: as faces de bloco expostas da área
-//   ficam pretas, espalhando do centro para fora como o sculk (nenhum bloco muda de verdade);
+//   ficam pretas, espalhando do centro para fora como o sculk (nenhum bloco muda de verdade), com o redemoinho do Wither
+//   invulnerável bem fraco por cima;
 // - quem usou o Domínio sobe pelas paredes como numa vinha;
 // - os afundados (Domínio a 100%) aparecem um pouco dentro do chão, e os mobs de piche, pretos.
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
@@ -60,6 +65,11 @@ public final class TarClient {
     private static final int REBUILD_TICKS = 10;
     private static final int TAR_ALPHA = 220;
     private static final float LIFT = 0.004f;
+    // O redemoinho do Wither invulnerável por cima do piche: a textura vanilla da camada de energia dele, bem mais fraca
+    // que no Wither (que usa 128) e esticada (1 volta da textura a cada 4 blocos)
+    private static final ResourceLocation SWIRL_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/wither/wither_armor.png");
+    private static final int SWIRL_BRIGHTNESS = 48;
+    private static final float SWIRL_SCALE = 0.25f;
 
     // Afundado: a fração da altura que fica dentro do chão. Mob de piche: quanto da cor sobra
     private static final float SINK_FRACTION = 0.2f;
@@ -217,50 +227,69 @@ public final class TarClient {
             return;
         }
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float time = level.getGameTime() + partialTick;
         Vec3 camera = event.getCamera().getPosition();
         PoseStack poseStack = event.getPoseStack() != null ? event.getPoseStack() : new PoseStack();
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
-        VertexConsumer consumer = buffers.getBuffer(RenderType.debugQuads());
         poseStack.pushPose();
         poseStack.translate(-camera.x, -camera.y, -camera.z);
-        Matrix4f pose = poseStack.last().pose();
+        PoseStack.Pose pose = poseStack.last();
+        List<Face> visible = new ArrayList<>();
         for (Painted painted : PAINTED.values()) {
-            double spread = Math.min(1.0, (level.getGameTime() - painted.start + partialTick) / SPREAD_TICKS);
-            double visible = (painted.radius + 0.5) * spread;
+            double spread = Math.min(1.0, (time - painted.start) / SPREAD_TICKS);
+            double reach = (painted.radius + 0.5) * spread;
             for (Face face : painted.faces) {
-                if (face.distance() <= visible) {
-                    drawFace(consumer, pose, face);
+                if (face.distance() <= reach) {
+                    visible.add(face);
                 }
             }
         }
-        poseStack.popPose();
+        // O piche preto
+        VertexConsumer tar = buffers.getBuffer(RenderType.debugQuads());
+        for (Face face : visible) {
+            float[] corners = corners(face, LIFT);
+            for (int i = 0; i < 12; i += 3) {
+                tar.addVertex(pose.pose(), corners[i], corners[i + 1], corners[i + 2]).setColor(0, 0, 0, TAR_ALPHA);
+            }
+        }
         buffers.endBatch(RenderType.debugQuads());
+        // Por cima, o redemoinho do Wither invulnerável (a camada de energia em volta dele), bem fraco e andando devagar
+        RenderType swirlType = RenderType.energySwirl(SWIRL_TEXTURE, Mth.cos(time * 0.02f) * 3.0f % 1.0f, time * 0.01f % 1.0f);
+        VertexConsumer swirl = buffers.getBuffer(swirlType);
+        for (Face face : visible) {
+            float[] corners = corners(face, LIFT * 2);
+            Vec3i normal = face.side().getNormal();
+            for (int i = 0; i < 12; i += 3) {
+                float x = corners[i];
+                float y = corners[i + 1];
+                float z = corners[i + 2];
+                float u = (face.side().getAxis() == Direction.Axis.X ? z : x) * SWIRL_SCALE;
+                float v = (face.side() == Direction.UP ? z : y) * SWIRL_SCALE;
+                swirl.addVertex(pose.pose(), x, y, z).setColor(SWIRL_BRIGHTNESS, SWIRL_BRIGHTNESS, SWIRL_BRIGHTNESS, 255)
+                        .setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT)
+                        .setNormal(pose, normal.getX(), normal.getY(), normal.getZ());
+            }
+        }
+        buffers.endBatch(swirlType);
+        poseStack.popPose();
     }
 
-    private static void drawFace(VertexConsumer consumer, Matrix4f pose, Face face) {
+    // Os 4 cantos da face (x, y, z de cada um), um pouco para fora do bloco
+    private static float[] corners(Face face, float lift) {
         float x = face.pos().getX();
         float y = face.pos().getY();
         float z = face.pos().getZ();
-        switch (face.side()) {
+        return switch (face.side()) {
             case UP -> {
-                float top = y + face.top() + LIFT;
-                quad(consumer, pose, x, top, z, x, top, z + 1, x + 1, top, z + 1, x + 1, top, z);
+                float top = y + face.top() + lift;
+                yield new float[] {x, top, z, x, top, z + 1, x + 1, top, z + 1, x + 1, top, z};
             }
-            case NORTH -> quad(consumer, pose, x, y, z - LIFT, x, y + 1, z - LIFT, x + 1, y + 1, z - LIFT, x + 1, y, z - LIFT);
-            case SOUTH -> quad(consumer, pose, x, y, z + 1 + LIFT, x + 1, y, z + 1 + LIFT, x + 1, y + 1, z + 1 + LIFT, x, y + 1, z + 1 + LIFT);
-            case WEST -> quad(consumer, pose, x - LIFT, y, z, x - LIFT, y, z + 1, x - LIFT, y + 1, z + 1, x - LIFT, y + 1, z);
-            case EAST -> quad(consumer, pose, x + 1 + LIFT, y, z, x + 1 + LIFT, y + 1, z, x + 1 + LIFT, y + 1, z + 1, x + 1 + LIFT, y, z + 1);
-            default -> {
-            }
-        }
-    }
-
-    private static void quad(VertexConsumer consumer, Matrix4f pose, float x1, float y1, float z1, float x2, float y2, float z2,
-                             float x3, float y3, float z3, float x4, float y4, float z4) {
-        consumer.addVertex(pose, x1, y1, z1).setColor(0, 0, 0, TAR_ALPHA);
-        consumer.addVertex(pose, x2, y2, z2).setColor(0, 0, 0, TAR_ALPHA);
-        consumer.addVertex(pose, x3, y3, z3).setColor(0, 0, 0, TAR_ALPHA);
-        consumer.addVertex(pose, x4, y4, z4).setColor(0, 0, 0, TAR_ALPHA);
+            case NORTH -> new float[] {x, y, z - lift, x, y + 1, z - lift, x + 1, y + 1, z - lift, x + 1, y, z - lift};
+            case SOUTH -> new float[] {x, y, z + 1 + lift, x + 1, y, z + 1 + lift, x + 1, y + 1, z + 1 + lift, x, y + 1, z + 1 + lift};
+            case WEST -> new float[] {x - lift, y, z, x - lift, y, z + 1, x - lift, y + 1, z + 1, x - lift, y + 1, z};
+            case EAST -> new float[] {x + 1 + lift, y, z, x + 1 + lift, y + 1, z, x + 1 + lift, y + 1, z + 1, x + 1 + lift, y, z + 1};
+            default -> new float[12];
+        };
     }
 
     // ===== Afundados e mobs de piche =====
@@ -292,59 +321,13 @@ public final class TarClient {
     private static void redraw(RenderLivingEvent.Pre<?, ?> event, LivingEntity entity) {
         LivingEntityRenderer renderer = event.getRenderer();
         renderer.render(entity, entity.getYRot(), event.getPartialTick(), event.getPoseStack(),
-                new DarkBuffers(event.getMultiBufferSource(), TAR_MOB_BRIGHTNESS), event.getPackedLight());
+                new TintedBuffers(event.getMultiBufferSource(), TAR_MOB_BRIGHTNESS, -1), event.getPackedLight());
     }
 
     @SubscribeEvent
     public static void onRenderLivingPost(RenderLivingEvent.Post<?, ?> event) {
         if (!redrawing && TarDomain.state(event.getEntity()) == TarDomain.STATE_SUNK) {
             event.getPoseStack().popPose();
-        }
-    }
-
-    // Os buffers de desenho com a cor de cada vértice multiplicada (escurecida)
-    private record DarkBuffers(MultiBufferSource delegate, float brightness) implements MultiBufferSource {
-        @Override
-        public VertexConsumer getBuffer(RenderType type) {
-            return new DarkConsumer(delegate.getBuffer(type), brightness);
-        }
-    }
-
-    private record DarkConsumer(VertexConsumer delegate, float brightness) implements VertexConsumer {
-        @Override
-        public VertexConsumer addVertex(float x, float y, float z) {
-            delegate.addVertex(x, y, z);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
-            delegate.setColor((int) (red * brightness), (int) (green * brightness), (int) (blue * brightness), alpha);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv(float u, float v) {
-            delegate.setUv(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv1(int u, int v) {
-            delegate.setUv1(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv2(int u, int v) {
-            delegate.setUv2(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setNormal(float x, float y, float z) {
-            delegate.setNormal(x, y, z);
-            return this;
         }
     }
 }

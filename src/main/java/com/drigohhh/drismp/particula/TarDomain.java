@@ -186,6 +186,13 @@ public final class TarDomain {
         }
     }
 
+    // A Repatriação levou ele para a praia dos mortos: o Domínio acaba ali (com a recarga)
+    static void interrupt(ServerPlayer player) {
+        if (DOMAINS.containsKey(player.getUUID())) {
+            finish(player, player.getUUID());
+        }
+    }
+
     // ===== A cada tick =====
 
     @SubscribeEvent

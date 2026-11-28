@@ -24,19 +24,25 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 import java.nio.file.Path;
 
-// O mapa dos backrooms (Psychosis) vem no mod como estrutura (data/drismp/structure/backrooms.nbt) e é montado na
-// dimensão drismp:backrooms na primeira vez que o servidor sobe com ela, no mesmo lugar de onde saiu (o canto em
-// ORIGIN), com o 0, 0 da chegada num corredor. Todos os alvos caem no mesmo mapa.
-// Para trocar o mapa: monte o novo num mundo, salve com /drismp_backrooms_save <de> <até> (a área da dimensão
-// drismp:backrooms, de um canto ao outro, inclusivos, de qualquer dimensão em que se esteja; vai para
-// saves/<mundo>/generated/drismp/structures/backrooms.nbt, com as entidades), troque o arquivo do mod, acerte ORIGIN e
-// suba MAP_VERSION: os mundos que já têm o mapa recebem o novo por cima. O bloco de estrutura do vanilla não serve para
+// Os mapas da dimensão drismp:backrooms vêm no mod como estruturas (data/drismp/structure/<nome>.nbt) e são montados nela
+// na primeira vez que o servidor sobe com eles, no mesmo lugar de onde saíram (o canto em origin):
+// - os backrooms (Psychosis), com o 0, 0 da chegada num corredor. Todos os alvos caem no mesmo mapa;
+// - a praia dos mortos da Repatriação da Partícula de Deus (TheSeam), em volta de X 1500, Z 0. Enquanto o arquivo dela
+//   não existe no mod, nada é montado.
+// Para trocar um mapa: monte o novo num mundo, salve com /drismp_backrooms_save ou /drismp_seam_save <de> <até> (a área
+// da dimensão drismp:backrooms, de um canto ao outro, inclusivos, de qualquer dimensão em que se esteja; vai para
+// saves/<mundo>/generated/drismp/structures/<nome>.nbt, com as entidades), troque o arquivo do mod, acerte origin e
+// suba version: os mundos que já têm o mapa recebem o novo por cima. O bloco de estrutura do vanilla não serve para
 // salvar: ele salva no máximo 48 blocos de cada lado.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class BackroomsMap {
-    static final ResourceLocation STRUCTURE = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "backrooms");
-    private static final BlockPos ORIGIN = new BlockPos(-29, -3, -12);
-    private static final int MAP_VERSION = 1;
+    private record MapSpec(ResourceLocation structure, BlockPos origin, int version, String versionKey, boolean required) {}
+
+    private static final MapSpec BACKROOMS = new MapSpec(
+            ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "backrooms"), new BlockPos(-29, -3, -12), 1, "map_version", true);
+    // A origem é provisória: acertar com o canto de onde o mapa da praia for salvo
+    private static final MapSpec SEAM = new MapSpec(
+            ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "the_seam"), new BlockPos(1500, 0, 0), 1, "seam_version", false);
 
     private BackroomsMap() {}
 
@@ -49,34 +55,46 @@ public final class BackroomsMap {
             return;
         }
         MapData data = level.getDataStorage().computeIfAbsent(MapData.FACTORY, MapData.NAME);
-        if (data.version >= MAP_VERSION) {
+        place(level, data, BACKROOMS);
+        place(level, data, SEAM);
+    }
+
+    private static void place(ServerLevel level, MapData data, MapSpec map) {
+        if (data.versions.getInt(map.versionKey()) >= map.version()) {
             return;
         }
-        StructureTemplate template = level.getStructureManager().get(STRUCTURE).orElse(null);
+        StructureTemplate template = level.getStructureManager().get(map.structure()).orElse(null);
         if (template == null) {
-            DriSMP.LOGGER.error("[DriSMP] A estrutura {} não foi encontrada: os backrooms ficam sem mapa", STRUCTURE);
+            if (map.required()) {
+                DriSMP.LOGGER.error("[DriSMP] A estrutura {} não foi encontrada: o mapa fica faltando", map.structure());
+            }
             return;
         }
         // Sem atualizar os vizinhos: portas, redstone e afins ficam exatamente como no mapa
-        template.placeInWorld(level, ORIGIN, ORIGIN, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
-        data.version = MAP_VERSION;
+        template.placeInWorld(level, map.origin(), map.origin(), new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
+        data.versions.putInt(map.versionKey(), map.version());
         data.setDirty();
-        DriSMP.LOGGER.info("[DriSMP] Mapa dos backrooms montado (versão {})", MAP_VERSION);
+        DriSMP.LOGGER.info("[DriSMP] Mapa {} montado (versão {})", map.structure(), map.version());
     }
 
     // ===== Salvar um mapa novo =====
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("drismp_backrooms_save")
+        register(event, "drismp_backrooms_save", BACKROOMS);
+        register(event, "drismp_seam_save", SEAM);
+    }
+
+    private static void register(RegisterCommandsEvent event, String name, MapSpec map) {
+        event.getDispatcher().register(Commands.literal(name)
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.argument("from", BlockPosArgument.blockPos())
                         .then(Commands.argument("to", BlockPosArgument.blockPos())
-                                .executes(ctx -> save(ctx.getSource(), BlockPosArgument.getBlockPos(ctx, "from"),
+                                .executes(ctx -> save(ctx.getSource(), map, BlockPosArgument.getBlockPos(ctx, "from"),
                                         BlockPosArgument.getBlockPos(ctx, "to"))))));
     }
 
-    private static int save(CommandSourceStack source, BlockPos from, BlockPos to) {
+    private static int save(CommandSourceStack source, MapSpec map, BlockPos from, BlockPos to) {
         ServerLevel level = source.getServer().getLevel(Psychosis.LEVEL);
         if (level == null) {
             source.sendFailure(Component.literal("A dimensão " + Psychosis.LEVEL.location() + " não carregou"));
@@ -85,35 +103,36 @@ public final class BackroomsMap {
         BlockPos min = BlockPos.min(from, to);
         Vec3i size = BlockPos.max(from, to).subtract(min).offset(1, 1, 1);
         StructureTemplateManager manager = level.getStructureManager();
-        StructureTemplate template = manager.getOrCreate(STRUCTURE);
+        StructureTemplate template = manager.getOrCreate(map.structure());
         template.fillFromWorld(level, min, size, true, Blocks.STRUCTURE_VOID);
         template.setAuthor(source.getTextName());
-        if (!manager.save(STRUCTURE)) {
+        if (!manager.save(map.structure())) {
             source.sendFailure(Component.literal("Não deu para salvar o mapa (veja o log)"));
             return 0;
         }
-        Path path = manager.createAndValidatePathToGeneratedStructure(STRUCTURE, ".nbt");
+        Path path = manager.createAndValidatePathToGeneratedStructure(map.structure(), ".nbt");
         source.sendSuccess(() -> Component.literal("Mapa salvo (" + size.getX() + "×" + size.getY() + "×" + size.getZ()
                 + ", a partir de " + min.toShortString() + "): " + path), true);
         return 1;
     }
 
-    // Salvo junto com a dimensão: a versão do mapa já montado (para não montar de novo a cada vez que o servidor sobe)
+    // Salvo junto com a dimensão: a versão de cada mapa já montado (para não montar de novo a cada vez que o servidor
+    // sobe). Os backrooms continuam em "map_version", como antes
     private static final class MapData extends SavedData {
         static final String NAME = DriSMP.MODID + "_backrooms";
         static final SavedData.Factory<MapData> FACTORY = new SavedData.Factory<>(MapData::new, MapData::load, null);
 
-        int version;
+        CompoundTag versions = new CompoundTag();
 
         static MapData load(CompoundTag tag, HolderLookup.Provider registries) {
             MapData data = new MapData();
-            data.version = tag.getInt("map_version");
+            data.versions = tag.copy();
             return data;
         }
 
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            tag.putInt("map_version", this.version);
+            tag.merge(this.versions);
             return tag;
         }
     }

@@ -63,32 +63,43 @@ public class PsychosisBodyEntity extends LivingEntity implements PlayerLookalike
 
     public static PsychosisBodyEntity create(ServerPlayer owner) {
         PsychosisBodyEntity body = new PsychosisBodyEntity(PhantomFantasiaRegistry.PSYCHOSIS_BODY.get(), owner.level());
-        body.moveTo(owner.getX(), owner.getY(), owner.getZ(), owner.yBodyRot, owner.getXRot());
-        body.headYaw = owner.getYHeadRot();
-        body.bodyYaw = owner.yBodyRot;
-        body.pitch = owner.getXRot();
-        body.setPose(owner.getPose() == Pose.CROUCHING ? Pose.CROUCHING : Pose.STANDING);
-        body.entityData.set(DATA_OWNER, Optional.of(owner.getUUID()));
-        body.entityData.set(DATA_OWNER_NAME, owner.getGameProfile().getName());
-        body.entityData.set(DATA_LEFT_HANDED, owner.getMainArm() == HumanoidArm.LEFT);
+        body.copyOwner(owner);
+        return body;
+    }
+
+    // Com a cara, o lugar, a pose, o equipamento e a vida do dono (também o corpo da Repatriação da Partícula de Deus,
+    // RepatriationBodyEntity)
+    protected void copyOwner(ServerPlayer owner) {
+        moveTo(owner.getX(), owner.getY(), owner.getZ(), owner.yBodyRot, owner.getXRot());
+        headYaw = owner.getYHeadRot();
+        bodyYaw = owner.yBodyRot;
+        pitch = owner.getXRot();
+        setPose(owner.getPose() == Pose.CROUCHING ? Pose.CROUCHING : Pose.STANDING);
+        entityData.set(DATA_OWNER, Optional.of(owner.getUUID()));
+        entityData.set(DATA_OWNER_NAME, owner.getGameProfile().getName());
+        entityData.set(DATA_LEFT_HANDED, owner.getMainArm() == HumanoidArm.LEFT);
         byte parts = 0;
         for (PlayerModelPart part : PlayerModelPart.values()) {
             if (owner.isModelPartShown(part)) {
                 parts |= (byte) part.getMask();
             }
         }
-        body.entityData.set(DATA_MODEL_PARTS, parts);
+        entityData.set(DATA_MODEL_PARTS, parts);
         for (EquipmentSlot slot : EquipmentSlot.values()) {
-            body.setItemSlot(slot, owner.getItemBySlot(slot).copy());
+            setItemSlot(slot, owner.getItemBySlot(slot).copy());
         }
         // A mesma vida (e vida máxima) que ele tinha
-        AttributeInstance maxHealth = body.getAttribute(Attributes.MAX_HEALTH);
+        AttributeInstance maxHealth = getAttribute(Attributes.MAX_HEALTH);
         if (maxHealth != null) {
             maxHealth.setBaseValue(owner.getMaxHealth());
         }
-        body.setHealth(owner.getHealth());
-        body.lockRotation();
-        return body;
+        setHealth(owner.getHealth());
+        lockRotation();
+    }
+
+    // Ainda precisam dele (se não, ele some sozinho)
+    protected boolean isActive() {
+        return Psychosis.isActiveBody(this);
     }
 
     @Override
@@ -120,7 +131,7 @@ public class PsychosisBodyEntity extends LivingEntity implements PlayerLookalike
     public void tick() {
         super.tick();
         lockRotation();
-        if (!level().isClientSide && tickCount % CHECK_INTERVAL == 0 && !Psychosis.isActiveBody(this)) {
+        if (!level().isClientSide && tickCount % CHECK_INTERVAL == 0 && !isActive()) {
             discard();
         }
     }

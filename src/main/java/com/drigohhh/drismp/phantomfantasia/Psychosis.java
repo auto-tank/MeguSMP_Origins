@@ -55,9 +55,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-// A psicose do Mindless Dungeon: a dimensão drismp:backrooms (dimension, dimension_type e biome nos JSONs de
-// data/drismp: sempre meia-noite, com o relógio parado; a ambiência em loop para quem está nela fica em
-// MindlessDungeonClient) e as idas até ela. O mapa vem do mod e é montado pelo BackroomsMap.
+// A psicose do Mindless Dungeon: a dimensão drismp:backrooms (dimension, dimension_type, noise_settings e biome nos JSONs
+// de data/drismp: o mesmo horário do Overworld; a ambiência em loop para quem está nela fica em MindlessDungeonClient) e
+// as idas até ela. O mapa vem do mod e é montado pelo BackroomsMap. A mesma dimensão tem, longe dali, a praia dos mortos
+// da Partícula de Deus (TheSeam, Repatriation): as regras de lá dentro (sem dano, sem quebrar nem usar itens) valem lá
+// também.
 // - O alvo deixa no mundo o corpo (PsychosisBodyEntity: paralisado, com a cara, a vida e o equipamento dele; leva dano
 //   até 2 corações e nunca morre) e acorda no 0, 0 da dimensão, em pé no primeiro chão de baixo para cima (dentro do
 //   mapa, não em cima do teto), com o inventário vazio (o dele fica guardado nele, salvo com o jogador).
@@ -153,22 +155,37 @@ public final class Psychosis {
         level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(pos), 1, pos);
     }
 
-    // Em pé no primeiro chão de baixo para cima no 0, 0, com 2 blocos livres em cima. Sem chão nenhum (o mapa ainda não
-    // foi colocado), põe ali um chão de bedrock 3x3 em y = -1, como o do The Hollow
     private static Vec3 findArrival(ServerLevel level) {
-        for (int y = level.getMinBuildHeight() + 1; y + 1 < level.getMaxBuildHeight(); y++) {
-            BlockPos floor = new BlockPos(ARRIVAL_X, y - 1, ARRIVAL_Z);
-            VoxelShape shape = level.getBlockState(floor).getCollisionShape(level, floor);
-            if (!shape.isEmpty() && isFree(level, floor.above()) && isFree(level, floor.above(2))) {
-                return new Vec3(ARRIVAL_X + 0.5, floor.getY() + shape.max(Direction.Axis.Y), ARRIVAL_Z + 0.5);
-            }
+        return findArrival(level, ARRIVAL_X, ARRIVAL_Z);
+    }
+
+    // Em pé no primeiro chão de baixo para cima nessa coluna (o 0, 0 dos backrooms; a Repatriação usa a da praia), com
+    // 2 blocos livres em cima (água conta como livre). Sem chão nenhum (o mapa ainda não foi colocado), põe ali um chão de
+    // bedrock 3x3 em y = -1, como o do The Hollow
+    public static Vec3 findArrival(ServerLevel level, int arrivalX, int arrivalZ) {
+        Vec3 floor = findFloor(level, arrivalX, arrivalZ);
+        if (floor != null) {
+            return floor;
         }
-        for (int x = ARRIVAL_X - 1; x <= ARRIVAL_X + 1; x++) {
-            for (int z = ARRIVAL_Z - 1; z <= ARRIVAL_Z + 1; z++) {
+        for (int x = arrivalX - 1; x <= arrivalX + 1; x++) {
+            for (int z = arrivalZ - 1; z <= arrivalZ + 1; z++) {
                 level.setBlock(new BlockPos(x, FALLBACK_FLOOR_Y, z), Blocks.BEDROCK.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
-        return new Vec3(ARRIVAL_X + 0.5, FALLBACK_FLOOR_Y + 1, ARRIVAL_Z + 0.5);
+        return new Vec3(arrivalX + 0.5, FALLBACK_FLOOR_Y + 1, arrivalZ + 0.5);
+    }
+
+    // O primeiro chão de baixo para cima nessa coluna com 2 blocos livres em cima, ou null se não houver
+    @Nullable
+    public static Vec3 findFloor(ServerLevel level, int x, int z) {
+        for (int y = level.getMinBuildHeight() + 1; y + 1 < level.getMaxBuildHeight(); y++) {
+            BlockPos floor = new BlockPos(x, y - 1, z);
+            VoxelShape shape = level.getBlockState(floor).getCollisionShape(level, floor);
+            if (!shape.isEmpty() && isFree(level, floor.above()) && isFree(level, floor.above(2))) {
+                return new Vec3(x + 0.5, floor.getY() + shape.max(Direction.Axis.Y), z + 0.5);
+            }
+        }
+        return null;
     }
 
     private static boolean isFree(ServerLevel level, BlockPos pos) {

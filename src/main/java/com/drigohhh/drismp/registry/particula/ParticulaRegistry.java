@@ -1,6 +1,9 @@
 package com.drigohhh.drismp.registry.particula;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.entity.particula.RepatriationBodyEntity;
+import com.drigohhh.drismp.item.particula.AlcatraoItem;
+import com.drigohhh.drismp.particula.AlcatraoData;
 import com.drigohhh.drismp.particula.TarCoat;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -11,18 +14,24 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
+import net.minecraft.world.food.Foods;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.function.Supplier;
 
-// Registros da Partícula de Deus (Estoque de Piche e Emissário do Piche)
+// Registros da Partícula de Deus (Estoque de Piche, Emissário do Piche e O Senhor da Praia dos Mortos)
 public class ParticulaRegistry {
     public static final DeferredRegister<Attribute> ATTRIBUTES =
             DeferredRegister.create(BuiltInRegistries.ATTRIBUTE, DriSMP.MODID);
@@ -30,6 +39,9 @@ public class ParticulaRegistry {
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, DriSMP.MODID);
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, DriSMP.MODID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DriSMP.MODID);
+    public static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, DriSMP.MODID);
 
     // Marca da origem: a passiva Estoque de Piche dá +1 com neoorigins:attribute_modifier (sincronizada: o cliente
     // também sabe, para a barra)
@@ -71,6 +83,37 @@ public class ParticulaRegistry {
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build()
     );
 
+    // O Senhor da Praia dos Mortos (ver TarDrain): o Alcatrão (come-se como a maçã dourada), os dados dele (dono e
+    // quando seca) e o gameTime em que a recarga termina (salvo com o jogador e mantido ao morrer)
+    public static final Supplier<DataComponentType<AlcatraoData>> ALCATRAO_DATA = DATA_COMPONENTS.registerComponentType(
+            "alcatrao",
+            builder -> builder.persistent(AlcatraoData.CODEC).networkSynchronized(AlcatraoData.STREAM_CODEC)
+    );
+    public static final DeferredItem<AlcatraoItem> ALCATRAO = ITEMS.register(
+            "alcatrao",
+            () -> new AlcatraoItem(new Item.Properties().food(Foods.GOLDEN_APPLE).stacksTo(1).rarity(Rarity.RARE))
+    );
+    public static final Supplier<AttachmentType<Long>> ALCATRAO_COOLDOWN_END = ATTACHMENTS.register(
+            "alcatrao_cooldown_end",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build()
+    );
+
+    // Repatriação (ver Repatriation): o corpo que fica no mundo e a réplica na praia dos mortos (o mesmo tamanho de um
+    // jogador) e o gameTime em que a recarga termina (salvo com o jogador e mantido ao morrer)
+    public static final Supplier<EntityType<RepatriationBodyEntity>> REPATRIATION_BODY = ENTITIES.register(
+            "repatriation_body",
+            () -> EntityType.Builder.<RepatriationBodyEntity>of(RepatriationBodyEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f)
+                    .eyeHeight(1.62f)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("repatriation_body")
+    );
+    public static final Supplier<AttachmentType<Long>> REPATRIATION_COOLDOWN_END = ATTACHMENTS.register(
+            "repatriation_cooldown_end",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build()
+    );
+
     // A explosão de um mob de piche ao morrer
     public static final ResourceKey<DamageType> TAR_BURST =
             ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "tar_burst"));
@@ -79,7 +122,14 @@ public class ParticulaRegistry {
         ATTRIBUTES.register(modBus);
         DATA_COMPONENTS.register(modBus);
         ATTACHMENTS.register(modBus);
+        ITEMS.register(modBus);
+        ENTITIES.register(modBus);
         modBus.addListener(ParticulaRegistry::onAttributeModification);
+        modBus.addListener(ParticulaRegistry::onEntityAttributes);
+    }
+
+    private static void onEntityAttributes(EntityAttributeCreationEvent event) {
+        event.put(REPATRIATION_BODY.get(), LivingEntity.createLivingAttributes().build());
     }
 
     private static void onAttributeModification(EntityAttributeModificationEvent event) {

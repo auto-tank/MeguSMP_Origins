@@ -1,6 +1,7 @@
 package com.drigohhh.drismp.phantomfantasia.client;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.particula.TheSeam;
 import com.drigohhh.drismp.phantomfantasia.GhostlyComposition;
 import com.drigohhh.drismp.phantomfantasia.MindlessDungeon;
 import com.drigohhh.drismp.phantomfantasia.Psychosis;
@@ -49,9 +50,10 @@ public final class MindlessDungeonClient {
                 MindlessDungeonClient::hearsBackrooms, 1.0f);
     }
 
-    // Só o próprio jogador: o som de cada um que está lá tocaria de novo, por cima
+    // Só o próprio jogador: o som de cada um que está lá tocaria de novo, por cima. A praia dos mortos da Partícula de
+    // Deus (TheSeam) fica na mesma dimensão, mas não tem a ambiência dos backrooms
     private static boolean hearsBackrooms(Player player) {
-        return player == Minecraft.getInstance().player && Psychosis.isBackrooms(player.level());
+        return player == Minecraft.getInstance().player && Psychosis.isBackrooms(player.level()) && !TheSeam.isIn(player);
     }
 
     // Depois de o vanilla escolher as poses dos braços (pelos itens nas mãos) e antes de montar o modelo

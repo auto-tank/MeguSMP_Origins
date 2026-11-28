@@ -1,0 +1,5 @@
+{
+  "type": "neoorigins:simple",
+  "name": "Repatriação",
+  "description": "\"A praia que leva ao próximo plano não consegue conter você.\" No golpe que te mataria, em vez de cair, você vai para a praia dos mortos, embaixo d'água: tem 30s para achar uma réplica do seu corpo, escondida num quadrado de 100 x 100 blocos (só umas bolhas leves a denunciam), e clicar nela com o botão direito. Achou: você volta onde seu corpo ficou, com o efeito de um totem da imortalidade. Não achou (ou saiu do jogo): volta e morre de vez, sem poder ser reanimado. Enquanto isso, seu corpo fica parado no mundo como um fantasma cinza, pingando piche. Recarga de 5 minutos depois de se repatriar; o vazio e o /kill matam direto."
+}
