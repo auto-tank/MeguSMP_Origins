@@ -62,7 +62,7 @@ import java.util.UUID;
 //   alguém e volta disponível no rodízio se errou (refund).
 // - Efeitos: Viperidae, Igna e Obscura aplicam o efeito delas no golpe e no arremesso (applyHitEffect); a Nereid cura
 //   e dá absorção ao ser sacada; a Arashi dá Velocidade II e Salto I enquanto está na mão.
-// - Passiva: Velocidade I (power do NeoOrigins) e +1 nível de Afiação em qualquer arma na mão (sharpnessBonus).
+// - Passiva: com qualquer arma na mão, Velocidade I e +1 nível de Afiação (sharpnessBonus).
 // - Enquanto o Dull Edge (o 1º Ato, DullEdge) dura, as armas estão nele: sacar, guardar e arremessar ficam travados.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class BladeDomain {
@@ -79,6 +79,8 @@ public final class BladeDomain {
     // Os efeitos do golpe e do arremesso
     private static final int HIT_EFFECT_TICKS = 3 * 20;
     private static final ResourceLocation SHARPNESS_ID = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "weapon_master_sharpness");
+    private static final ResourceLocation SPEED_ID = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "weapon_master_speed");
+    private static final double SPEED_BONUS = 0.2;
 
     // Só no servidor: a arma na mão de cada Weapon Master e as que estão arremessadas
     private static final class Domain {
@@ -381,8 +383,8 @@ public final class BladeDomain {
         sharpnessBonus(player);
     }
 
-    // +1 nível de Afiação em qualquer arma na mão (espadas, machados, tridente, maça e as do Arsenal): o dano a mais
-    // que esse nível daria (1 sem Afiação, 0,5 a cada nível depois disso)
+    // Com qualquer arma na mão (espadas, machados, tridente, maça e as do Arsenal): Velocidade I (os mesmos +20% do efeito,
+    // sem o ícone) e +1 nível de Afiação, o dano a mais que esse nível daria (1 sem Afiação, 0,5 a cada nível depois disso)
     private static void sharpnessBonus(ServerPlayer player) {
         ItemStack held = player.getMainHandItem();
         boolean weapon = held.is(ItemTags.SHARP_WEAPON_ENCHANTABLE) || held.getItem() instanceof TridentItem
@@ -390,6 +392,10 @@ public final class BladeDomain {
         if (!weapon) {
             removeModifier(player);
             return;
+        }
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null && speed.getModifier(SPEED_ID) == null) {
+            speed.addTransientModifier(new AttributeModifier(SPEED_ID, SPEED_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         }
         Holder<Enchantment> sharpness = player.level().registryAccess().registryOrThrow(Registries.ENCHANTMENT)
                 .getHolder(Enchantments.SHARPNESS).orElse(null);
@@ -409,6 +415,10 @@ public final class BladeDomain {
         AttributeInstance instance = player.getAttribute(Attributes.ATTACK_DAMAGE);
         if (instance != null && instance.getModifier(SHARPNESS_ID) != null) {
             instance.removeModifier(SHARPNESS_ID);
+        }
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null && speed.getModifier(SPEED_ID) != null) {
+            speed.removeModifier(SPEED_ID);
         }
     }
 

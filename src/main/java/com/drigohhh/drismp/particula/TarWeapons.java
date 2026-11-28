@@ -35,7 +35,7 @@ import java.util.UUID;
 
 // Emissário do Piche, no toque da tecla (TarEmissary): cobre de piche a arma da mão (qualquer item com dano de ataque).
 // - 1º toque (10% da barra): +1 de dano e +0,25 de velocidade de ataque por 1 minuto;
-// - toques seguintes (20% cada): consertam 20% da durabilidade, os golpes passam a dar Wither I por 2s e o 1 minuto
+// - toques seguintes (20% cada): consertam 20% da durabilidade, cada golpe passa a dar Wither I por 10s e o 1 minuto
 //   recomeça.
 // O piche fica no item (componente drismp:tar_coat): vale na mão de quem estiver com ele. O item aparece escurecido
 // (TarItemModels) e, quando o piche seca, volta ao normal. Recarga de 2s entre toques.
@@ -47,7 +47,7 @@ public final class TarWeapons {
     private static final double NEXT_COST = 20.0;
     private static final double REPAIR_FRACTION = 0.2;
     private static final int PRESS_COOLDOWN_TICKS = 2 * 20;
-    private static final int WITHER_TICKS = 2 * 20;
+    private static final int WITHER_TICKS = 10 * 20;
     private static final int SCAN_INTERVAL = 20;
     private static final ResourceLocation DAMAGE_ID = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "tar_coat_damage");
     private static final ResourceLocation SPEED_ID = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "tar_coat_speed");

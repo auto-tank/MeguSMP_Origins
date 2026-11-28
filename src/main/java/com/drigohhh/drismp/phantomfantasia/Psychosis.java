@@ -21,6 +21,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +42,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -188,7 +192,8 @@ public final class Psychosis {
         return null;
     }
 
-    private static boolean isFree(ServerLevel level, BlockPos pos) {
+    // Dá para ficar ali: sem colisão (ar, água, plantas...) e sem lava
+    public static boolean isFree(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         return state.getCollisionShape(level, pos).isEmpty() && !state.getFluidState().is(FluidTags.LAVA);
     }
@@ -391,6 +396,17 @@ public final class Psychosis {
         Block block = event.getLevel().getBlockState(event.getPos()).getBlock();
         if (block instanceof BedBlock || block instanceof RespawnAnchorBlock) {
             event.setUseBlock(TriState.FALSE);
+        }
+    }
+
+    // Mobs hostis não nascem sozinhos na dimensão (nem nos backrooms nem na praia dos mortos); os pacíficos continuam, e
+    // os spawners que estiverem num mapa também
+    @SubscribeEvent
+    public static void onSpawnCheck(MobSpawnEvent.PositionCheck event) {
+        Mob mob = event.getEntity();
+        if (event.getSpawner() == null && isBackrooms(event.getLevel().getLevel())
+                && (mob instanceof Enemy || mob.getType().getCategory() == MobCategory.MONSTER)) {
+            event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
         }
     }
 

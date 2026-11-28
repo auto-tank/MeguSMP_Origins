@@ -7,6 +7,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
@@ -16,13 +18,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
 import java.util.List;
 
-// O Alcatrão do Senhor da Praia dos Mortos (TarDrain): come-se como uma maçã dourada (os mesmos efeitos e a mesma
-// demora), mas só quem o criou consegue comer; os outros podem carregar e guardar. Ele seca em poucos segundos (o tempo
+// O Alcatrão do Senhor da Praia dos Mortos (TarDrain): bebe-se como um frasco (com os efeitos e a demora da maçã
+// dourada), mas só quem o criou consegue beber; os outros podem carregar e guardar. Ele seca em poucos segundos (o tempo
 // vem da durabilidade gasta): seco, some de onde estiver, inclusive da boca de quem demorou a comer.
 public class AlcatraoItem extends Item {
     public AlcatraoItem(Properties properties) {
@@ -59,6 +62,22 @@ public class AlcatraoItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         return super.use(level, player, hand);
+    }
+
+    // É um frasco: bebe-se (a mesma demora de 1,6s), com o som grosso do mel, como a garrafa de mel do vanilla
+    @Override
+    public UseAnim getUseAnimation(ItemStack stack) {
+        return UseAnim.DRINK;
+    }
+
+    @Override
+    public SoundEvent getDrinkingSound() {
+        return SoundEvents.HONEY_DRINK;
+    }
+
+    @Override
+    public SoundEvent getEatingSound() {
+        return SoundEvents.HONEY_DRINK;
     }
 
     @Override

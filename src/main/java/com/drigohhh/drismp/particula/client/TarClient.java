@@ -4,7 +4,6 @@ import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.client.TintedBuffers;
 import com.drigohhh.drismp.particula.TarDomain;
 import com.drigohhh.drismp.particula.TarStock;
-import com.drigohhh.drismp.phantomfantasia.InsanityView;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.DeltaTracker;
@@ -44,7 +43,7 @@ import java.util.List;
 import java.util.Map;
 
 // Partícula de Deus, lado do cliente (o estado vem dos atributos sincronizados, ver TarStock e TarDomain):
-// - a barra de piche embaixo da mira (como a do Dull Edge; se a da Insanidade aparecer junto, esta desce);
+// - a barra de piche em cima da fileira de fome;
 // - o chão pichado em volta de quem está com o Domínio de Piche, para todos verem: as faces de bloco expostas da área
 //   ficam pretas, espalhando do centro para fora como o sculk (nenhum bloco muda de verdade), com o redemoinho do Wither
 //   invulnerável bem fraco por cima;
@@ -53,9 +52,10 @@ import java.util.Map;
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
 public final class TarClient {
     private static final ResourceLocation BAR_LAYER = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "tar_bar");
-    private static final int BAR_WIDTH = 60;
+    // A fileira de fome: 10 ícones de 9 pixels (81 de largura), uma linha de 10 pixels de altura
+    private static final int BAR_WIDTH = 81;
     private static final int BAR_HEIGHT = 3;
-    private static final int INSANITY_BAR_OFFSET = 6;
+    private static final int LINE_HEIGHT = 10;
     private static final int TAR_COLOR = 0xFF1C1724;
     private static final int TAR_SHINE = 0xFF4A3F57;
 
@@ -101,11 +101,14 @@ public final class TarClient {
 
     // ===== A barra =====
 
+    // Logo depois da fome: a barra fica em cima dela, e o que vem depois (as bolhas de ar) sobe mais uma linha
     @SubscribeEvent
     public static void registerGuiLayers(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.CROSSHAIR, BAR_LAYER, TarClient::renderBar);
+        event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, BAR_LAYER, TarClient::renderBar);
     }
 
+    // Do tamanho da fileira de fome (alinhada à direita, como ela), com a porcentagem à esquerda. A altura de cada fileira
+    // da direita fica em Gui.rightHeight (do NeoForge): a fome já subiu ela, esta barra sobe mais uma linha
     private static void renderBar(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer me = minecraft.player;
@@ -113,14 +116,18 @@ public final class TarClient {
             return;
         }
         double tar = TarStock.tar(me);
-        int x = graphics.guiWidth() / 2 - BAR_WIDTH / 2;
-        int y = graphics.guiHeight() / 2 + 12 + (InsanityView.value() > 0 ? INSANITY_BAR_OFFSET : 0);
+        int right = graphics.guiWidth() / 2 + 91;
+        int x = right - BAR_WIDTH;
+        int top = graphics.guiHeight() - minecraft.gui.rightHeight;
+        int y = top + 3;
         int filled = (int) Math.round(BAR_WIDTH * tar / TarStock.MAX);
-        graphics.fill(x - 1, y - 1, x + BAR_WIDTH + 1, y + BAR_HEIGHT + 1, 0xCC000000);
-        graphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, 0x33FFFFFF);
+        graphics.fill(x - 1, y - 1, right + 1, y + BAR_HEIGHT + 1, 0xCC000000);
+        graphics.fill(x, y, right, y + BAR_HEIGHT, 0x33FFFFFF);
         graphics.fill(x, y, x + filled, y + BAR_HEIGHT, TAR_COLOR);
         graphics.fill(x, y, x + filled, y + 1, TAR_SHINE);
-        graphics.drawCenteredString(minecraft.font, (int) tar + "%", graphics.guiWidth() / 2, y + BAR_HEIGHT + 3, 0xFF9A8DAA);
+        String percent = (int) tar + "%";
+        graphics.drawString(minecraft.font, percent, x - 3 - minecraft.font.width(percent), top + 1, 0xFF9A8DAA);
+        minecraft.gui.rightHeight += LINE_HEIGHT;
     }
 
     // ===== Subir pelas paredes =====

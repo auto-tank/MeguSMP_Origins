@@ -54,8 +54,8 @@ import java.util.UUID;
 // - Quem não é do time dele (FTB Teams, ver FtbTeamsCompat) e está na área: lento como na areia das almas, sem pular e
 //   com Fraqueza I. A 100%, também afunda um pouco no chão (só no desenho) e fica 50% mais lento.
 // - Acima de 50%: todo mob hostil que estiver ou entrar na área vira mob de piche até o fim do Domínio: fica preto,
-//   não ataca ele nem o time dele (nem é atacado por eles), os golpes dele dão Wither I por 2s e, ao morrer, ele estoura:
-//   empurrão, 1 coração de dano e Wither por 5s só em quem não é aliado. Chefes (tag drismp:uncapturable) e espectros
+//   não ataca ele nem o time dele (nem é atacado por eles), cada golpe dele dá Wither I por 10s e, ao morrer, ele estoura:
+//   empurrão, 1 coração de dano e Wither por 20s só em quem não é aliado. Chefes (tag drismp:uncapturable) e espectros
 //   do Monarca não viram.
 // - A 100%: a arma da mão dele ganha o 2º nível do piche de graça (TarWeapons.coatFree), por mais 1 minuto depois.
 @EventBusSubscriber(modid = DriSMP.MODID)
@@ -74,10 +74,10 @@ public final class TarDomain {
     private static final double SINK_SPEED = -0.5;
     private static final int WEAKNESS_TICKS = 30;
     private static final int SLOWNESS_TICKS = 10;
-    private static final int MOB_WITHER_TICKS = 2 * 20;
+    private static final int MOB_WITHER_TICKS = 10 * 20;
     private static final double BURST_RADIUS = 3.0;
     private static final float BURST_DAMAGE = 2.0f;
-    private static final int BURST_WITHER_TICKS = 5 * 20;
+    private static final int BURST_WITHER_TICKS = 20 * 20;
     private static final int FREE_COAT_INTERVAL = 10;
 
     private static final ResourceLocation DOMAIN_ID = id("tar_domain");
@@ -380,7 +380,7 @@ public final class TarDomain {
     }
 
     // O mob de piche estoura ao morrer: só o efeito de uma explosão (nada quebra), com empurrão, 1 coração de dano e
-    // Wither por 5s em quem não é aliado
+    // Wither por 20s em quem não é aliado
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide) {

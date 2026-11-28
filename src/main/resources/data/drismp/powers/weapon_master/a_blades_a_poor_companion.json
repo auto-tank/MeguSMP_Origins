@@ -7,13 +7,6 @@
     "operation": "add_value",
     "hidden": true
   },
-  "speed": {
-    "type": "neoorigins:attribute_modifier",
-    "attribute": "minecraft:generic.movement_speed",
-    "amount": 0.2,
-    "operation": "add_multiplied_total",
-    "hidden": true
-  },
   "name": "A blade's a poor companion for a road trip",
-  "description": "Por causa da sua grande maestria em manusear diversas armas, você anda sempre com Velocidade I e toda arma que segura (espadas, machados, tridente, maça e as do seu arsenal) bate como se tivesse 1 nível a mais de Afiação."
+  "description": "Por causa da sua grande maestria em manusear diversas armas, com qualquer arma na mão (espadas, machados, tridente, maça e as do seu arsenal) você anda com Velocidade I e a arma bate como se tivesse 1 nível a mais de Afiação."
 }

@@ -7,6 +7,7 @@ import com.drigohhh.drismp.phantomfantasia.Psychosis;
 import com.drigohhh.drismp.registry.particula.ParticulaRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -19,6 +20,7 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -28,6 +30,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -40,6 +43,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -48,9 +52,9 @@ import java.util.Set;
 import java.util.UUID;
 
 // Repatriação (passiva da Partícula de Deus): no golpe que o mataria (antes de o PlayerRevive deixá-lo caído), ele vai
-// para a praia dos mortos (TheSeam, embaixo d'água, na dimensão dos backrooms) e tem 30s para achar uma réplica do
-// próprio corpo, escondida num quadrado de 100 x 100 blocos em volta da chegada (só ele a vê; só umas bolhas leves a
-// denunciam), e clicar nela com o botão direito.
+// para a praia dos mortos (TheSeam, embaixo d'água, na dimensão dos backrooms; lá ele respira à vontade) e tem 30s para
+// achar uma réplica do próprio corpo, escondida até 100 blocos para cada lado da chegada (em X e em Z) e até 15 acima
+// dela (só ele a vê; só umas bolhas leves a denunciam), e clicar nela com o botão direito.
 // - Achou: volta para onde o corpo ficou, com o efeito do totem da imortalidade (1 de vida, Regeneração II por 45s,
 //   Absorção II por 5s e Resistência ao Fogo por 40s, com a animação do totem). Recarga de 5 minutos a partir daí:
 //   nesse tempo ele morre normalmente (inclusive caindo pelo PlayerRevive).
@@ -64,9 +68,11 @@ import java.util.UUID;
 public final class Repatriation {
     private static final int DURATION_TICKS = 30 * 20;
     private static final int COOLDOWN_TICKS = 5 * 60 * 20;
-    // A réplica fica num quadrado de 100 x 100 blocos em volta da chegada, mas não colada nela
-    private static final int SEARCH_HALF = 50;
+    // A réplica fica até 100 blocos para cada lado da chegada (em X e em Z), mas não colada nela, num chão entre a altura
+    // da chegada e 15 blocos acima
+    private static final int SEARCH_HALF = 100;
     private static final int MIN_DISTANCE = 12;
+    private static final int MAX_RISE = 15;
     private static final int PLACE_ATTEMPTS = 60;
     private static final int TICKET_REFRESH_TICKS = 20;
     private static final double VOID_MARGIN = 8.0;
@@ -154,6 +160,8 @@ public final class Repatriation {
         }
         player.clearFire();
         player.setHealth(1.0f);
+        // Respiração infinita na praia (sem ícone nem partículas); some na volta (o totem limpa os efeitos) ou na morte
+        player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, DURATION_TICKS + 2 * 20, 0, false, false, false));
         TarDomain.interrupt(player);
 
         ServerLevel from = player.serverLevel();
@@ -183,24 +191,38 @@ public final class Repatriation {
                 .withStyle(ChatFormatting.DARK_GRAY), false);
     }
 
-    // Um chão qualquer no quadrado em volta da chegada, longe dela. Sem mapa (nenhum chão), a réplica flutua na altura
-    // da chegada
+    // Um chão sorteado em volta da chegada, longe dela, entre a altura dela e 15 blocos acima (numa coluna com vários
+    // chãos nessa faixa, um deles ao acaso). Sem mapa (nenhum chão), a réplica flutua nessa faixa
     private static Vec3 replicaSpot(ServerLevel seam, Vec3 arrival) {
         RandomSource random = seam.getRandom();
+        int baseY = Mth.floor(arrival.y);
         for (int i = 0; i < PLACE_ATTEMPTS; i++) {
             int dx = random.nextIntBetweenInclusive(-SEARCH_HALF, SEARCH_HALF);
             int dz = random.nextIntBetweenInclusive(-SEARCH_HALF, SEARCH_HALF);
             if (Math.abs(dx) < MIN_DISTANCE && Math.abs(dz) < MIN_DISTANCE) {
                 continue;
             }
-            Vec3 floor = Psychosis.findFloor(seam, TheSeam.ARRIVAL_X + dx, TheSeam.ARRIVAL_Z + dz);
-            if (floor != null) {
-                return floor;
+            List<Vec3> floors = floors(seam, TheSeam.ARRIVAL_X + dx, TheSeam.ARRIVAL_Z + dz, baseY);
+            if (!floors.isEmpty()) {
+                return floors.get(random.nextInt(floors.size()));
             }
         }
         int dx = random.nextIntBetweenInclusive(MIN_DISTANCE, SEARCH_HALF) * (random.nextBoolean() ? 1 : -1);
         int dz = random.nextIntBetweenInclusive(-SEARCH_HALF, SEARCH_HALF);
-        return new Vec3(TheSeam.ARRIVAL_X + dx + 0.5, arrival.y, TheSeam.ARRIVAL_Z + dz + 0.5);
+        return new Vec3(TheSeam.ARRIVAL_X + dx + 0.5, baseY + random.nextInt(MAX_RISE + 1), TheSeam.ARRIVAL_Z + dz + 0.5);
+    }
+
+    // Os chãos da coluna entre baseY e 15 blocos acima: um bloco sólido com 2 blocos livres em cima (água conta como livre)
+    private static List<Vec3> floors(ServerLevel level, int x, int z, int baseY) {
+        List<Vec3> floors = new ArrayList<>();
+        for (int y = baseY; y <= baseY + MAX_RISE; y++) {
+            BlockPos floor = new BlockPos(x, y - 1, z);
+            VoxelShape shape = level.getBlockState(floor).getCollisionShape(level, floor);
+            if (!shape.isEmpty() && Psychosis.isFree(level, floor.above()) && Psychosis.isFree(level, floor.above(2))) {
+                floors.add(new Vec3(x + 0.5, floor.getY() + shape.max(Direction.Axis.Y), z + 0.5));
+            }
+        }
+        return floors;
     }
 
     // O chunk do corpo fica carregado enquanto ele está fora (como no Mindless Dungeon)
