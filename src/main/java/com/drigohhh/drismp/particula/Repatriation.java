@@ -8,6 +8,7 @@ import com.drigohhh.drismp.registry.particula.ParticulaRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -58,7 +59,8 @@ import java.util.UUID;
 // dela (só ele a vê; uma coluna de faíscas brancas e bolhas subindo a denuncia), e clicar nela com o botão direito.
 // Lá a fome fica cheia (para nadar correndo) e, na volta, é devolvida como estava.
 // - Achou: volta para onde o corpo ficou, com o efeito do totem da imortalidade (1 de vida, Regeneração II por 45s,
-//   Absorção II por 5s e Resistência ao Fogo por 40s, com a animação do totem). Recarga de 5 minutos a partir daí:
+//   Absorção II por 5s e Resistência ao Fogo por 40s, com as partículas e o som do totem, mas sem o totem girando na
+//   tela). Recarga de 5 minutos a partir daí:
 //   nesse tempo ele morre normalmente (inclusive caindo pelo PlayerRevive).
 // - Não achou a tempo, saiu do jogo ou o servidor caiu: volta para onde o corpo ficou e morre de vez ali, sem cair pelo
 //   PlayerRevive (os itens ficam ali, no Overworld).
@@ -83,7 +85,7 @@ public final class Repatriation {
     private static final int TOTEM_REGENERATION_TICKS = 45 * 20;
     private static final int TOTEM_ABSORPTION_TICKS = 5 * 20;
     private static final int TOTEM_FIRE_RESISTANCE_TICKS = 40 * 20;
-    private static final byte TOTEM_EVENT = 35;
+    private static final int TOTEM_PARTICLES = 120;
     // Salvo no jogador: para onde ele volta (sobrevive a sair do jogo e ao servidor cair)
     private static final String DATA_TAG = "drismp_repatriation";
 
@@ -343,9 +345,19 @@ public final class Repatriation {
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, TOTEM_REGENERATION_TICKS, 1));
         player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, TOTEM_ABSORPTION_TICKS, 1));
         player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, TOTEM_FIRE_RESISTANCE_TICKS, 0));
-        player.level().broadcastEntityEvent(player, TOTEM_EVENT);
+        totemBurst(player);
         player.setData(ParticulaRegistry.REPATRIATION_COOLDOWN_END, player.level().getGameTime() + COOLDOWN_TICKS);
         player.displayClientMessage(Component.literal("Você se repatriou").withStyle(ChatFormatting.GRAY), true);
+    }
+
+    // O totem da imortalidade sem o totem girando na tela: no vanilla, as partículas, o som e a animação vêm juntos
+    // num evento só (o 35), então aqui só as partículas e o som são mandados
+    private static void totemBurst(ServerPlayer player) {
+        ServerLevel level = (ServerLevel) player.level();
+        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + player.getBbHeight() / 2,
+                player.getZ(), TOTEM_PARTICLES, player.getBbWidth() / 2, player.getBbHeight() / 4, player.getBbWidth() / 2, 0.5);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TOTEM_USE, player.getSoundSource(),
+                1.0f, 1.0f);
     }
 
     // Morre de vez no lugar do corpo, sem cair pelo PlayerRevive, pelo golpe que o tinha matado

@@ -11,6 +11,7 @@ import com.drigohhh.drismp.registry.itens.ItensRegistry;
 import com.drigohhh.drismp.registry.maskeman.MaskemanRegistry;
 import com.drigohhh.drismp.registry.oath.OathRegistry;
 import com.drigohhh.drismp.registry.particula.ParticulaRegistry;
+import com.drigohhh.drismp.registry.mediador.MediadorRegistry;
 import com.drigohhh.drismp.pinoquio.compat.CpmCompat;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
@@ -110,6 +111,12 @@ public class DriSMP {
         // registram sozinhos via @EventBusSubscriber.
         // Os aliados vêm do FTB Teams (FtbTeamsCompat, opcional).
         ParticulaRegistry.register(modEventBus);
+
+        // === MÓDULO: O MEDIADOR FUNDAMENTAL ===
+        // HiggsMeter (Medidor de Criticalidade de Higgs: a barra e a criticalidade), Graviton, Photon (Fóton, com o
+        // caminho em PhotonPath), Gluon (Glúon) e os do cliente (HiggsClient, a barra; PhotonClient, a investida, o sumiço
+        // e o silêncio) se registram sozinhos via @EventBusSubscriber. Os aliados (MediadorAllies) vêm do FTB Teams.
+        MediadorRegistry.register(modEventBus);
 
         // === MÓDULO: JURAMENTOS (Oath, a devoção a um Deus; vale para todos os jogadores) ===
         // Oaths (as Maçãs Divinas e a cor do nome) e OathClient se registram sozinhos via @EventBusSubscriber. Os

@@ -1,6 +1,7 @@
 package com.drigohhh.drismp.particula.client;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.client.HudBars;
 import com.drigohhh.drismp.client.TintedBuffers;
 import com.drigohhh.drismp.particula.TarDomain;
 import com.drigohhh.drismp.particula.TarStock;
@@ -52,10 +53,6 @@ import java.util.Map;
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
 public final class TarClient {
     private static final ResourceLocation BAR_LAYER = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "tar_bar");
-    // A fileira de fome: 10 ícones de 9 pixels (81 de largura), uma linha de 10 pixels de altura
-    private static final int BAR_WIDTH = 81;
-    private static final int BAR_HEIGHT = 3;
-    private static final int LINE_HEIGHT = 10;
     private static final int TAR_COLOR = 0xFF1C1724;
     private static final int TAR_SHINE = 0xFF4A3F57;
 
@@ -108,8 +105,7 @@ public final class TarClient {
         event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, BAR_LAYER, TarClient::renderBar);
     }
 
-    // Do tamanho da fileira de fome (alinhada à direita, como ela), com a porcentagem à esquerda. A altura de cada fileira
-    // da direita fica em Gui.rightHeight (do NeoForge): a fome já subiu ela, esta barra sobe mais uma linha
+    // Do tamanho da fileira de fome, com a porcentagem à esquerda (o desenho é o de HudBars, o mesmo da barra de Higgs)
     private static void renderBar(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer me = minecraft.player;
@@ -117,18 +113,7 @@ public final class TarClient {
             return;
         }
         double tar = TarStock.tar(me);
-        int right = graphics.guiWidth() / 2 + 91;
-        int x = right - BAR_WIDTH;
-        int top = graphics.guiHeight() - minecraft.gui.rightHeight;
-        int y = top + 3;
-        int filled = (int) Math.round(BAR_WIDTH * tar / TarStock.MAX);
-        graphics.fill(x - 1, y - 1, right + 1, y + BAR_HEIGHT + 1, 0xCC000000);
-        graphics.fill(x, y, right, y + BAR_HEIGHT, 0x33FFFFFF);
-        graphics.fill(x, y, x + filled, y + BAR_HEIGHT, TAR_COLOR);
-        graphics.fill(x, y, x + filled, y + 1, TAR_SHINE);
-        String percent = (int) tar + "%";
-        graphics.drawString(minecraft.font, percent, x - 3 - minecraft.font.width(percent), top + 1, 0xFF9A8DAA);
-        minecraft.gui.rightHeight += LINE_HEIGHT;
+        HudBars.drawAboveFood(graphics, tar / TarStock.MAX, TAR_COLOR, TAR_SHINE, (int) tar + "%", 0xFF9A8DAA);
     }
 
     // ===== Subir pelas paredes =====

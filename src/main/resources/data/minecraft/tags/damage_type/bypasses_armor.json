@@ -7,6 +7,7 @@
     "drismp:overheat",
     "drismp:heart_lost",
     "drismp:spirit_death",
-    "drismp:tar_burst"
+    "drismp:tar_burst",
+    "drismp:gluon_critical"
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:glowstone_dust",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_foton"
+  },
+  "name": "Fóton",
+  "description": "\"A luz não pede licença para passar.\" Toque na tecla para virar luz por 0,7s: você dispara 18 blocos em linha reta para onde olha, atravessando cercas, portões de cerca, grades, vidros finos, muros e correntes, e para no primeiro bloco sólido. Nesse tempo você some, não toma dano e passa por mobs, jogadores e projéteis, deixando um rastro de faíscas. Custa 1 coxa de fome (a saturação primeiro) e enche 15% da barra de Higgs. Ao voltar, seus sentidos se reacostumam: 1s de Cegueira, Fraqueza I e silêncio total. Recarga de 7s; não funciona na criticalidade."
+}
