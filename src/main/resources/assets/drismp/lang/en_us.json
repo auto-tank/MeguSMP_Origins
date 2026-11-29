@@ -115,6 +115,7 @@
   "attribute.drismp.higgs_state": "Higgs State",
   "attribute.drismp.photon": "Photon",
   "effect.drismp.deafened": "Deafened",
+  "effect.drismp.graviton_pull": "Graviton Pull",
   "death.attack.drismp.gluon": "%1$s was imploded by %2$s",
   "death.attack.drismp.gluon.item": "%1$s was imploded by %2$s using %3$s",
   "death.attack.drismp.gluon.player": "%1$s was imploded while fighting %2$s",

@@ -115,7 +115,8 @@ public class DriSMP {
         // === MÓDULO: O MEDIADOR FUNDAMENTAL ===
         // HiggsMeter (Medidor de Criticalidade de Higgs: a barra e a criticalidade), Graviton, Photon (Fóton, com o
         // caminho em PhotonPath), Gluon (Glúon) e os do cliente (HiggsClient, a barra; PhotonClient, a investida, o sumiço
-        // e o silêncio) se registram sozinhos via @EventBusSubscriber. Os aliados (MediadorAllies) vêm do FTB Teams.
+        // e o silêncio; GravitonClient, o puxão no próprio jogador) se registram sozinhos via @EventBusSubscriber. Os
+        // aliados (MediadorAllies) vêm do FTB Teams.
         MediadorRegistry.register(modEventBus);
 
         // === MÓDULO: JURAMENTOS (Oath, a devoção a um Deus; vale para todos os jogadores) ===

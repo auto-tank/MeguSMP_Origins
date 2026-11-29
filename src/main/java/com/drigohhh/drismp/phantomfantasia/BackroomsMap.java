@@ -22,27 +22,39 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
+import com.drigohhh.drismp.particula.TheSeam;
+
 import java.nio.file.Path;
+import java.util.function.Function;
 
 // Os mapas da dimensão drismp:backrooms vêm no mod como estruturas (data/drismp/structure/<nome>.nbt) e são montados nela
-// na primeira vez que o servidor sobe com eles, no mesmo lugar de onde saíram (o canto em origin):
-// - os backrooms (Psychosis), com o 0, 0 da chegada num corredor. Todos os alvos caem no mesmo mapa;
-// - a praia dos mortos da Repatriação da Partícula de Deus (TheSeam), em volta de X 1500, Z 0. Enquanto o arquivo dela
-//   não existe no mod, nada é montado.
-// Para trocar um mapa: monte o novo num mundo, salve com /drismp_backrooms_save ou /drismp_seam_save <de> <até> (a área
-// da dimensão drismp:backrooms, de um canto ao outro, inclusivos, de qualquer dimensão em que se esteja; vai para
-// saves/<mundo>/generated/drismp/structures/<nome>.nbt, com as entidades), troque o arquivo do mod, acerte origin e
-// suba version: os mundos que já têm o mapa recebem o novo por cima. O bloco de estrutura do vanilla não serve para
-// salvar: ele salva no máximo 48 blocos de cada lado.
+// na primeira vez que o servidor sobe com eles:
+// - os backrooms (Psychosis), no mesmo lugar de onde saíram (o canto em -29, -3, -12), com o 0, 0 da chegada num
+//   corredor. Todos os alvos caem no mesmo mapa;
+// - a praia dos mortos da Repatriação da Partícula de Deus (TheSeam), centrada em X 1500, Z 0 (a chegada fica no meio
+//   do mapa) e com o fundo no chão da dimensão (y = -64; a dimensão vai até y = 63). Enquanto o arquivo dela não existe
+//   no mod, nada é montado.
+// Para trocar um mapa: monte o novo num mundo e salve com /drismp_backrooms_save ou /drismp_seam_save <de> <até> (de um
+// canto ao outro, inclusivos; vai para saves/<mundo>/generated/drismp/structures/<nome>.nbt, com as entidades). O dos
+// backrooms copia a área da dimensão drismp:backrooms, de qualquer dimensão em que se esteja; o da praia copia da
+// dimensão onde se está (ela pode ser montada em qualquer mundo). Troque o arquivo do mod e suba version: os mundos que
+// já têm o mapa recebem o novo por cima. O bloco de estrutura do vanilla não serve para salvar: ele salva no máximo 48
+// blocos de cada lado.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class BackroomsMap {
-    private record MapSpec(ResourceLocation structure, BlockPos origin, int version, String versionKey, boolean required) {}
+    // origin: o canto de menor x, y e z onde o mapa é montado, a partir do tamanho dele. fromHere: o comando de salvar
+    // copia da dimensão em que se está, e não da drismp:backrooms
+    private record MapSpec(ResourceLocation structure, Function<Vec3i, BlockPos> origin, int version, String versionKey,
+                           boolean required, boolean fromHere) {}
 
     private static final MapSpec BACKROOMS = new MapSpec(
-            ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "backrooms"), new BlockPos(-29, -3, -12), 1, "map_version", true);
-    // A origem é provisória: acertar com o canto de onde o mapa da praia for salvo
+            ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "backrooms"), size -> new BlockPos(-29, -3, -12), 1,
+            "map_version", true, false);
+    private static final int SEAM_BOTTOM_Y = -64;
     private static final MapSpec SEAM = new MapSpec(
-            ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "the_seam"), new BlockPos(1500, 0, 0), 1, "seam_version", false);
+            ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "the_seam"),
+            size -> new BlockPos(TheSeam.ARRIVAL_X - size.getX() / 2, SEAM_BOTTOM_Y, TheSeam.ARRIVAL_Z - size.getZ() / 2),
+            1, "seam_version", false, true);
 
     private BackroomsMap() {}
 
@@ -71,10 +83,11 @@ public final class BackroomsMap {
             return;
         }
         // Sem atualizar os vizinhos: portas, redstone e afins ficam exatamente como no mapa
-        template.placeInWorld(level, map.origin(), map.origin(), new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
+        BlockPos origin = map.origin().apply(template.getSize());
+        template.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
         data.versions.putInt(map.versionKey(), map.version());
         data.setDirty();
-        DriSMP.LOGGER.info("[DriSMP] Mapa {} montado (versão {})", map.structure(), map.version());
+        DriSMP.LOGGER.info("[DriSMP] Mapa {} montado em {} (versão {})", map.structure(), origin.toShortString(), map.version());
     }
 
     // ===== Salvar um mapa novo =====
@@ -95,13 +108,20 @@ public final class BackroomsMap {
     }
 
     private static int save(CommandSourceStack source, MapSpec map, BlockPos from, BlockPos to) {
-        ServerLevel level = source.getServer().getLevel(Psychosis.LEVEL);
+        ServerLevel level = map.fromHere() ? source.getLevel() : source.getServer().getLevel(Psychosis.LEVEL);
         if (level == null) {
             source.sendFailure(Component.literal("A dimensão " + Psychosis.LEVEL.location() + " não carregou"));
             return 0;
         }
         BlockPos min = BlockPos.min(from, to);
-        Vec3i size = BlockPos.max(from, to).subtract(min).offset(1, 1, 1);
+        BlockPos max = BlockPos.max(from, to);
+        Vec3i size = max.subtract(min).offset(1, 1, 1);
+        // Uma área só de ar quase sempre é a área (ou a dimensão) errada: nem salva
+        if (BlockPos.betweenClosedStream(min, max).allMatch(pos -> level.getBlockState(pos).isAir())) {
+            source.sendFailure(Component.literal("A área de " + min.toShortString() + " a " + max.toShortString() + " em "
+                    + level.dimension().location() + " só tem ar: confira os cantos e a dimensão (nada foi salvo)"));
+            return 0;
+        }
         StructureTemplateManager manager = level.getStructureManager();
         StructureTemplate template = manager.getOrCreate(map.structure());
         template.fillFromWorld(level, min, size, true, Blocks.STRUCTURE_VOID);
@@ -112,7 +132,7 @@ public final class BackroomsMap {
         }
         Path path = manager.createAndValidatePathToGeneratedStructure(map.structure(), ".nbt");
         source.sendSuccess(() -> Component.literal("Mapa salvo (" + size.getX() + "×" + size.getY() + "×" + size.getZ()
-                + ", a partir de " + min.toShortString() + "): " + path), true);
+                + ", a partir de " + min.toShortString() + " em " + level.dimension().location() + "): " + path), true);
         return 1;
     }
 

@@ -71,6 +71,14 @@ public class MediadorRegistry {
             () -> new MobEffect(MobEffectCategory.HARMFUL, 0xF2F2F2) {}
     );
 
+    // Puxado pelo Graviton: marca interna, escondida, que o servidor renova em quem está no campo (ver Graviton). O
+    // nível é a proximidade (0 na borda, Graviton.PULL_LEVELS no horizonte); o cliente do jogador faz o puxão com ela
+    // (GravitonClient)
+    public static final DeferredHolder<MobEffect, MobEffect> GRAVITON_PULL = EFFECTS.register(
+            "graviton_pull",
+            () -> new MobEffect(MobEffectCategory.HARMFUL, 0x5B2A8C) {}
+    );
+
     // gameTime em que as recargas do Fóton e do Glúon terminam (salvo com o jogador e mantido ao morrer)
     public static final Supplier<AttachmentType<Long>> PHOTON_COOLDOWN_END = ATTACHMENTS.register(
             "photon_cooldown_end",

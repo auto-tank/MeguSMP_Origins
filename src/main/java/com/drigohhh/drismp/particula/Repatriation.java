@@ -21,6 +21,7 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.EventPriority;
@@ -54,9 +56,11 @@ import java.util.Set;
 import java.util.UUID;
 
 // Repatriação (passiva da Partícula de Deus): no golpe que o mataria (antes de o PlayerRevive deixá-lo caído), ele vai
-// para a praia dos mortos (TheSeam, embaixo d'água, na dimensão dos backrooms; lá ele respira à vontade) e tem 30s para
-// achar uma réplica do próprio corpo, escondida até 100 blocos para cada lado da chegada (em X e em Z) e até 15 acima
-// dela (só ele a vê; uma coluna de faíscas brancas e bolhas subindo a denuncia), e clicar nela com o botão direito.
+// para a praia dos mortos (TheSeam, embaixo d'água, na dimensão dos backrooms; lá ele respira à vontade e tem Visão
+// Noturna) e tem 30s para achar uma réplica do próprio corpo, escondida até 100 blocos para cada lado da chegada (em X e
+// em Z) e até 15 acima dela, sempre num lugar onde ela cabe inteira, sem entrar em bloco nenhum (só ele a vê; o contorno
+// brilhante da flecha espectral e uma coluna de faíscas brancas e bolhas subindo a denunciam), e clicar nela com o botão
+// direito.
 // Lá a fome fica cheia (para nadar correndo) e, na volta, é devolvida como estava.
 // - Achou: volta para onde o corpo ficou, com o efeito do totem da imortalidade (1 de vida, Regeneração II por 45s,
 //   Absorção II por 5s e Resistência ao Fogo por 40s, com as partículas e o som do totem, mas sem o totem girando na
@@ -78,6 +82,8 @@ public final class Repatriation {
     private static final int MIN_DISTANCE = 12;
     private static final int MAX_RISE = 15;
     private static final int PLACE_ATTEMPTS = 60;
+    // A folga em volta do corpo da réplica, para os braços e a cabeça não entrarem num bloco do lado
+    private static final double BODY_MARGIN = 0.1;
     private static final int TICKET_REFRESH_TICKS = 20;
     private static final int MAX_FOOD = 20;
     private static final double VOID_MARGIN = 8.0;
@@ -165,8 +171,10 @@ public final class Repatriation {
         }
         player.clearFire();
         player.setHealth(1.0f);
-        // Respiração infinita na praia (sem ícone nem partículas); some na volta (o totem limpa os efeitos) ou na morte
+        // Respiração infinita e Visão Noturna na praia (sem ícone nem partículas); somem na volta (o totem limpa os
+        // efeitos) ou na morte. A Visão Noturna dura bem mais que a viagem: nos últimos 10s dela a tela piscaria
         player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, DURATION_TICKS + 2 * 20, 0, false, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, DURATION_TICKS + 15 * 20, 0, false, false, false));
         TarDomain.interrupt(player);
 
         ServerLevel from = player.serverLevel();
@@ -191,6 +199,8 @@ public final class Repatriation {
         Vec3 spot = replicaSpot(seam, arrival);
         RepatriationBodyEntity replica = RepatriationBodyEntity.create(player, seam, true);
         replica.moveTo(spot.x, spot.y, spot.z, replica.getYRot(), 0);
+        // O contorno da flecha espectral: só o dono a vê (ver RepatriationBodyEntity), então só ele vê o contorno
+        replica.setGlowingTag(true);
         seam.addFreshEntity(replica);
 
         TRIPS.put(player.getUUID(), new Trip(body.getUUID(), replica.getUUID(), server.overworld().getGameTime() + DURATION_TICKS, source));
@@ -200,7 +210,8 @@ public final class Repatriation {
     }
 
     // Um chão sorteado em volta da chegada, longe dela, entre a altura dela e 15 blocos acima (numa coluna com vários
-    // chãos nessa faixa, um deles ao acaso). Sem mapa (nenhum chão), a réplica flutua nessa faixa
+    // chãos nessa faixa, um deles ao acaso), onde o corpo inteiro cabe. Sem chão assim, um lugar livre qualquer nessa
+    // faixa (a réplica flutua); sem nem isso, a própria chegada
     private static Vec3 replicaSpot(ServerLevel seam, Vec3 arrival) {
         RandomSource random = seam.getRandom();
         int baseY = Mth.floor(arrival.y);
@@ -215,22 +226,42 @@ public final class Repatriation {
                 return floors.get(random.nextInt(floors.size()));
             }
         }
-        int dx = random.nextIntBetweenInclusive(MIN_DISTANCE, SEARCH_HALF) * (random.nextBoolean() ? 1 : -1);
-        int dz = random.nextIntBetweenInclusive(-SEARCH_HALF, SEARCH_HALF);
-        return new Vec3(TheSeam.ARRIVAL_X + dx + 0.5, baseY + random.nextInt(MAX_RISE + 1), TheSeam.ARRIVAL_Z + dz + 0.5);
+        for (int i = 0; i < PLACE_ATTEMPTS; i++) {
+            int dx = random.nextIntBetweenInclusive(MIN_DISTANCE, SEARCH_HALF) * (random.nextBoolean() ? 1 : -1);
+            int dz = random.nextIntBetweenInclusive(-SEARCH_HALF, SEARCH_HALF);
+            Vec3 spot = new Vec3(TheSeam.ARRIVAL_X + dx + 0.5, baseY + random.nextInt(MAX_RISE + 1), TheSeam.ARRIVAL_Z + dz + 0.5);
+            if (bodyFits(seam, spot)) {
+                return spot;
+            }
+        }
+        return arrival;
     }
 
-    // Os chãos da coluna entre baseY e 15 blocos acima: um bloco sólido com 2 blocos livres em cima (água conta como livre)
+    // Os chãos da coluna entre baseY e 15 blocos acima: um bloco com colisão e, em cima dele, espaço para o corpo inteiro
     private static List<Vec3> floors(ServerLevel level, int x, int z, int baseY) {
         List<Vec3> floors = new ArrayList<>();
         for (int y = baseY; y <= baseY + MAX_RISE; y++) {
             BlockPos floor = new BlockPos(x, y - 1, z);
             VoxelShape shape = level.getBlockState(floor).getCollisionShape(level, floor);
-            if (!shape.isEmpty() && Psychosis.isFree(level, floor.above()) && Psychosis.isFree(level, floor.above(2))) {
-                floors.add(new Vec3(x + 0.5, floor.getY() + shape.max(Direction.Axis.Y), z + 0.5));
+            if (shape.isEmpty()) {
+                continue;
+            }
+            Vec3 spot = new Vec3(x + 0.5, floor.getY() + shape.max(Direction.Axis.Y), z + 0.5);
+            if (bodyFits(level, spot)) {
+                floors.add(spot);
             }
         }
         return floors;
+    }
+
+    // O corpo (do tamanho de um jogador, com uma folga dos lados e em cima) não encosta em nenhum bloco nem fica em lava:
+    // pode estar na água e em plantas sem colisão, como algas
+    private static boolean bodyFits(ServerLevel level, Vec3 feet) {
+        AABB body = ParticulaRegistry.REPATRIATION_BODY.get().getDimensions().makeBoundingBox(feet);
+        AABB room = new AABB(body.minX - BODY_MARGIN, body.minY + 0.01, body.minZ - BODY_MARGIN,
+                body.maxX + BODY_MARGIN, body.maxY + BODY_MARGIN, body.maxZ + BODY_MARGIN);
+        return level.noCollision(room) && level.getBlockStates(room)
+                .noneMatch(state -> state.canOcclude() || state.getFluidState().is(FluidTags.LAVA));
     }
 
     // O chunk do corpo fica carregado enquanto ele está fora (como no Mindless Dungeon)

@@ -22,8 +22,9 @@ import java.util.UUID;
 // corpo do Mindless Dungeon, PsychosisBodyEntity, desenhado pelo IllusionCloneRenderer):
 // - o corpo que fica no mundo: parado no ar onde ele "morreu", um fantasma cinza e translúcido que todos veem, pingando
 //   piche e soltando as cinzas do Basalt Deltas. Intangível: nada o acerta, empurra ou machuca;
-// - a réplica na praia dos mortos: com as cores de sempre, só o dono a vê, com bolhas e uma coluna de faíscas brancas
-//   subindo (visível de longe) para ele achá-la. O clique direito dele nela o traz de volta.
+// - a réplica na praia dos mortos: com as cores de sempre, só o dono a vê, com o contorno brilhante da flecha espectral
+//   (posto em Repatriation), bolhas e uma coluna de faíscas brancas subindo (visível de longe) para ele achá-la. O
+//   clique direito dele nela o traz de volta.
 // Nenhum dos dois é salvo com o mundo; somem sozinhos quando a Repatriação acaba.
 public class RepatriationBodyEntity extends PsychosisBodyEntity {
     private static final EntityDataAccessor<Boolean> DATA_REPLICA =

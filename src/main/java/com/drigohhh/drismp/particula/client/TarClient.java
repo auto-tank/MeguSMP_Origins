@@ -14,14 +14,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Vec3i;
-import net.minecraft.util.Mth;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -46,8 +42,8 @@ import java.util.Map;
 // Partícula de Deus, lado do cliente (o estado vem dos atributos sincronizados, ver TarStock e TarDomain):
 // - a barra de piche em cima da fileira de fome;
 // - o chão pichado em volta de quem está com o Domínio de Piche, para todos verem: as faces de bloco expostas da área
-//   ficam pretas, espalhando do centro para fora como o sculk (nenhum bloco muda de verdade), com o redemoinho do Wither
-//   invulnerável bem fraco por cima;
+//   ficam cobertas por um piche preto, plano e opaco, espalhando do centro para fora como o sculk (nenhum bloco muda de
+//   verdade);
 // - quem usou o Domínio sobe pelas paredes como numa vinha;
 // - os afundados (Domínio a 100%) aparecem um pouco dentro do chão, e os mobs de piche, pretos.
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
@@ -60,14 +56,12 @@ public final class TarClient {
     // recalculadas (ou quando ele muda de bloco)
     private static final int SPREAD_TICKS = 20;
     private static final int REBUILD_TICKS = 10;
-    private static final int TAR_ALPHA = 220;
+    // A cor do piche no chão: quase preto, puxado para o roxo como a barra (preto puro parece um buraco no mundo)
+    private static final int TAR_RED = 14;
+    private static final int TAR_GREEN = 11;
+    private static final int TAR_BLUE = 18;
     // Quanto o piche fica acima da face do bloco (o bastante para não tremular de longe com a face)
     private static final float LIFT = 0.008f;
-    // O redemoinho do Wither invulnerável por cima do piche: a textura vanilla da camada de energia dele, bem mais fraca
-    // que no Wither (que usa 128) e esticada (1 volta da textura a cada 4 blocos)
-    private static final ResourceLocation SWIRL_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/wither/wither_armor.png");
-    private static final int SWIRL_BRIGHTNESS = 48;
-    private static final float SWIRL_SCALE = 0.25f;
 
     // Afundado: a fração da altura que fica dentro do chão. Mob de piche: quanto da cor sobra
     private static final float SINK_FRACTION = 0.2f;
@@ -239,33 +233,16 @@ public final class TarClient {
                 }
             }
         }
-        // O piche preto
+        // O piche: uma cobertura plana, opaca, da cor do piche
         VertexConsumer tar = buffers.getBuffer(RenderType.debugQuads());
         for (Face face : visible) {
             float[] corners = corners(face, LIFT);
             for (int i = 0; i < 12; i += 3) {
-                tar.addVertex(pose.pose(), corners[i], corners[i + 1], corners[i + 2]).setColor(0, 0, 0, TAR_ALPHA);
+                tar.addVertex(pose.pose(), corners[i], corners[i + 1], corners[i + 2])
+                        .setColor(TAR_RED, TAR_GREEN, TAR_BLUE, 255);
             }
         }
         buffers.endBatch(RenderType.debugQuads());
-        // Por cima, o redemoinho do Wither invulnerável (a camada de energia em volta dele), bem fraco e andando devagar
-        RenderType swirlType = RenderType.energySwirl(SWIRL_TEXTURE, Mth.cos(time * 0.02f) * 3.0f % 1.0f, time * 0.01f % 1.0f);
-        VertexConsumer swirl = buffers.getBuffer(swirlType);
-        for (Face face : visible) {
-            float[] corners = corners(face, LIFT * 2);
-            Vec3i normal = face.side().getNormal();
-            for (int i = 0; i < 12; i += 3) {
-                float x = corners[i];
-                float y = corners[i + 1];
-                float z = corners[i + 2];
-                float u = (face.side().getAxis() == Direction.Axis.X ? z : x) * SWIRL_SCALE;
-                float v = (face.side() == Direction.UP ? z : y) * SWIRL_SCALE;
-                swirl.addVertex(pose.pose(), x, y, z).setColor(SWIRL_BRIGHTNESS, SWIRL_BRIGHTNESS, SWIRL_BRIGHTNESS, 255)
-                        .setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT)
-                        .setNormal(pose, normal.getX(), normal.getY(), normal.getZ());
-            }
-        }
-        buffers.endBatch(swirlType);
         poseStack.popPose();
     }
 

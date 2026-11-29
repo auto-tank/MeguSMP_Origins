@@ -10,7 +10,8 @@ import net.minecraft.world.level.biome.Biome;
 // A praia dos mortos da Repatriação: uma área da mesma dimensão dos backrooms (drismp:backrooms, ver Psychosis), em
 // volta de X 1500, Z 0, com o bioma The Seam. Os biomas da dimensão vêm em quadrados de 512 blocos (o gerador em
 // data/drismp/dimension/backrooms.json): The Seam vai de X 1024 a 2047 e de Z -512 a 511; em volta do mapa dos
-// backrooms (X e Z de -512 a 511) fica o bioma The Backrooms. O mapa da praia é montado pelo BackroomsMap. The Seam tem
+// backrooms (X e Z de -512 a 511) fica o bioma The Backrooms. O mapa da praia é montado pelo BackroomsMap, centrado na
+// chegada e com o fundo em y = -64. The Seam tem
 // as cores de água do oceano quente e a música de debaixo d'água (tag minecraft:plays_underwater_music).
 public final class TheSeam {
     public static final ResourceKey<Biome> BIOME =

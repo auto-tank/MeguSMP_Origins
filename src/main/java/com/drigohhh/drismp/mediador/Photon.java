@@ -38,8 +38,8 @@ import java.util.UUID;
 // 18 blocos em linha reta para onde olha (o caminho é o de PhotonPath: atravessa cercas, grades, vidros finos, muros e
 // correntes). Nesse tempo ele some (o corpo, a armadura e o item), não toma dano e passa por mobs, jogadores e
 // projéteis, deixando um rastro de faíscas brancas. Gasta 1 coxa de fome (a saturação primeiro) e enche 15% da barra de
-// Higgs. Ao voltar, 1s de Cegueira, Fraqueza I e silêncio (o efeito escondido drismp:deafened). Recarga de 7s; não
-// funciona na criticalidade.
+// Higgs. Ao voltar, 1s de Cegueira e Fraqueza I e 3s de silêncio (o efeito escondido drismp:deafened). Recarga de 7s;
+// não funciona na criticalidade.
 // Quem anda é o cliente dele (PhotonClient), sem colisão, pelo mesmo caminho; o servidor também fica sem colisão para
 // aceitar o movimento, mas confere a cada tick que ele não entrou num bloco que não é vazado nem foi longe demais.
 @EventBusSubscriber(modid = DriSMP.MODID)
@@ -49,6 +49,8 @@ public final class Photon {
     // 4 de exaustão = 1 ponto de fome (ou de saturação)
     private static final float EXHAUSTION = 8.0f;
     private static final int AFTER_TICKS = 20;
+    // O silêncio dura mais que a cegueira e a fraqueza: com 1s quase não dava para notar a falta de som
+    private static final int DEAF_TICKS = 3 * 20;
     // O cliente começa a andar um pouco depois do servidor (a latência): a investida dura o caminho e, no máximo, mais
     // esse tanto esperando ele chegar
     private static final int GRACE_TICKS = 20;
@@ -198,7 +200,7 @@ public final class Photon {
         }
         player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, AFTER_TICKS, 0, false, false, true));
         player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, AFTER_TICKS, 0, false, false, true));
-        player.addEffect(new MobEffectInstance(MediadorRegistry.DEAFENED, AFTER_TICKS, 0, false, false, false));
+        player.addEffect(new MobEffectInstance(MediadorRegistry.DEAFENED, DEAF_TICKS, 0, false, false, false));
         flash(player);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE,
                 SoundSource.PLAYERS, 1.0f, 1.5f);
