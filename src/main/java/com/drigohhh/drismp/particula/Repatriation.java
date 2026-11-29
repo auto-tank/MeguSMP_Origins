@@ -28,6 +28,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -54,7 +55,8 @@ import java.util.UUID;
 // Repatriação (passiva da Partícula de Deus): no golpe que o mataria (antes de o PlayerRevive deixá-lo caído), ele vai
 // para a praia dos mortos (TheSeam, embaixo d'água, na dimensão dos backrooms; lá ele respira à vontade) e tem 30s para
 // achar uma réplica do próprio corpo, escondida até 100 blocos para cada lado da chegada (em X e em Z) e até 15 acima
-// dela (só ele a vê; só umas bolhas leves a denunciam), e clicar nela com o botão direito.
+// dela (só ele a vê; uma coluna de faíscas brancas e bolhas subindo a denuncia), e clicar nela com o botão direito.
+// Lá a fome fica cheia (para nadar correndo) e, na volta, é devolvida como estava.
 // - Achou: volta para onde o corpo ficou, com o efeito do totem da imortalidade (1 de vida, Regeneração II por 45s,
 //   Absorção II por 5s e Resistência ao Fogo por 40s, com a animação do totem). Recarga de 5 minutos a partir daí:
 //   nesse tempo ele morre normalmente (inclusive caindo pelo PlayerRevive).
@@ -75,6 +77,7 @@ public final class Repatriation {
     private static final int MAX_RISE = 15;
     private static final int PLACE_ATTEMPTS = 60;
     private static final int TICKET_REFRESH_TICKS = 20;
+    private static final int MAX_FOOD = 20;
     private static final double VOID_MARGIN = 8.0;
     // O totem da imortalidade
     private static final int TOTEM_REGENERATION_TICKS = 45 * 20;
@@ -176,6 +179,9 @@ public final class Repatriation {
         data.putDouble("Z", player.getZ());
         data.putFloat("YRot", player.getYRot());
         data.putFloat("XRot", player.getXRot());
+        // A fome de agora: na praia ela fica cheia (para nadar correndo) e na volta é devolvida como estava
+        data.putInt("Food", player.getFoodData().getFoodLevel());
+        data.putFloat("Saturation", player.getFoodData().getSaturationLevel());
         player.getPersistentData().put(DATA_TAG, data);
 
         Vec3 arrival = Psychosis.findArrival(seam, TheSeam.ARRIVAL_X, TheSeam.ARRIVAL_Z);
@@ -258,9 +264,14 @@ public final class Repatriation {
             Trip trip = entry.getValue();
             if (player == null) {
                 TRIPS.remove(entry.getKey());
-            } else if (now >= trip.endsAt() || !Psychosis.isBackrooms(player.level())) {
+                continue;
+            }
+            if (now >= trip.endsAt() || !Psychosis.isBackrooms(player.level())) {
                 fail(player);
-            } else if (now % TICKET_REFRESH_TICKS == 0) {
+                continue;
+            }
+            keepFed(player);
+            if (now % TICKET_REFRESH_TICKS == 0) {
                 RepatriationBodyEntity body = body(server, player, trip);
                 if (body != null) {
                     keepLoaded((ServerLevel) body.level(), body.blockPosition());
@@ -270,6 +281,13 @@ public final class Repatriation {
                         .withStyle(seconds <= 5 ? ChatFormatting.RED : ChatFormatting.DARK_GRAY), true);
             }
         }
+    }
+
+    // Saturação infinita na praia: a fome fica cheia para ele poder nadar correndo pela região toda
+    private static void keepFed(ServerPlayer player) {
+        FoodData food = player.getFoodData();
+        food.setFoodLevel(MAX_FOOD);
+        food.setSaturation(MAX_FOOD);
     }
 
     // Quem cai no vazio da praia volta para a chegada dela (HIGHEST: antes da regra dos backrooms, que mandaria para a
@@ -369,6 +387,10 @@ public final class Repatriation {
         }
         player.closeContainer();
         teleport(player, level, pos, data.getFloat("YRot"), data.getFloat("XRot"));
+        if (data.contains("Food")) {
+            player.getFoodData().setFoodLevel(data.getInt("Food"));
+            player.getFoodData().setSaturation(data.getFloat("Saturation"));
+        }
     }
 
     @Nullable

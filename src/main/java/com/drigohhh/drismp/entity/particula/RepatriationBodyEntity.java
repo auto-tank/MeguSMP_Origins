@@ -22,8 +22,8 @@ import java.util.UUID;
 // corpo do Mindless Dungeon, PsychosisBodyEntity, desenhado pelo IllusionCloneRenderer):
 // - o corpo que fica no mundo: parado no ar onde ele "morreu", um fantasma cinza e translúcido que todos veem, pingando
 //   piche e soltando as cinzas do Basalt Deltas. Intangível: nada o acerta, empurra ou machuca;
-// - a réplica na praia dos mortos: com as cores de sempre, só o dono a vê, e só umas bolhas leves a denunciam. O clique
-//   direito dele nela o traz de volta.
+// - a réplica na praia dos mortos: com as cores de sempre, só o dono a vê, com bolhas e uma coluna de faíscas brancas
+//   subindo (visível de longe) para ele achá-la. O clique direito dele nela o traz de volta.
 // Nenhum dos dois é salvo com o mundo; somem sozinhos quando a Repatriação acaba.
 public class RepatriationBodyEntity extends PsychosisBodyEntity {
     private static final EntityDataAccessor<Boolean> DATA_REPLICA =
@@ -77,12 +77,13 @@ public class RepatriationBodyEntity extends PsychosisBodyEntity {
             if (tickCount % 6 == 0) {
                 level.sendParticles(ParticleTypes.WHITE_ASH, getX(), y, getZ(), 2, getBbWidth(), getBbHeight() / 2, getBbWidth(), 0.0);
             }
-        } else if (tickCount % 10 == 0) {
-            // Só o dono vê as bolhas (e a própria réplica)
+        } else if (tickCount % 4 == 0) {
+            // Só o dono vê a réplica e o sinal dela: bolhas e uma coluna de faíscas brancas subindo, visível de longe
             UUID owner = getOwnerUUID();
             ServerPlayer player = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
             if (player != null && player.level() == level) {
-                level.sendParticles(player, ParticleTypes.BUBBLE, false, getX(), getY() + 1.2, getZ(), 1, 0.2, 0.4, 0.2, 0.01);
+                level.sendParticles(player, ParticleTypes.BUBBLE_COLUMN_UP, true, getX(), getY() + 1.0, getZ(), 2, 0.3, 0.6, 0.3, 0.0);
+                level.sendParticles(player, ParticleTypes.END_ROD, true, getX(), getY() + 2.0, getZ(), 0, 0.0, 1.0, 0.0, 0.12);
             }
         }
     }
