@@ -64,7 +64,8 @@ public final class TarClient {
     private static final int SPREAD_TICKS = 20;
     private static final int REBUILD_TICKS = 10;
     private static final int TAR_ALPHA = 220;
-    private static final float LIFT = 0.004f;
+    // Quanto o piche fica acima da face do bloco (o bastante para não tremular de longe com a face)
+    private static final float LIFT = 0.008f;
     // O redemoinho do Wither invulnerável por cima do piche: a textura vanilla da camada de energia dele, bem mais fraca
     // que no Wither (que usa 128) e esticada (1 volta da textura a cada 4 blocos)
     private static final ResourceLocation SWIRL_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/wither/wither_armor.png");
@@ -182,7 +183,9 @@ public final class TarClient {
         });
     }
 
-    // As faces de bloco à mostra na área (o topo de qualquer bloco sólido e os lados dos blocos inteiros)
+    // As faces de bloco à mostra na área: o topo de qualquer bloco opaco (terra, pedra, lajes...) e os lados dos cubos
+    // opacos inteiros. Folhas, vidro, grades e afins não são pintados (o preto cobriria os buracos deles e viraria um
+    // quadrado escuro no meio da folhagem) e contam como abertos: o chão embaixo deles é pintado
     private static List<Face> collectFaces(ClientLevel level, BlockPos center, int radius) {
         List<Face> faces = new ArrayList<>();
         double reach = (radius + 0.5) * (radius + 0.5);
@@ -196,7 +199,7 @@ public final class TarClient {
                 for (int dy = -TarDomain.BELOW; dy <= TarDomain.ABOVE; dy++) {
                     BlockPos pos = center.offset(dx, dy, dz);
                     BlockState state = level.getBlockState(pos);
-                    if (state.isAir()) {
+                    if (state.isAir() || !state.canOcclude()) {
                         continue;
                     }
                     VoxelShape shape = state.getCollisionShape(level, pos);
@@ -205,15 +208,15 @@ public final class TarClient {
                     }
                     double flat = Math.sqrt(distance);
                     neighbor.setWithOffset(pos, Direction.UP);
-                    if (!level.getBlockState(neighbor).isCollisionShapeFullBlock(level, neighbor)) {
+                    if (!level.getBlockState(neighbor).isSolidRender(level, neighbor)) {
                         faces.add(new Face(pos, Direction.UP, (float) Math.min(1.0, shape.max(Direction.Axis.Y)), flat));
                     }
-                    if (!state.isCollisionShapeFullBlock(level, pos)) {
+                    if (!state.isSolidRender(level, pos)) {
                         continue;
                     }
                     for (Direction side : Direction.Plane.HORIZONTAL) {
                         neighbor.setWithOffset(pos, side);
-                        if (!level.getBlockState(neighbor).isCollisionShapeFullBlock(level, neighbor)) {
+                        if (!level.getBlockState(neighbor).isSolidRender(level, neighbor)) {
                             faces.add(new Face(pos, side, 1.0f, flat));
                         }
                     }
