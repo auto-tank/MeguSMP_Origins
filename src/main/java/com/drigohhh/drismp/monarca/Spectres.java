@@ -1,6 +1,8 @@
 package com.drigohhh.drismp.monarca;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.compat.FtbTeamsCompat;
+import com.drigohhh.drismp.compat.SummonerCompat;
 import com.drigohhh.drismp.item.monarca.SpectralOrbItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -22,7 +24,6 @@ import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.EnderMan;
-import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -46,13 +47,17 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import javax.annotation.Nullable;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 // Espectros da Utopia Assombrada: o mob do orbe volta com a IA original de luta dele (o esqueleto atira, a aranha
 // pula...), mas escolhe alvos e segue o dono como um lobo domesticado: ataca quem atinge o dono, quem o dono atinge
-// e quem atinge o próprio espectro.
+// e quem atinge o próprio espectro. Nunca ataca o dono, os jogadores do time dele (FTB Teams) nem os espectros deles;
+// o que um espectro invoca (vexes, os mortos do Necromante do Iron's Spells...) vira espectro também.
 // Espectros são temporários: não deixam drops nem XP, não se dividem, não se convertem e somem com o tempo,
 // se o dono morrer, sair do servidor ou trocar de dimensão.
 @EventBusSubscriber(modid = DriSMP.MODID)
@@ -67,6 +72,8 @@ public final class Spectres {
 
     // Espectros vivos, pelo UUID do mob (só no servidor)
     private static final Map<UUID, Spectre> ACTIVE = new HashMap<>();
+    // Invocações de espectros que viram espectro no próximo tick (ver onChangeTarget)
+    private static final Set<Mob> PENDING_SUMMONS = new HashSet<>();
 
     private Spectres() {}
 
@@ -187,8 +194,8 @@ public final class Spectres {
         return spectre == null ? null : spectre.owner();
     }
 
-    // O dono e os espectros dele nunca se machucam nem se escolhem como alvo.
-    // Pelo menos um dos dois precisa ser espectro: dano do jogador nele mesmo continua normal.
+    // O dono, os jogadores do time dele (FTB Teams, ver FtbTeamsCompat) e os espectros de todos eles nunca se machucam
+    // nem se escolhem como alvo. Pelo menos um dos dois precisa ser espectro: dano entre jogadores continua normal.
     private static boolean areAllies(Entity a, @Nullable Entity b) {
         if (b == null || a.level().isClientSide) {
             return false;
@@ -200,7 +207,7 @@ public final class Spectres {
         }
         ServerPlayer ownerA = spectreOwnerA != null ? spectreOwnerA : a instanceof ServerPlayer player ? player : null;
         ServerPlayer ownerB = spectreOwnerB != null ? spectreOwnerB : b instanceof ServerPlayer player ? player : null;
-        return ownerA != null && ownerA == ownerB;
+        return ownerA != null && ownerB != null && FtbTeamsCompat.sameTeam(ownerA.getUUID(), ownerB.getUUID());
     }
 
     private static void vanish(Mob mob) {
@@ -214,6 +221,14 @@ public final class Spectres {
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
+        if (!PENDING_SUMMONS.isEmpty()) {
+            for (Mob mob : List.copyOf(PENDING_SUMMONS)) {
+                if (mob.isAlive() && !mob.isRemoved()) {
+                    bindSummon(mob);
+                }
+            }
+            PENDING_SUMMONS.clear();
+        }
         Iterator<Spectre> it = ACTIVE.values().iterator();
         while (it.hasNext()) {
             Spectre spectre = it.next();
@@ -254,11 +269,17 @@ public final class Spectres {
             event.setCanceled(true);
             return;
         }
-        // Vexes invocados por um evocador espectral lutam do mesmo lado, sem contar no limite
-        if (entity instanceof Vex vex && !ACTIVE.containsKey(vex.getUUID())) {
-            ServerPlayer owner = ownerOf(vex.getOwner());
+        bindSummon(entity);
+    }
+
+    // O que um espectro invoca (vexes do evocador, os mortos do Necromante do Iron's Spells...) luta do mesmo lado, sem
+    // contar no limite: vira espectro também. Na hora em que nasce ou, se o invocador ainda não estava marcado, na
+    // primeira vez que escolhe um alvo
+    private static void bindSummon(Entity entity) {
+        if (entity instanceof Mob mob && !ACTIVE.containsKey(mob.getUUID())) {
+            ServerPlayer owner = ownerOf(SummonerCompat.summonerOf(mob));
             if (owner != null) {
-                bind(vex, owner, null);
+                bind(mob, owner, null);
             }
         }
     }
@@ -272,9 +293,35 @@ public final class Spectres {
 
     @SubscribeEvent
     public static void onChangeTarget(LivingChangeTargetEvent event) {
-        if (isSpectre(event.getEntity()) && areAllies(event.getEntity(), event.getNewAboutToBeSetTarget())) {
+        LivingEntity entity = event.getEntity();
+        LivingEntity target = event.getNewAboutToBeSetTarget();
+        if (entity.level().isClientSide) {
+            return;
+        }
+        if (!isSpectre(entity) && entity instanceof Mob mob) {
+            // Invocação de um espectro que ainda não virou espectro: vira no próximo tick (agora a IA dela está no meio
+            // do tick e não pode ser trocada), e já não mira o lado do dono
+            ServerPlayer owner = ownerOf(SummonerCompat.summonerOf(mob));
+            if (owner != null) {
+                PENDING_SUMMONS.add(mob);
+                if (target != null && isOnSide(owner, target)) {
+                    event.setNewAboutToBeSetTarget(null);
+                }
+            }
+            return;
+        }
+        if (isSpectre(entity) && areAllies(entity, target)) {
             event.setNewAboutToBeSetTarget(null);
         }
+    }
+
+    // Do lado do dono: ele, os jogadores do time dele e os espectros de todos eles
+    private static boolean isOnSide(ServerPlayer owner, Entity entity) {
+        ServerPlayer other = ownerOf(entity);
+        if (other == null && entity instanceof ServerPlayer player) {
+            other = player;
+        }
+        return other != null && FtbTeamsCompat.sameTeam(owner.getUUID(), other.getUUID());
     }
 
     @SubscribeEvent
@@ -335,6 +382,7 @@ public final class Spectres {
     public static void onServerStopping(ServerStoppingEvent event) {
         ACTIVE.values().forEach(spectre -> spectre.mob().discard());
         ACTIVE.clear();
+        PENDING_SUMMONS.clear();
     }
 
     // A partir daqui, a IA é a do lobo domesticado do vanilla (Wolf, OwnerHurtByTargetGoal, OwnerHurtTargetGoal,
