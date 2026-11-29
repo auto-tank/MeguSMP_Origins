@@ -60,7 +60,8 @@ import java.util.Map;
 import java.util.UUID;
 
 // A psicose do Mindless Dungeon: a dimensão drismp:backrooms (dimension, dimension_type, noise_settings e biome nos JSONs
-// de data/drismp: o mesmo horário do Overworld; a ambiência em loop para quem está nela fica em MindlessDungeonClient) e
+// de data/drismp: o horário fica parado em 10500, fim de tarde; a ambiência em loop para quem está nela fica em
+// MindlessDungeonClient) e
 // as idas até ela. O mapa vem do mod e é montado pelo BackroomsMap. A mesma dimensão tem, longe dali, a praia dos mortos
 // da Partícula de Deus (TheSeam, Repatriation): as regras de lá dentro (sem dano, sem quebrar nem usar itens) valem lá
 // também.

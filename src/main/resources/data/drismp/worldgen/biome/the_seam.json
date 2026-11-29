@@ -5,8 +5,14 @@
   "effects": {
     "fog_color": 12638463,
     "sky_color": 7907327,
-    "water_color": 4566514,
-    "water_fog_color": 267827
+    "water_color": 4445678,
+    "water_fog_color": 270131,
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    }
   },
   "spawners": {},
   "spawn_costs": {},
