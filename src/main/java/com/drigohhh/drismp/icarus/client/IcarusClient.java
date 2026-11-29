@@ -18,9 +18,12 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 // Réplica de Ícarus, lado do cliente.
 // - Põe as asas de metal (MetalWingsLayer) no desenho dos dois tipos de jogador (braço largo e fino).
+// - Esconde o efeito interno Molhado (drismp:wet) da lista de efeitos do inventário e do HUD.
 // - Apagão do O conhecimento é o seu sol: enquanto a Réplica está com Cegueira, a névoa fica a ~4 blocos (a vanilla
 //   fica em 5), nas mesmas proporções da Cegueira vanilla, como os olhos atrofiados do Sculk Demon. No último segundo
 //   a Cegueira vanilla volta a cuidar da névoa, que se abre aos poucos. Assim como no Sculk Demon, só funciona com o
@@ -40,6 +43,21 @@ public final class IcarusClient {
                 playerRenderer.addLayer(new MetalWingsLayer(playerRenderer, event.getEntityModels()));
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void onRegisterClientExtensions(RegisterClientExtensionsEvent event) {
+        event.registerMobEffect(new IClientMobEffectExtensions() {
+            @Override
+            public boolean isVisibleInInventory(MobEffectInstance instance) {
+                return false;
+            }
+
+            @Override
+            public boolean isVisibleInGui(MobEffectInstance instance) {
+                return false;
+            }
+        }, IcarusRegistry.WET.get());
     }
 
     // LOWEST: depois de qualquer outro mod que mexa na névoa, para os 4 blocos serem a palavra final

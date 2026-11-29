@@ -3,6 +3,7 @@
   "entity.drismp.test_blood_sphere": "Esfera Sangrenta (Teste)",
   "entity.drismp.test_plasma_bite": "Mordida Plasmática (Teste)",
   "effect.drismp.heal_cut": "Corta-Cura",
+  "effect.drismp.wet": "Molhado",
   "effect.drismp.oxidation": "Oxidação",
   "death.attack.drismp.blood_siphon": "%1$s teve o sangue drenado por %2$s",
   "death.attack.drismp.blood_siphon.item": "%1$s teve o sangue drenado por %2$s usando %3$s",

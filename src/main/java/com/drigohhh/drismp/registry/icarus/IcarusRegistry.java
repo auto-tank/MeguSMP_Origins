@@ -2,6 +2,8 @@ package com.drigohhh.drismp.registry.icarus;
 
 import com.drigohhh.drismp.DriSMP;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
@@ -23,8 +25,20 @@ public class IcarusRegistry {
             () -> new RangedAttribute("attribute.drismp.metal_wings", 0.0, 0.0, 2.0).setSyncable(true)
     );
 
+    public static final DeferredRegister<MobEffect> EFFECTS =
+            DeferredRegister.create(BuiltInRegistries.MOB_EFFECT, DriSMP.MODID);
+
+    // Molhado: marca interna, escondida (sem ícone, partículas nem linha no inventário), que o DriSMP põe na Réplica
+    // enquanto ela está na água ou na chuva (IcarusWater). O power A água foi seu único erro de cálculo usa
+    // neoorigins:has_effect nela no lugar do neoorigins:in_rain, que falha em vários blocos (ver IcarusWater).
+    public static final DeferredHolder<MobEffect, MobEffect> WET = EFFECTS.register(
+            "wet",
+            () -> new MobEffect(MobEffectCategory.NEUTRAL, 0x3F76E4) {}
+    );
+
     public static void register(IEventBus modBus) {
         ATTRIBUTES.register(modBus);
+        EFFECTS.register(modBus);
         modBus.addListener(IcarusRegistry::onAttributeModification);
     }
 
