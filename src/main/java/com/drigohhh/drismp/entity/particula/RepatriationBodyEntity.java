@@ -23,7 +23,7 @@ import java.util.UUID;
 // - o corpo que fica no mundo: parado no ar onde ele "morreu", um fantasma cinza e translúcido que todos veem, pingando
 //   piche e soltando as cinzas do Basalt Deltas. Intangível: nada o acerta, empurra ou machuca;
 // - a réplica na praia dos mortos: com as cores de sempre, só o dono a vê, com o contorno brilhante da flecha espectral
-//   (posto em Repatriation), bolhas e uma coluna de faíscas brancas subindo (visível de longe) para ele achá-la. O
+//   (sem tempo para acabar), bolhas e uma coluna de faíscas brancas subindo (visível de longe) para ele achá-la. O
 //   clique direito dele nela o traz de volta.
 // Nenhum dos dois é salvo com o mundo; somem sozinhos quando a Repatriação acaba.
 public class RepatriationBodyEntity extends PsychosisBodyEntity {
@@ -41,6 +41,9 @@ public class RepatriationBodyEntity extends PsychosisBodyEntity {
         body.copyOwner(owner);
         body.entityData.set(DATA_REPLICA, replica);
         body.setNoGravity(true);
+        // O contorno da flecha espectral: não é um efeito com tempo, dura enquanto a réplica existir (e o tick o põe de
+        // volta se algo tirar). Só o dono vê a réplica, então só ele vê o contorno
+        body.setGlowingTag(replica);
         return body;
     }
 
@@ -78,6 +81,8 @@ public class RepatriationBodyEntity extends PsychosisBodyEntity {
             if (tickCount % 6 == 0) {
                 level.sendParticles(ParticleTypes.WHITE_ASH, getX(), y, getZ(), 2, getBbWidth(), getBbHeight() / 2, getBbWidth(), 0.0);
             }
+        } else if (!hasGlowingTag()) {
+            setGlowingTag(true);
         } else if (tickCount % 4 == 0) {
             // Só o dono vê a réplica e o sinal dela: bolhas e uma coluna de faíscas brancas subindo, visível de longe
             UUID owner = getOwnerUUID();

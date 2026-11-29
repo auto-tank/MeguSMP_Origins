@@ -57,7 +57,7 @@ import java.util.UUID;
 
 // Repatriação (passiva da Partícula de Deus): no golpe que o mataria (antes de o PlayerRevive deixá-lo caído), ele vai
 // para a praia dos mortos (TheSeam, embaixo d'água, na dimensão dos backrooms; lá ele respira à vontade e tem Visão
-// Noturna) e tem 30s para achar uma réplica do próprio corpo, escondida até 100 blocos para cada lado da chegada (em X e
+// Noturna) e tem 60s para achar uma réplica do próprio corpo, escondida até 70 blocos para cada lado da chegada (em X e
 // em Z) e até 15 acima dela, sempre num lugar onde ela cabe inteira, sem entrar em bloco nenhum (só ele a vê; o contorno
 // brilhante da flecha espectral e uma coluna de faíscas brancas e bolhas subindo a denunciam), e clicar nela com o botão
 // direito.
@@ -74,11 +74,11 @@ import java.util.UUID;
 // - O vazio e o /kill (dano que ignora invulnerabilidade) matam direto, sem Repatriação.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class Repatriation {
-    private static final int DURATION_TICKS = 30 * 20;
+    private static final int DURATION_TICKS = 60 * 20;
     private static final int COOLDOWN_TICKS = 5 * 60 * 20;
-    // A réplica fica até 100 blocos para cada lado da chegada (em X e em Z), mas não colada nela, num chão entre a altura
+    // A réplica fica até 70 blocos para cada lado da chegada (em X e em Z), mas não colada nela, num chão entre a altura
     // da chegada e 15 blocos acima
-    private static final int SEARCH_HALF = 100;
+    private static final int SEARCH_HALF = 70;
     private static final int MIN_DISTANCE = 12;
     private static final int MAX_RISE = 15;
     private static final int PLACE_ATTEMPTS = 60;
@@ -199,8 +199,6 @@ public final class Repatriation {
         Vec3 spot = replicaSpot(seam, arrival);
         RepatriationBodyEntity replica = RepatriationBodyEntity.create(player, seam, true);
         replica.moveTo(spot.x, spot.y, spot.z, replica.getYRot(), 0);
-        // O contorno da flecha espectral: só o dono a vê (ver RepatriationBodyEntity), então só ele vê o contorno
-        replica.setGlowingTag(true);
         seam.addFreshEntity(replica);
 
         TRIPS.put(player.getUUID(), new Trip(body.getUUID(), replica.getUUID(), server.overworld().getGameTime() + DURATION_TICKS, source));

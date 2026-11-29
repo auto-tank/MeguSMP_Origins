@@ -47,6 +47,8 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.BlockGrowFeatureEvent;
+import net.neoforged.neoforge.event.level.block.CropGrowEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -408,6 +410,23 @@ public final class Psychosis {
         if (event.getSpawner() == null && isBackrooms(event.getLevel().getLevel())
                 && (mob instanceof Enemy || mob.getType().getCategory() == MobCategory.MONSTER)) {
             event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
+        }
+    }
+
+    // Nada cresce sozinho na dimensão, para os mapas ficarem como foram montados: tudo que cresce pelo random tick
+    // (algas, vinhas de caverna, plantações, cana, bambu, cactos...) passa por aqui. O farelo de osso continua valendo
+    @SubscribeEvent
+    public static void onCropGrow(CropGrowEvent.Pre event) {
+        if (event.getLevel() instanceof Level level && isBackrooms(level)) {
+            event.setResult(CropGrowEvent.Pre.Result.DO_NOT_GROW);
+        }
+    }
+
+    // Nem mudas viram árvores, nem cogumelos e fungos viram gigantes
+    @SubscribeEvent
+    public static void onGrowFeature(BlockGrowFeatureEvent event) {
+        if (event.getLevel() instanceof Level level && isBackrooms(level)) {
+            event.setCanceled(true);
         }
     }
 
