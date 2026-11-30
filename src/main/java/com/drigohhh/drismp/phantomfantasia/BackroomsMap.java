@@ -13,6 +13,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
@@ -21,10 +23,14 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import com.drigohhh.drismp.particula.TheSeam;
 
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.function.Function;
 
 // Os mapas da dimensão drismp:backrooms vêm no mod como estruturas (data/drismp/structure/<nome>.nbt) e são montados nela
@@ -34,6 +40,8 @@ import java.util.function.Function;
 // - a praia dos mortos da Repatriação da Partícula de Deus (TheSeam), centrada em X 1500, Z 0 (a chegada fica no meio
 //   do mapa) e com o fundo no chão da dimensão (y = -64; a dimensão vai até y = 63). Enquanto o arquivo dela não existe
 //   no mod, nada é montado.
+// A montagem é feita em fatias, uma por tick, logo depois que o servidor sobe (o The Seam leva alguns segundos), e o mapa
+// sai exatamente como foi salvo: nada escorre, cai nem se reconecta.
 // Para trocar um mapa: monte o novo num mundo e salve com /drismp_backrooms_save ou /drismp_seam_save <de> <até> (de um
 // canto ao outro, inclusivos; vai para saves/<mundo>/generated/drismp/structures/<nome>.nbt, com as entidades). O dos
 // backrooms copia a área da dimensão drismp:backrooms, de qualquer dimensão em que se esteja; o da praia copia da
@@ -56,22 +64,50 @@ public final class BackroomsMap {
             size -> new BlockPos(TheSeam.ARRIVAL_X - size.getX() / 2, SEAM_BOTTOM_Y, TheSeam.ARRIVAL_Z - size.getZ() / 2),
             1, "seam_version", false, true);
 
+    // Um tick monta uma fatia de 32 blocos em X (com a altura e o Z inteiros). O The Seam tem mais de 5 milhões de
+    // blocos (o ar conta): montado num tick só, ele passa dos 60s e o watchdog derruba o servidor
+    private static final int SLICE_WIDTH = 32;
+
+    // Um mapa sendo montado, fatia por fatia (só no servidor)
+    private static final class Job {
+        final ServerLevel level;
+        final MapData data;
+        final MapSpec map;
+        final StructureTemplate template;
+        final BlockPos origin;
+        final BoundingBox area;
+        int nextX;
+
+        Job(ServerLevel level, MapData data, MapSpec map, StructureTemplate template, BlockPos origin, BoundingBox area) {
+            this.level = level;
+            this.data = data;
+            this.map = map;
+            this.template = template;
+            this.origin = origin;
+            this.area = area;
+            this.nextX = area.minX();
+        }
+    }
+
+    private static final Deque<Job> JOBS = new ArrayDeque<>();
+
     private BackroomsMap() {}
 
     // ===== Montagem =====
 
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
+        JOBS.clear();
         ServerLevel level = event.getServer().getLevel(Psychosis.LEVEL);
         if (level == null) {
             return;
         }
         MapData data = level.getDataStorage().computeIfAbsent(MapData.FACTORY, MapData.NAME);
-        place(level, data, BACKROOMS);
-        place(level, data, SEAM);
+        queue(level, data, BACKROOMS);
+        queue(level, data, SEAM);
     }
 
-    private static void place(ServerLevel level, MapData data, MapSpec map) {
+    private static void queue(ServerLevel level, MapData data, MapSpec map) {
         if (data.versions.getInt(map.versionKey()) >= map.version()) {
             return;
         }
@@ -82,12 +118,59 @@ public final class BackroomsMap {
             }
             return;
         }
-        // Sem atualizar os vizinhos: portas, redstone e afins ficam exatamente como no mapa
-        BlockPos origin = map.origin().apply(template.getSize());
-        template.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
-        data.versions.putInt(map.versionKey(), map.version());
-        data.setDirty();
-        DriSMP.LOGGER.info("[DriSMP] Mapa {} montado em {} (versão {})", map.structure(), origin.toShortString(), map.version());
+        Vec3i size = template.getSize();
+        BlockPos origin = map.origin().apply(size);
+        BoundingBox area = BoundingBox.fromCorners(origin, origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1));
+        JOBS.add(new Job(level, data, map, template, origin, area));
+        int slices = (size.getX() + SLICE_WIDTH - 1) / SLICE_WIDTH;
+        DriSMP.LOGGER.info("[DriSMP] Montando o mapa {} em {} ({}×{}×{}, em {} partes, uma por tick)", map.structure(),
+                origin.toShortString(), size.getX(), size.getY(), size.getZ(), slices);
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        Job job = JOBS.peek();
+        if (job == null) {
+            return;
+        }
+        BoundingBox area = job.area;
+        int maxX = Math.min(job.nextX + SLICE_WIDTH - 1, area.maxX());
+        BoundingBox slice = new BoundingBox(job.nextX, area.minY(), area.minZ(), maxX, area.maxY(), area.maxZ());
+        // Exatamente como no mapa: sem mexer na água dos blocos (o mapa já traz quais estão alagados; o tratamento do
+        // vanilla é o que deixava a montagem lentíssima num mapa embaixo d'água), sem recalcular os blocos vizinhos (portas,
+        // cercas, redstone e afins ficam como foram salvos) e sem atualizar os vizinhos. As entidades da fatia vêm junto
+        StructurePlaceSettings settings = new StructurePlaceSettings()
+                .setBoundingBox(slice)
+                .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING)
+                .setKnownShape(true);
+        job.template.placeInWorld(job.level, job.origin, job.origin, settings, job.level.getRandom(),
+                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        // Colocar a água e a areia agenda um tick para cada bloco (milhões, na praia): sem eles, nada escorre nem cai, e o
+        // mapa fica parado como foi montado
+        job.level.getBlockTicks().clearArea(slice);
+        job.level.getFluidTicks().clearArea(slice);
+        job.nextX = maxX + 1;
+        if (job.nextX > area.maxX()) {
+            finish(job);
+        }
+    }
+
+    // A versão fica salva junto com os blocos (a dimensão é salva na hora): se o servidor cair antes, o mapa é montado de
+    // novo inteiro na próxima vez. O mapa sai da memória (o do The Seam ocupa centenas de MB)
+    private static void finish(Job job) {
+        JOBS.poll();
+        job.data.versions.putInt(job.map.versionKey(), job.map.version());
+        job.data.setDirty();
+        job.level.getStructureManager().remove(job.map.structure());
+        job.level.save(null, false, job.level.noSave);
+        DriSMP.LOGGER.info("[DriSMP] Mapa {} montado em {} (versão {})", job.map.structure(), job.origin.toShortString(),
+                job.map.version());
+    }
+
+    // Desligou no meio: a versão não foi salva, então o mapa é montado de novo na próxima vez
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        JOBS.clear();
     }
 
     // ===== Salvar um mapa novo =====
