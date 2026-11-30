@@ -1,0 +1,115 @@
+{
+  "textures": {
+    "handle": "minecraft:block/stripped_dark_oak_log",
+    "bristles": "minecraft:block/hay_block_side",
+    "band": "minecraft:block/gold_block",
+    "glow": "minecraft:block/sea_lantern",
+    "particle": "minecraft:block/stripped_dark_oak_log"
+  },
+  "elements": [
+    {
+      "name": "cabo",
+      "from": [7.25, 7.25, -2],
+      "to": [8.75, 8.75, 30],
+      "faces": {
+        "north": { "uv": [6, 6, 8, 8], "texture": "#handle" },
+        "south": { "uv": [6, 6, 8, 8], "texture": "#handle" },
+        "east": { "uv": [0, 7, 16, 9], "texture": "#handle", "rotation": 0 },
+        "west": { "uv": [0, 7, 16, 9], "texture": "#handle" },
+        "up": { "uv": [7, 0, 9, 16], "texture": "#handle" },
+        "down": { "uv": [7, 0, 9, 16], "texture": "#handle" }
+      }
+    },
+    {
+      "name": "anel_dourado_frente",
+      "from": [6.75, 6.75, 24],
+      "to": [9.25, 9.25, 25.5],
+      "faces": {
+        "north": { "uv": [0, 0, 3, 3], "texture": "#band" },
+        "south": { "uv": [0, 0, 3, 3], "texture": "#band" },
+        "east": { "uv": [0, 0, 2, 3], "texture": "#band" },
+        "west": { "uv": [0, 0, 2, 3], "texture": "#band" },
+        "up": { "uv": [0, 0, 3, 2], "texture": "#band" },
+        "down": { "uv": [0, 0, 3, 2], "texture": "#band" }
+      }
+    },
+    {
+      "name": "ponta_brilhante",
+      "from": [7, 7, 30],
+      "to": [9, 9, 32],
+      "faces": {
+        "north": { "uv": [0, 0, 4, 4], "texture": "#glow" },
+        "south": { "uv": [0, 0, 4, 4], "texture": "#glow" },
+        "east": { "uv": [0, 0, 4, 4], "texture": "#glow" },
+        "west": { "uv": [0, 0, 4, 4], "texture": "#glow" },
+        "up": { "uv": [0, 0, 4, 4], "texture": "#glow" },
+        "down": { "uv": [0, 0, 4, 4], "texture": "#glow" }
+      }
+    },
+    {
+      "name": "amarra_dourada",
+      "from": [6.25, 6.25, -4],
+      "to": [9.75, 9.75, -1.5],
+      "faces": {
+        "north": { "uv": [0, 0, 4, 4], "texture": "#band" },
+        "south": { "uv": [0, 0, 4, 4], "texture": "#band" },
+        "east": { "uv": [0, 0, 3, 4], "texture": "#band" },
+        "west": { "uv": [0, 0, 3, 4], "texture": "#band" },
+        "up": { "uv": [0, 0, 4, 3], "texture": "#band" },
+        "down": { "uv": [0, 0, 4, 3], "texture": "#band" }
+      }
+    },
+    {
+      "name": "palha_base",
+      "from": [6, 6, -9],
+      "to": [10, 10, -4],
+      "faces": {
+        "north": { "uv": [0, 0, 4, 4], "texture": "#bristles" },
+        "east": { "uv": [0, 0, 5, 4], "texture": "#bristles", "rotation": 90 },
+        "west": { "uv": [0, 0, 5, 4], "texture": "#bristles", "rotation": 90 },
+        "up": { "uv": [0, 0, 4, 5], "texture": "#bristles" },
+        "down": { "uv": [0, 0, 4, 5], "texture": "#bristles" }
+      }
+    },
+    {
+      "name": "palha_ponta",
+      "from": [5, 5, -16],
+      "to": [11, 11, -9],
+      "faces": {
+        "north": { "uv": [5, 5, 11, 11], "texture": "#bristles" },
+        "south": { "uv": [5, 5, 11, 11], "texture": "#bristles" },
+        "east": { "uv": [4, 0, 11, 6], "texture": "#bristles", "rotation": 90 },
+        "west": { "uv": [4, 0, 11, 6], "texture": "#bristles", "rotation": 90 },
+        "up": { "uv": [5, 4, 11, 11], "texture": "#bristles" },
+        "down": { "uv": [5, 4, 11, 11], "texture": "#bristles" }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [-90, 45, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.4, 0.4, 0.4]
+    },
+    "fixed": {
+      "rotation": [-90, 45, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.45, 0.45, 0.45]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.3, 0.3, 0.3]
+    },
+    "thirdperson_righthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 2],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -20, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.4, 0.4, 0.4]
+    }
+  }
+}

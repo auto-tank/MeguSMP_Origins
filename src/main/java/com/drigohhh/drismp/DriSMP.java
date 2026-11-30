@@ -1,6 +1,7 @@
 package com.drigohhh.drismp;
 
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
+import com.drigohhh.drismp.registry.bruxa.BruxaRegistry;
 import com.drigohhh.drismp.registry.combat.CombatRegistry;
 import com.drigohhh.drismp.registry.dwemer.DwemerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
@@ -118,6 +119,14 @@ public class DriSMP {
         // e o silêncio; GravitonClient, o puxão no próprio jogador) se registram sozinhos via @EventBusSubscriber. Os
         // aliados (MediadorAllies) vêm do FTB Teams.
         MediadorRegistry.register(modEventBus);
+
+        // === MÓDULO: BRUXA CORAÇÃO ===
+        // SpectralBroom (Locomotiva Espectral: o comando e o Shift que desce em vez de desmontar), BroomEntity (o voo),
+        // Familiar (Pacto com Familiar: o gato eterno, a IA dele e o menu de ordens, com os dados em FamiliarData),
+        // BloodWicca (Wicca Sanguinária), os pacotes FamiliarMenuPayload e FamiliarCommandPayload e os do cliente
+        // (BroomClient, a bruxa sentada de lado; BroomRenderer; FamiliarScreen) se registram sozinhos via
+        // @EventBusSubscriber.
+        BruxaRegistry.register(modEventBus);
 
         // === MÓDULO: JURAMENTOS (Oath, a devoção a um Deus; vale para todos os jogadores) ===
         // Oaths (as Maçãs Divinas e a cor do nome) e OathClient se registram sozinhos via @EventBusSubscriber. Os
