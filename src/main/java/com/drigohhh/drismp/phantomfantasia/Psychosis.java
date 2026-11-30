@@ -21,6 +21,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.monster.Enemy;
@@ -29,10 +30,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -40,10 +39,12 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -70,11 +71,11 @@ import java.util.UUID;
 // - O alvo deixa no mundo o corpo (PsychosisBodyEntity: paralisado, com a cara, a vida e o equipamento dele; leva dano
 //   até 2 corações e nunca morre) e acorda no 0, 0 da dimensão, em pé no primeiro chão de baixo para cima (dentro do
 //   mapa, não em cima do teto), com o inventário vazio (o dele fica guardado nele, salvo com o jogador).
-// - Lá, fora do criativo, ninguém quebra nem coloca blocos, não usa itens nem mexe em entidades, mas portas, botões e
-//   alavancas funcionam (como no modo aventura; camas e âncoras não, que explodiriam), e nada machuca (quem cai no
-//   vazio volta para a chegada). Nenhuma explosão quebra o mapa.
+// - Lá, fora do criativo (quem monta os mapas mexe em tudo), ninguém quebra, coloca nem usa blocos (nem portas, botões,
+//   alavancas ou baús), não usa itens, não joga nem pega itens do chão e não mexe em entidades; nada machuca (quem cai
+//   no vazio volta para a chegada). Nenhuma explosão quebra o mapa.
 // - Acabado o tempo, ele volta para onde o corpo estiver, com a vida que o corpo tiver (e o fogo, se ele estiver
-//   queimando) e com tudo o que tinha; o que ele pegou por lá fica por lá.
+//   queimando) e com tudo o que tinha.
 // - Saindo do jogo no meio (ou com o servidor desligando), ele volta do mesmo jeito ao entrar de novo.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class Psychosis {
@@ -388,17 +389,34 @@ public final class Psychosis {
         }
     }
 
-    // Portas, botões e alavancas funcionam, mas nenhum item é usado (nem em blocos). Camas e âncoras não: lá elas
-    // explodiriam (como no Nether)
+    // Nos dois lados: nenhum bloco é usado (nem portas, alçapões, botões, alavancas, baús, placas...) e nenhum item é
+    // usado em blocos, para o mapa ficar como foi montado
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!restricted(event.getEntity())) {
+        if (restricted(event.getEntity())) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+        }
+    }
+
+    // Nada é jogado no mapa: o item volta para o inventário (se não couber, o que sobrar cai)
+    @SubscribeEvent
+    public static void onItemToss(ItemTossEvent event) {
+        if (!restricted(event.getPlayer())) {
             return;
         }
-        event.setUseItem(TriState.FALSE);
-        Block block = event.getLevel().getBlockState(event.getPos()).getBlock();
-        if (block instanceof BedBlock || block instanceof RespawnAnchorBlock) {
-            event.setUseBlock(TriState.FALSE);
+        ItemStack stack = event.getEntity().getItem();
+        event.getPlayer().getInventory().add(stack);
+        if (stack.isEmpty()) {
+            event.setCanceled(true);
+        }
+    }
+
+    // Nem nada é pego do mapa
+    @SubscribeEvent
+    public static void onItemPickup(ItemEntityPickupEvent.Pre event) {
+        if (restricted(event.getPlayer())) {
+            event.setCanPickup(TriState.FALSE);
         }
     }
 

@@ -70,8 +70,9 @@ import java.util.UUID;
 // - Não achou a tempo, saiu do jogo ou o servidor caiu: volta para onde o corpo ficou e morre de vez ali, sem cair pelo
 //   PlayerRevive (os itens ficam ali, no Overworld).
 // - Enquanto isso, o corpo fica no mundo, parado, como um fantasma cinza translúcido pingando piche
-//   (RepatriationBodyEntity). Na praia valem as regras dos backrooms (Psychosis): nada machuca (nem afogar), nada se
-//   quebra nem se usa; quem cai no vazio volta para a chegada da praia.
+//   (RepatriationBodyEntity). Na praia valem as regras dos backrooms (Psychosis): nada machuca (nem afogar), nenhum
+//   bloco se quebra, se coloca nem se usa, nenhum item se usa, se joga nem se pega, e de entidades só a própria réplica
+//   responde ao clique; quem cai no vazio volta para a chegada da praia.
 // - O vazio e o /kill (dano que ignora invulnerabilidade) matam direto, sem Repatriação.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class Repatriation {
