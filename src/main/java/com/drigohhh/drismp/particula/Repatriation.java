@@ -5,6 +5,7 @@ import com.drigohhh.drismp.compat.PlayerReviveCompat;
 import com.drigohhh.drismp.entity.particula.RepatriationBodyEntity;
 import com.drigohhh.drismp.phantomfantasia.Psychosis;
 import com.drigohhh.drismp.registry.particula.ParticulaRegistry;
+import com.drigohhh.drismp.util.ReviveHealing;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -62,9 +63,9 @@ import java.util.UUID;
 // brilhante da flecha espectral e uma coluna de faíscas brancas e bolhas subindo a denunciam), e clicar nela com o botão
 // direito.
 // Lá a fome fica cheia (para nadar correndo) e, na volta, é devolvida como estava.
-// - Achou: volta para onde o corpo ficou, com o efeito do totem da imortalidade (1 de vida, Regeneração II por 45s,
-//   Absorção II por 5s e Resistência ao Fogo por 40s, com as partículas e o som do totem, mas sem o totem girando na
-//   tela). Recarga de 5 minutos a partir daí:
+// - Achou: volta para onde o corpo ficou, com o mesmo revive do Pinóquio (ReviveHealing: 1 de vida, Regeneração IV até
+//   a vida encher, Absorção II por 5s e Resistência ao Fogo por 40s), com as partículas e o som do totem, mas sem o
+//   totem girando na tela. Recarga de 5 minutos a partir daí:
 //   nesse tempo ele morre normalmente (inclusive caindo pelo PlayerRevive).
 // - Não achou a tempo, saiu do jogo ou o servidor caiu: volta para onde o corpo ficou e morre de vez ali, sem cair pelo
 //   PlayerRevive (os itens ficam ali, no Overworld).
@@ -87,10 +88,7 @@ public final class Repatriation {
     private static final int TICKET_REFRESH_TICKS = 20;
     private static final int MAX_FOOD = 20;
     private static final double VOID_MARGIN = 8.0;
-    // O totem da imortalidade
-    private static final int TOTEM_REGENERATION_TICKS = 45 * 20;
-    private static final int TOTEM_ABSORPTION_TICKS = 5 * 20;
-    private static final int TOTEM_FIRE_RESISTANCE_TICKS = 40 * 20;
+    // As partículas do totem da imortalidade na volta
     private static final int TOTEM_PARTICLES = 120;
     // Salvo no jogador: para onde ele volta (sobrevive a sair do jogo e ao servidor cair)
     private static final String DATA_TAG = "drismp_repatriation";
@@ -369,11 +367,8 @@ public final class Repatriation {
     private static void succeed(ServerPlayer player) {
         Trip trip = TRIPS.remove(player.getUUID());
         returnToBody(player, trip);
-        player.setHealth(1.0f);
-        player.removeAllEffects();
-        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, TOTEM_REGENERATION_TICKS, 1));
-        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, TOTEM_ABSORPTION_TICKS, 1));
-        player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, TOTEM_FIRE_RESISTANCE_TICKS, 0));
+        // O mesmo revive do Pinóquio: 1 de vida, Regeneração IV até a vida encher, Absorção II e Resistência ao Fogo
+        ReviveHealing.apply(player);
         totemBurst(player);
         player.setData(ParticulaRegistry.REPATRIATION_COOLDOWN_END, player.level().getGameTime() + COOLDOWN_TICKS);
         player.displayClientMessage(Component.literal("Você se repatriou").withStyle(ChatFormatting.GRAY), true);

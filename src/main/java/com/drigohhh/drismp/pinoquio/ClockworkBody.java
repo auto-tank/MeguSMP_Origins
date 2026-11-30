@@ -9,6 +9,7 @@ import com.drigohhh.drismp.pinoquio.HeartRecords.Record;
 import com.drigohhh.drismp.pinoquio.compat.CpmCompat;
 import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.drismp.sculkdemon.SubterraneanHaunt;
+import com.drigohhh.drismp.util.ReviveHealing;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
@@ -58,7 +59,6 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
@@ -119,11 +119,6 @@ public final class ClockworkBody {
 
     // Forma de coração esperando o CPM ficar pronto depois do login (só no servidor)
     private static final Set<UUID> PENDING_MODEL = new HashSet<>();
-    // Revividos ainda enchendo a vida com a regeneração do revive (só no servidor)
-    private static final Set<UUID> HEALING_UP = new HashSet<>();
-    private static final int REVIVE_REGEN_AMPLIFIER = 3;
-    // Teto de segurança: a regeneração some antes, assim que a vida enche
-    private static final int REVIVE_REGEN_MAX_TICKS = 60 * 20;
 
     private ClockworkBody() {}
 
@@ -263,14 +258,8 @@ public final class ClockworkBody {
         owner.refreshDimensions();
         records.remove(owner.getUUID());
 
-        owner.setHealth(1.0f);
-        owner.removeAllEffects();
-        // Regeneração IV até a vida encher (meio coração a cada 6 ticks: de 1 coração ao máximo em uns 6s), em vez da
-        // Regeneração II de 45s do totem vanilla, lenta demais para quem volta com meio coração (ver onHealingTick)
-        owner.addEffect(new MobEffectInstance(MobEffects.REGENERATION, REVIVE_REGEN_MAX_TICKS, REVIVE_REGEN_AMPLIFIER));
-        HEALING_UP.add(owner.getUUID());
-        owner.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
-        owner.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 800, 0));
+        // 1 de vida, Regeneração IV até a vida encher, Absorção II e Resistência ao Fogo (ver ReviveHealing)
+        ReviveHealing.apply(owner);
         ServerLevel level = owner.serverLevel();
         level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, owner.getX(), owner.getY() + owner.getBbHeight() * 0.5,
                 owner.getZ(), 60, 0.4, 0.6, 0.4, 0.5);
@@ -647,25 +636,9 @@ public final class ClockworkBody {
         }
     }
 
-    // A regeneração do revive dura até a vida encher (se ele levar dano no meio, continua curando)
-    @SubscribeEvent
-    public static void onHealingTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !HEALING_UP.contains(player.getUUID())) {
-            return;
-        }
-        MobEffectInstance regen = player.getEffect(MobEffects.REGENERATION);
-        if (regen == null || regen.getAmplifier() != REVIVE_REGEN_AMPLIFIER) {
-            HEALING_UP.remove(player.getUUID());
-        } else if (player.getHealth() >= player.getMaxHealth()) {
-            player.removeEffect(MobEffects.REGENERATION);
-            HEALING_UP.remove(player.getUUID());
-        }
-    }
-
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         PENDING_MODEL.remove(event.getEntity().getUUID());
-        HEALING_UP.remove(event.getEntity().getUUID());
     }
 
     // ===== Modificadores (mesmo padrão da Assombração Subterrânea) =====
