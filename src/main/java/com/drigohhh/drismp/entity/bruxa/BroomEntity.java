@@ -30,14 +30,15 @@ import javax.annotation.Nullable;
 //   devagar, A/D deslizam para os lados, Espaço sobe e a tecla de agachar desce. Sem tecla nenhuma ela para no ar.
 // - Sem gravidade (o servidor não expulsa quem fica parado no ar), sem dano de queda, não toma dano e não pode ser
 //   mirada. Sem a bruxa em cima (ou se ela perder a origem) a vassoura some.
-// - A caixa cobre a bruxa sentada, para ela não atravessar paredes e tetos; o cabo fica na altura do quadril dela,
+// - A caixa cobre a bruxa sentada, para ela não atravessar paredes e tetos; o cabo fica logo abaixo das coxas dela,
 //   então a vassoura pousada flutua um pouco acima do chão.
 // Agachar não derruba a bruxa (ver SpectralBroom.onDismount) e o desenho dela de lado fica no BroomClient.
 public class BroomEntity extends Entity {
     // Altura do cabo acima do fundo da caixa (onde a BroomRenderer desenha a vassoura)
-    public static final double STICK_HEIGHT = 0.72;
-    // Igual ao Player.DEFAULT_VEHICLE_ATTACHMENT: os pés da bruxa ficam no fundo da caixa e o quadril no cabo
-    private static final double SEAT_HEIGHT = 0.6;
+    public static final double STICK_HEIGHT = 0.62;
+    // 0.1 acima do Player.DEFAULT_VEHICLE_ATTACHMENT (0.6): sentada, o fundo das coxas da bruxa fica ~0.69 acima do
+    // fundo da caixa, logo em cima do cabo (topo em ~0.67), em vez de o cabo atravessar as pernas dela
+    private static final double SEAT_HEIGHT = 0.7;
 
     // Voo: a velocidade máxima é ACCELERATION / (1 - DRAG) = 1 bloco por tick (20 blocos/s), alcançada em ~2s
     private static final double ACCELERATION = 0.09;
