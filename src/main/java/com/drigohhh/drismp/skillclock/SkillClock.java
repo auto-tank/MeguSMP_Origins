@@ -1,0 +1,27 @@
+package com.drigohhh.drismp.skillclock;
+
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+
+// Os relógios de skill que aparecem acima da barra de fome (ver SkillClocks): o ícone no meio do anel e de qual skill
+// da origem ele é (a ordem na fileira: a skill 1 fica à esquerda da 2)
+public enum SkillClock {
+    // Chooser of the Elder Dragon
+    BURNING_REQUIEM(Items.DRAGON_HEAD, 1),
+    // A Réplica de Ícarus
+    ICARUS_FLIGHT(Items.ELYTRA, 1),
+    ICARUS_KNOWLEDGE(Items.SPYGLASS, 2);
+
+    public final Item icon;
+    public final int skill;
+
+    SkillClock(Item icon, int skill) {
+        this.icon = icon;
+        this.skill = skill;
+    }
+
+    public static SkillClock byIndex(int index) {
+        SkillClock[] values = values();
+        return values[Math.floorMod(index, values.length)];
+    }
+}

@@ -2,6 +2,8 @@ package com.drigohhh.drismp.icarus;
 
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.registry.icarus.IcarusRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -18,6 +20,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -25,8 +28,9 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
-// Alcançar os céus?: o poder do NeoOrigins só roda /drismp_icarus_flight (e cuida da recarga de 10 min, contada a
-// partir do uso). Por 5 min a Réplica de Ícarus voa como com uma elytra, sem precisar dela no peito: o voo é o power
+// Alcançar os céus?: o poder do NeoOrigins só roda /drismp_icarus_flight. A recarga de 10 min (contada a partir do uso)
+// é do DriSMP, com o relógio da elytra acima da fome (SkillClock.ICARUS_FLIGHT: o voo e depois a recarga). Por 5 min
+// a Réplica de Ícarus voa como com uma elytra, sem precisar dela no peito: o voo é o power
 // neoorigins:natural_glide (drismp:replica_icarus/voo_das_asas), concedido e revogado com /power grant|revoke, como o
 // Fora do Rascunho do Inacabado. O power não desenha nada: as asas de metal são sempre desenhadas pelo próprio DriSMP
 // (client/MetalWingsLayer), dobradas; enquanto a skill dura, o atributo drismp:metal_wings sobe para 2 e elas abrem.
@@ -36,6 +40,9 @@ import java.util.UUID;
 public final class IcarusFlight {
     public static final int DURATION_TICKS = 5 * 60 * 20;
     public static final int WARNING_TICKS = 10 * 20;
+    private static final int COOLDOWN_TICKS = 10 * 60 * 20;
+    // A fase da recarga no relógio, depois do voo inteiro
+    private static final int COOLDOWN_PHASE_TICKS = COOLDOWN_TICKS - DURATION_TICKS;
     private static final String FLIGHT_POWER = "drismp:replica_icarus/voo_das_asas";
     private static final ResourceLocation OPEN_ID = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "icarus_wings_open");
 
@@ -56,8 +63,14 @@ public final class IcarusFlight {
     }
 
     private static void start(ServerPlayer player) {
+        if (!SkillClocks.freshPress(player, SkillClock.ICARUS_FLIGHT)
+                || SkillClocks.refuseIfCooling(player, player.getData(IcarusRegistry.FLIGHT_USED), COOLDOWN_TICKS, "Alcançar os céus?")) {
+            return;
+        }
         boolean wasActive = ACTIVE.containsKey(player.getUUID());
-        ACTIVE.put(player.getUUID(), player.level().getGameTime() + DURATION_TICKS);
+        long now = player.level().getGameTime();
+        ACTIVE.put(player.getUUID(), now + DURATION_TICKS);
+        player.setData(IcarusRegistry.FLIGHT_USED, now);
         if (wasActive) {
             return;
         }
@@ -104,6 +117,17 @@ public final class IcarusFlight {
                 player.playNotifySound(SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 1.0f, 1.4f);
                 player.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.8f, 0.5f);
             }
+        }
+    }
+
+    // O relógio da elytra: o voo e depois o que falta da recarga
+    @SubscribeEvent
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            long used = player.getData(IcarusRegistry.FLIGHT_USED);
+            SkillClocks.sync(player, SkillClock.ICARUS_FLIGHT, player.getAttributeValue(IcarusRegistry.METAL_WINGS) >= 1,
+                    ACTIVE.getOrDefault(player.getUUID(), 0L), DURATION_TICKS, 0L, 0,
+                    used == 0L ? 0L : used + COOLDOWN_TICKS, COOLDOWN_PHASE_TICKS);
         }
     }
 

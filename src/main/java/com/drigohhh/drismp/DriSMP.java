@@ -5,6 +5,7 @@ import com.drigohhh.drismp.registry.bruxa.BruxaRegistry;
 import com.drigohhh.drismp.registry.combat.CombatRegistry;
 import com.drigohhh.drismp.registry.dwemer.DwemerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
+import com.drigohhh.drismp.registry.elderdragon.ElderDragonRegistry;
 import com.drigohhh.drismp.registry.fragmentado.FragmentadoRegistry;
 import com.drigohhh.drismp.registry.icarus.IcarusRegistry;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
@@ -127,6 +128,18 @@ public class DriSMP {
         // (BroomClient, a bruxa sentada de lado; BroomRenderer; FamiliarScreen) se registram sozinhos via
         // @EventBusSubscriber.
         BruxaRegistry.register(modEventBus);
+
+        // === MÓDULO: CHOOSER OF THE ELDER DRAGON ===
+        // BurningRequiem (a transformação: cauda, chifres e escamas pelo atributo drismp:dragon_form, e o relógio acima
+        // da fome), AncientKnowledge (sem mesa de encantamentos), Ignidraco (a lança no espaço exclusivo: sacar,
+        // arremessar, puxar, bigorna), os pacotes IgnidracoSyncPayload e IgnidracoSlotPayload e os do cliente
+        // (IgnidracoClient, o espaço exclusivo e o puxão; DragonFormLayer; ThrownIgnidracoRenderer) se registram sozinhos
+        // via @EventBusSubscriber.
+        ElderDragonRegistry.register(modEventBus);
+
+        // === RELÓGIOS DE SKILL (Burning Requiem e as duas skills da Réplica de Ícarus) ===
+        // SkillClocks (as fases, a recarga feita pelo DriSMP e o sync), SkillClockPayload e SkillClockHud (os anéis acima
+        // da fome) se registram sozinhos via @EventBusSubscriber.
 
         // === MÓDULO: JURAMENTOS (Oath, a devoção a um Deus; vale para todos os jogadores) ===
         // Oaths (as Maçãs Divinas e a cor do nome) e OathClient se registram sozinhos via @EventBusSubscriber. Os

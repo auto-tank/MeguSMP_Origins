@@ -1,7 +1,7 @@
 {
   "type": "neoorigins:active_ability",
   "cooldown_icon": "minecraft:spyglass",
-  "cooldown_ticks": 3600,
+  "cooldown_ticks": 0,
   "entity_action": {
     "type": "neoorigins:execute_command",
     "command": "drismp_icarus_knowledge"

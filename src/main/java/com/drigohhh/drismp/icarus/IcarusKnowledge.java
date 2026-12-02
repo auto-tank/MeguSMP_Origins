@@ -1,6 +1,9 @@
 package com.drigohhh.drismp.icarus;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.registry.icarus.IcarusRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import com.drigohhh.drismp.util.PrivateGlow;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
@@ -18,6 +21,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -27,17 +31,22 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-// O conhecimento é o seu sol: o poder do NeoOrigins só roda /drismp_icarus_knowledge (e cuida da recarga de 3 min,
-// contada a partir do uso). Por 2min30s toda criatura viva a até 32 blocos da Réplica de Ícarus fica com contorno
+// O conhecimento é o seu sol: o poder do NeoOrigins só roda /drismp_icarus_knowledge. A recarga de 3 min (contada a
+// partir do uso) é do DriSMP, com o relógio da luneta acima da fome (SkillClock.ICARUS_KNOWLEDGE: a visão, depois a
+// Cegueira e o que sobrar da recarga; como as duas somam os 3 min, ele some junto com a Cegueira). Por 2min30s toda criatura viva a até 32 blocos da Réplica de Ícarus fica com contorno
 // dourado, visível só para ela, inclusive através de paredes (mesmo método da Audição Aguçada do Sculk Demon: pacotes
 // vanilla só para ela, ver util/PrivateGlow). Ao acabar, o preço: 30s de Cegueira, com a névoa a ~4 blocos
 // (client/IcarusBlackoutClient), como os olhos atrofiados do Sculk Demon.
 // - Não conta suportes de armadura, espectadores nem ela mesma.
-// - Morrer ou sair do jogo encerra a visão sem a cegueira.
+// - Morrer ou sair do jogo encerra a visão sem a cegueira. O fim da Cegueira fica salvo com o jogador
+//   (KNOWLEDGE_PRICE_END) só para o relógio; tomar leite acaba o relógio dela na hora.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class IcarusKnowledge {
     public static final int SIGHT_TICKS = (2 * 60 + 30) * 20;
     public static final int BLACKOUT_TICKS = 30 * 20;
+    private static final int COOLDOWN_TICKS = 3 * 60 * 20;
+    // A fase da recarga no relógio, depois da visão e da Cegueira inteiras (hoje nenhuma: as duas somam os 3 min)
+    private static final int COOLDOWN_PHASE_TICKS = Math.max(0, COOLDOWN_TICKS - SIGHT_TICKS - BLACKOUT_TICKS);
     private static final double RANGE = 32.0;
     // De quanto em quanto tempo procura quem entrou ou saiu do raio
     private static final int SCAN_INTERVAL = 5;
@@ -80,8 +89,16 @@ public final class IcarusKnowledge {
     }
 
     private static void start(ServerPlayer player) {
+        if (!SkillClocks.freshPress(player, SkillClock.ICARUS_KNOWLEDGE)
+                || SkillClocks.refuseIfCooling(player, player.getData(IcarusRegistry.KNOWLEDGE_USED), COOLDOWN_TICKS,
+                "O conhecimento é o seu sol")) {
+            return;
+        }
+        long now = player.level().getGameTime();
         Sight sight = ACTIVE.computeIfAbsent(player.getUUID(), id -> new Sight());
-        sight.endsAt = player.level().getGameTime() + SIGHT_TICKS;
+        sight.endsAt = now + SIGHT_TICKS;
+        player.setData(IcarusRegistry.KNOWLEDGE_USED, now);
+        player.setData(IcarusRegistry.KNOWLEDGE_PRICE_END, 0L);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0f, 1.4f);
         scan(player, sight);
@@ -116,6 +133,7 @@ public final class IcarusKnowledge {
     // O preço do conhecimento: escuridão, enxergando só uns 4 blocos (a névoa curta fica no cliente)
     private static void blackout(ServerPlayer player) {
         player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, BLACKOUT_TICKS, 0, false, false, true));
+        player.setData(IcarusRegistry.KNOWLEDGE_PRICE_END, player.level().getGameTime() + BLACKOUT_TICKS);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.0f, 0.8f);
     }
@@ -186,9 +204,28 @@ public final class IcarusKnowledge {
         sight.seen.clear();
     }
 
+    // O relógio da luneta: a visão, a Cegueira (até ela acabar ou sair com leite) e o que sobrar da recarga
+    @SubscribeEvent
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        long priceEnd = player.getData(IcarusRegistry.KNOWLEDGE_PRICE_END);
+        if (priceEnd != 0L && (priceEnd <= player.level().getGameTime() || !player.hasEffect(MobEffects.BLINDNESS))) {
+            priceEnd = 0L;
+            player.setData(IcarusRegistry.KNOWLEDGE_PRICE_END, 0L);
+        }
+        Sight sight = ACTIVE.get(player.getUUID());
+        long used = player.getData(IcarusRegistry.KNOWLEDGE_USED);
+        SkillClocks.sync(player, SkillClock.ICARUS_KNOWLEDGE, player.getAttributeValue(IcarusRegistry.METAL_WINGS) >= 1,
+                sight == null ? 0L : sight.endsAt, SIGHT_TICKS, priceEnd, BLACKOUT_TICKS,
+                used == 0L ? 0L : used + COOLDOWN_TICKS, COOLDOWN_PHASE_TICKS);
+    }
+
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            player.setData(IcarusRegistry.KNOWLEDGE_PRICE_END, 0L);
             Sight sight = ACTIVE.remove(player.getUUID());
             if (sight != null) {
                 clear(player, sight);

@@ -1,6 +1,7 @@
 package com.drigohhh.drismp.fragmentado.client;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.client.HudRing;
 import com.drigohhh.drismp.fragmentado.OverloadClock;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.DeltaTracker;
@@ -9,7 +10,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -29,7 +29,6 @@ public final class OverloadClockHud {
     private static final float OUTER_RADIUS = 8f;
     private static final float INNER_RADIUS = 4.5f;
     private static final float BORDER = 1f;
-    private static final int SEGMENTS = 60;
     private static final int HUNGER_WIDTH = 81;
     private static final int ICON_HEIGHT = 9;
     private static final int ROW_HEIGHT = 20;
@@ -75,32 +74,13 @@ public final class OverloadClockHud {
         Matrix4f matrix = graphics.pose().last().pose();
         VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.gui());
 
-        ring(buffer, matrix, centerX, centerY, INNER_RADIUS - BORDER, OUTER_RADIUS + BORDER, 0, 1, BORDER_COLOR);
-        ring(buffer, matrix, centerX, centerY, INNER_RADIUS, OUTER_RADIUS, 0, 1, EMPTY_COLOR);
+        HudRing.ring(buffer, matrix, centerX, centerY, INNER_RADIUS - BORDER, OUTER_RADIUS + BORDER, 0, 1, BORDER_COLOR);
+        HudRing.ring(buffer, matrix, centerX, centerY, INNER_RADIUS, OUTER_RADIUS, 0, 1, EMPTY_COLOR);
         // O que já passou vai do meio-dia até o ponteiro; o que falta, do ponteiro até voltar ao meio-dia
         int color = TIME_COLORS[Math.min(level, TIME_COLORS.length) - 1];
-        ring(buffer, matrix, centerX, centerY, INNER_RADIUS, OUTER_RADIUS, 1 - remaining, 1, color);
+        HudRing.ring(buffer, matrix, centerX, centerY, INNER_RADIUS, OUTER_RADIUS, 1 - remaining, 1, color);
         graphics.flush();
         minecraft.gui.rightHeight += ROW_HEIGHT;
     }
 
-    // Pedaço do anel entre duas posições do ponteiro (0 = meio-dia, 0,5 = 6h, 1 = meio-dia de novo), no sentido do relógio
-    private static void ring(VertexConsumer buffer, Matrix4f matrix, float centerX, float centerY, float inner,
-                             float outer, float from, float to, int color) {
-        int steps = Math.max(1, Mth.ceil((to - from) * SEGMENTS));
-        for (int i = 0; i < steps; i++) {
-            float angle0 = Mth.TWO_PI * Mth.lerp(i / (float) steps, from, to);
-            float angle1 = Mth.TWO_PI * Mth.lerp((i + 1) / (float) steps, from, to);
-            // Mesmo sentido de vértices do GuiGraphics.fill
-            vertex(buffer, matrix, centerX, centerY, outer, angle0, color);
-            vertex(buffer, matrix, centerX, centerY, inner, angle0, color);
-            vertex(buffer, matrix, centerX, centerY, inner, angle1, color);
-            vertex(buffer, matrix, centerX, centerY, outer, angle1, color);
-        }
-    }
-
-    private static void vertex(VertexConsumer buffer, Matrix4f matrix, float centerX, float centerY, float radius,
-                               float angle, int color) {
-        buffer.addVertex(matrix, centerX + Mth.sin(angle) * radius, centerY - Mth.cos(angle) * radius, 0).setColor(color);
-    }
 }

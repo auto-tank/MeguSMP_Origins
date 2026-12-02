@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "drismp:ignidraco",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_ignidraco"
+  },
+  "name": "Ignidraco",
+  "description": "\"A gift from the elderly, the iron-blooded spear forged only to be wielded in true battles.\" A lança fica num espaço só dela, ao lado da hotbar (e à esquerda do inventário): ela nunca cai, nunca vai para baú ou mochila e nunca sai de você. Toque na tecla (ou clique no espaço, no inventário) para sacá-la para a mão: o item que estava no espaço selecionado fica guardado e volta sozinho quando ela sai da mão (a tecla de novo, trocar de espaço, abrir um baú, morrer). Na mão ela funciona como uma espada (golpe em área, teia), com o alcance de uma lança (4,5 blocos) e 5 de dano (+1 a cada 10 níveis), e você fica imune a fogo e lava. Segure o clique direito e solte para arremessá-la com o dano completo do golpe: ela crava no alvo ou no bloco por 2,5s e volta voando para a sua mão, como a Lealdade (se você trocou de espaço, ela volta para o espaço dela). Com ela cravada a até 16 blocos, a tecla te puxa até ela. Encantamentos de espada só por livro na bigorna: com a lança na mão, abra uma bigorna e coloque-a lá."
+}

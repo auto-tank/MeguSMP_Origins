@@ -1,7 +1,7 @@
 {
   "type": "neoorigins:active_ability",
   "cooldown_icon": "minecraft:elytra",
-  "cooldown_ticks": 12000,
+  "cooldown_ticks": 0,
   "entity_action": {
     "type": "neoorigins:execute_command",
     "command": "drismp_icarus_flight"

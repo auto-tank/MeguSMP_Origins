@@ -131,5 +131,12 @@
   "item.drismp.divine_apple_mephistopheles": "Maçã Divina",
   "item.drismp.divine_apple_mephistopheles.desc": "Fruta do Guardião dos Infernos Mephistopheles.",
   "item.drismp.divine_apple_ender_goddess": "Maçã Divina",
-  "item.drismp.divine_apple_ender_goddess.desc": "Fruta da Presságio da Extinção..."
+  "item.drismp.divine_apple_ender_goddess.desc": "Fruta da Presságio da Extinção...",
+  "attribute.drismp.elder_dragon": "Chooser of the Elder Dragon",
+  "attribute.drismp.dragon_form": "Forma Dracônica",
+  "item.drismp.ignidraco": "Ignidraco",
+  "item.drismp.ignidraco.desc": "5 de dano, +1 a cada 10 níveis",
+  "item.drismp.ignidraco.throw": "Segure o clique direito e solte para arremessar",
+  "item.drismp.ignidraco.fire": "Na mão: imune a fogo e lava",
+  "entity.drismp.thrown_ignidraco": "Ignidraco"
 }

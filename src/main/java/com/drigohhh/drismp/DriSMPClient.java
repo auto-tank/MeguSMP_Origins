@@ -1,10 +1,12 @@
 package com.drigohhh.drismp;
 
 import com.drigohhh.drismp.client.DroppedItemRenderer;
+import com.drigohhh.drismp.elderdragon.client.ThrownIgnidracoRenderer;
 import com.drigohhh.drismp.entity.monarca.PossessionSpellEntity;
 import com.drigohhh.drismp.monarca.PossessionHud;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
+import com.drigohhh.drismp.registry.elderdragon.ElderDragonRegistry;
 import com.drigohhh.drismp.pinoquio.client.DroppedHeartRenderer;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.particula.ParticulaRegistry;
@@ -62,6 +64,7 @@ public class DriSMPClient {
         // E os corpos da Repatriação da Partícula de Deus (o do mundo, como um fantasma, e a réplica na praia)
         event.registerEntityRenderer(ParticulaRegistry.REPATRIATION_BODY.get(), IllusionCloneRenderer::new);
         event.registerEntityRenderer(WeaponMasterRegistry.THROWN_WEAPON.get(), ThrownWeaponRenderer::new);
+        event.registerEntityRenderer(ElderDragonRegistry.THROWN_IGNIDRACO.get(), ThrownIgnidracoRenderer::new);
     }
 
     // Avisa o servidor assim que a tecla muda (ver SkillKeyPayload); o tick cobre telas abertas soltando as teclas
