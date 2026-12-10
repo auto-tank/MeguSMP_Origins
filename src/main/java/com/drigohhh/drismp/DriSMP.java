@@ -9,6 +9,7 @@ import com.drigohhh.drismp.registry.elderdragon.ElderDragonRegistry;
 import com.drigohhh.drismp.registry.fragmentado.FragmentadoRegistry;
 import com.drigohhh.drismp.registry.icarus.IcarusRegistry;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
+import com.drigohhh.drismp.registry.interprete.InterpreteRegistry;
 import com.drigohhh.drismp.registry.itens.ItensRegistry;
 import com.drigohhh.drismp.registry.maskeman.MaskemanRegistry;
 import com.drigohhh.drismp.registry.oath.OathRegistry;
@@ -137,7 +138,13 @@ public class DriSMP {
         // via @EventBusSubscriber.
         ElderDragonRegistry.register(modEventBus);
 
-        // === RELÓGIOS DE SKILL (Burning Requiem e as duas skills da Réplica de Ícarus) ===
+        // === MÓDULO: INTÉRPRETE DOS VENTOS ===
+        // WindFlight (Ascensão: o voo pelo atributo neoforge:creative_flight, gastando a barra de ar), FluidStride
+        // (Intermédio: o power neoorigins:walk_on_fluid concedido e revogado, agachar em cima para entrar) e WindCushion
+        // (Queda: a wind charge nos pés) se registram sozinhos via @EventBusSubscriber.
+        InterpreteRegistry.register(modEventBus);
+
+        // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus e a Queda do Intérprete) ===
         // SkillClocks (as fases, a recarga feita pelo DriSMP e o sync), SkillClockPayload e SkillClockHud (os anéis acima
         // da fome) se registram sozinhos via @EventBusSubscriber.
 

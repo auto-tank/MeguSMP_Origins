@@ -138,5 +138,6 @@
   "item.drismp.ignidraco.desc": "5 de dano, +1 a cada 10 níveis",
   "item.drismp.ignidraco.throw": "Segure o clique direito e solte para arremessar",
   "item.drismp.ignidraco.fire": "Na mão: imune a fogo e lava",
-  "entity.drismp.thrown_ignidraco": "Ignidraco"
+  "entity.drismp.thrown_ignidraco": "Ignidraco",
+  "attribute.drismp.wind_interpreter": "Intérprete dos Ventos"
 }

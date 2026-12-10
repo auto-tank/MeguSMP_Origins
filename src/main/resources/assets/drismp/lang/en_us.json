@@ -138,5 +138,6 @@
   "item.drismp.ignidraco.desc": "5 damage, +1 every 10 levels",
   "item.drismp.ignidraco.throw": "Hold right click and release to throw",
   "item.drismp.ignidraco.fire": "In hand: immune to fire and lava",
-  "entity.drismp.thrown_ignidraco": "Ignidraco"
+  "entity.drismp.thrown_ignidraco": "Ignidraco",
+  "attribute.drismp.wind_interpreter": "Wind Interpreter"
 }

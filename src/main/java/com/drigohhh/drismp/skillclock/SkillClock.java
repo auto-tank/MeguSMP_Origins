@@ -10,7 +10,9 @@ public enum SkillClock {
     BURNING_REQUIEM(Items.DRAGON_HEAD, 1),
     // A Réplica de Ícarus
     ICARUS_FLIGHT(Items.ELYTRA, 1),
-    ICARUS_KNOWLEDGE(Items.SPYGLASS, 2);
+    ICARUS_KNOWLEDGE(Items.SPYGLASS, 2),
+    // Intérprete dos Ventos (a Queda é passiva: o relógio só mostra a recarga)
+    WIND_CUSHION(Items.WIND_CHARGE, 1);
 
     public final Item icon;
     public final int skill;

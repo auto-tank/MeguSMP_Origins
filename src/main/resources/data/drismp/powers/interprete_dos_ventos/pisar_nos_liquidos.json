@@ -1,0 +1,5 @@
+{
+  "type": "neoorigins:walk_on_fluid",
+  "fluid": "both",
+  "hidden": true
+}
