@@ -6,6 +6,7 @@ import com.drigohhh.drismp.registry.combat.CombatRegistry;
 import com.drigohhh.drismp.registry.dwemer.DwemerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.drismp.registry.elderdragon.ElderDragonRegistry;
+import com.drigohhh.drismp.registry.encrid.EncridRegistry;
 import com.drigohhh.drismp.registry.fragmentado.FragmentadoRegistry;
 import com.drigohhh.drismp.registry.icarus.IcarusRegistry;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
@@ -144,7 +145,15 @@ public class DriSMP {
         // (Queda: a wind charge nos pés) se registram sozinhos via @EventBusSubscriber.
         InterpreteRegistry.register(modEventBus);
 
-        // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus e a Queda do Intérprete) ===
+        // === MÓDULO: ENCRID ===
+        // SeismicEcholocation (Ecolocalização Sísmica: o pulso, o contorno lilás por util/PrivateGlowTracker e o relógio),
+        // DepthsChild (Filho das Profundezas: a Pressa e a velocidade na caverna e o extra das comidas das cavernas),
+        // QuartzEyes (Olhos de Quartzo: o sol e a noite fora de caverna) e EncridVision (a Visão Noturna das duas e os
+        // efeitos escondidos renovados) se registram sozinhos via @EventBusSubscriber.
+        EncridRegistry.register(modEventBus);
+
+        // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete e a
+        // Ecolocalização Sísmica da Encrid) ===
         // SkillClocks (as fases, a recarga feita pelo DriSMP e o sync), SkillClockPayload e SkillClockHud (os anéis acima
         // da fome) se registram sozinhos via @EventBusSubscriber.
 

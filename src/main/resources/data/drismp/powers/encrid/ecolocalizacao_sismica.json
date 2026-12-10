@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:amethyst_shard",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_seismic_echo"
+  },
+  "name": "Ecolocalização Sísmica",
+  "description": "\"O personagem bate com força o punho contra o chão, emitindo um pulso sonoro grave semelhante ao ressoar de um bloco de ametista.\" Você soca o chão e a vibração percorre as paredes: por 15s toda criatura e jogador a até 16 blocos do golpe fica com contorno lilás, inclusive através de paredes, e só você vê (quem entra no raio nesse tempo também acende). Você ganha Visão Noturna pelos mesmos 15s, e as teias de aranha e os espeleotemas pontudos a até 4 blocos se estilhaçam. O esforço custa 2 pernis da barra de fome (com a barra vazia ainda dá para usar). Recarga: 20s, contados depois que o pulso acaba (se ele for interrompido por morte, saída do jogo ou troca de dimensão, a recarga começa nessa hora)."
+}

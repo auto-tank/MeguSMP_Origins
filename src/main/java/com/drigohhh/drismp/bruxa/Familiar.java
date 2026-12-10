@@ -80,6 +80,10 @@ import java.util.UUID;
 // - Ataque corpo a corpo de verdade (o do gato vanilla é o da jaguatirica, devagar quando o alvo está longe).
 // - Tudo isso é refeito sempre que o gato carrega (IA e bônus não ficam salvos); a marca de familiar fica nos dados
 //   persistentes do gato.
+// - Ele é só da Bruxa Coração: se a dona trocar de origem, o pacto adormece e o gato some (é guardado como na morte, em
+//   FamiliarData); quando ela volta a ser a Bruxa, ele reaparece ao lado dela pelo mesmo caminho da volta da morte. Se
+//   ele estava morto, segue esperando o próprio tempo, e só volta para uma Bruxa, como sempre. Se não estava carregado
+//   quando ela trocou, some quando carregar (a marca do pacto adormecido fica salva).
 // Skill 2 (o poder do NeoOrigins só roda /drismp_familiar):
 // - toque: inimigo na mira, o gato ataca; aliado na mira, o gato vai proteger o aliado; mirando em nada, alterna entre
 //   seguir a bruxa e chamar o gato para perto (teleporte);
@@ -99,6 +103,8 @@ public final class Familiar {
     private static final int RESPAWN_TICKS = 60 * 20;
     // Se não deu para pôr o gato no mundo, tenta de novo depois disso
     private static final int RETRY_TICKS = 5 * 20;
+    // Logo depois de entrar no jogo ou renascer, não conclui que ela trocou de origem (a marca pode ainda não ter voltado)
+    private static final int ORIGIN_GRACE_TICKS = 2 * 20;
     private static final double DAMAGE_BONUS = 0.5;
     private static final double SPEED_BONUS = 0.3;
     private static final double ATTACK_SPEED = 1.25;
@@ -113,6 +119,8 @@ public final class Familiar {
     private static final Map<Cat, ServerPlayer> PENDING_TAMES = new IdentityHashMap<>();
     // Familiares carregados (só no servidor), com a IA já trocada
     private static final Set<Cat> LOADED = Collections.newSetFromMap(new IdentityHashMap<>());
+    // Familiares que carregaram com o pacto adormecido (a dona não é mais a Bruxa): somem no fim do tick
+    private static final Set<Cat> PENDING_STASH = Collections.newSetFromMap(new IdentityHashMap<>());
     // Quem estava na mira da bruxa quando ela abriu o menu
     private static final Map<UUID, UUID> MENU_TARGETS = new HashMap<>();
     // O alvo mandado pelo "Atacar", pelo UUID do gato: vale até no modo passivo
@@ -624,6 +632,11 @@ public final class Familiar {
             release(cat);
             return;
         }
+        if (entry.asleep()) {
+            // A dona trocou de origem com ele longe: ele some agora que carregou
+            PENDING_STASH.add(cat);
+            return;
+        }
         setUp(cat);
     }
 
@@ -696,6 +709,38 @@ public final class Familiar {
                 .withStyle(ChatFormatting.LIGHT_PURPLE), false);
     }
 
+    // A dona deixou de ser a Bruxa Coração (trocou de origem): o pacto adormece e o gato carregado some. Um gato morto
+    // segue guardado como está, e um longe some quando carregar (onEntityJoin).
+    private static void putToSleep(MinecraftServer server, FamiliarData data, UUID owner, FamiliarData.Entry entry,
+                                   ServerPlayer witch) {
+        if (!witch.isAlive() || witch.tickCount < ORIGIN_GRACE_TICKS) {
+            return;
+        }
+        data.setAsleep(owner, true);
+        Cat cat = findLoaded(server, owner);
+        if (cat != null) {
+            stash(cat, data, owner);
+        }
+    }
+
+    // Guarda o gato como na morte (o corpo, com a volta liberada na hora: ela só espera a dona voltar a ser a Bruxa) e o
+    // tira do mundo
+    private static void stash(Cat cat, FamiliarData data, UUID owner) {
+        data.died(owner, body(cat), customName(cat), 0L);
+        LOADED.remove(cat);
+        ORDERED_TARGETS.remove(cat.getUUID());
+        GUARDED.remove(cat.getUUID());
+        vanish(cat);
+        MinecraftServer server = cat.getServer();
+        ServerPlayer witch = server == null ? null : server.getPlayerList().getPlayer(owner);
+        if (witch != null) {
+            witch.displayClientMessage(cat.getName().copy()
+                    .append(" sumiu: sem a magia da Bruxa Coração, o pacto adormece até você voltar a ser ela.")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE), false);
+        }
+        cat.discard();
+    }
+
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         if (!PENDING_TAMES.isEmpty()) {
@@ -709,17 +754,39 @@ public final class Familiar {
         }
 
         MinecraftServer server = event.getServer();
+        if (!PENDING_STASH.isEmpty()) {
+            FamiliarData data = FamiliarData.get(server);
+            for (Cat cat : List.copyOf(PENDING_STASH)) {
+                UUID owner = ownerOf(cat);
+                FamiliarData.Entry entry = owner == null ? null : data.get(owner);
+                if (!cat.isRemoved() && cat.isAlive() && entry != null && entry.asleep() && !entry.isDead()
+                        && entry.cat().equals(cat.getUUID())) {
+                    stash(cat, data, owner);
+                }
+            }
+            PENDING_STASH.clear();
+        }
+
         tickPresses(server);
         if (server.getTickCount() % 20 == 0) {
             FamiliarData data = FamiliarData.get(server);
             long now = server.overworld().getGameTime();
             for (Map.Entry<UUID, FamiliarData.Entry> item : List.copyOf(data.entries().entrySet())) {
+                UUID owner = item.getKey();
                 FamiliarData.Entry entry = item.getValue();
-                if (!entry.isDead() || now < entry.respawnAt()) {
+                ServerPlayer witch = server.getPlayerList().getPlayer(owner);
+                if (witch == null) {
                     continue;
                 }
-                ServerPlayer witch = server.getPlayerList().getPlayer(item.getKey());
-                if (witch != null && witch.isAlive() && !witch.isSpectator() && BruxaCoracao.isWitch(witch)) {
+                if (!BruxaCoracao.isWitch(witch)) {
+                    putToSleep(server, data, owner, entry, witch);
+                    continue;
+                }
+                if (entry.asleep()) {
+                    // Voltou a ser a Bruxa: o gato guardado volta logo abaixo, como na volta da morte
+                    data.setAsleep(owner, false);
+                }
+                if (entry.isDead() && now >= entry.respawnAt() && witch.isAlive() && !witch.isSpectator()) {
                     respawn(witch, data, entry);
                 }
             }
@@ -774,6 +841,7 @@ public final class Familiar {
     public static void onServerStopping(ServerStoppingEvent event) {
         PENDING_TAMES.clear();
         LOADED.clear();
+        PENDING_STASH.clear();
         MENU_TARGETS.clear();
         ORDERED_TARGETS.clear();
         GUARDED.clear();
@@ -788,6 +856,16 @@ public final class Familiar {
         if (cat.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.WITCH, cat.getX(), cat.getY() + 0.4, cat.getZ(), 20, 0.3, 0.3, 0.3, 0.05);
             level.sendParticles(ParticleTypes.HEART, cat.getX(), cat.getY() + 0.8, cat.getZ(), 2, 0.2, 0.1, 0.2, 0.0);
+        }
+    }
+
+    // O gato se desfaz em fumaça de bruxa
+    private static void vanish(Cat cat) {
+        if (cat.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.WITCH, cat.getX(), cat.getY() + 0.4, cat.getZ(), 25, 0.3, 0.3, 0.3, 0.05);
+            level.sendParticles(ParticleTypes.POOF, cat.getX(), cat.getY() + 0.3, cat.getZ(), 8, 0.2, 0.2, 0.2, 0.02);
+            level.playSound(null, cat.getX(), cat.getY(), cat.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE,
+                    SoundSource.NEUTRAL, 0.8f, 1.2f);
         }
     }
 

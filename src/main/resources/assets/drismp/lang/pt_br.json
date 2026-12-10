@@ -142,5 +142,6 @@
   "item.drismp.ignidraco.throw": "Segure o clique direito e solte para arremessar",
   "item.drismp.ignidraco.fire": "Na mão: imune a fogo e lava",
   "entity.drismp.thrown_ignidraco": "Ignidraco",
-  "attribute.drismp.wind_interpreter": "Intérprete dos Ventos"
+  "attribute.drismp.wind_interpreter": "Intérprete dos Ventos",
+  "attribute.drismp.encrid": "Encrid"
 }

@@ -16,6 +16,9 @@ import java.util.UUID;
 // O familiar de cada Bruxa Coração, salvo em <mundo>/data/drismp_familiars.dat: o UUID do gato e, enquanto ele está
 // morto esperando para voltar, o corpo dele (o NBT do gato, com nome, dono e coleira) e o gameTime do mundo normal em
 // que ele volta. Fica salvo aqui (e não no jogador) porque o gato pode morrer com a bruxa fora do jogo.
+// Quando a dona deixa de ser a Bruxa Coração o pacto adormece (asleep): o gato é guardado como na morte (o corpo, com a
+// volta liberada na hora) e só volta quando ela for a Bruxa de novo. Se ele não estava carregado quando ela trocou, a
+// marca fica salva aqui para ele sumir quando carregar.
 public class FamiliarData extends SavedData {
     private static final String NAME = "drismp_familiars";
     private static final String KEY_LIST = "Familiars";
@@ -24,6 +27,7 @@ public class FamiliarData extends SavedData {
     private static final String KEY_NAME = "Name";
     private static final String KEY_BODY = "Body";
     private static final String KEY_RESPAWN_AT = "RespawnAt";
+    private static final String KEY_ASLEEP = "Asleep";
 
     public static final class Entry {
         UUID cat;
@@ -32,6 +36,8 @@ public class FamiliarData extends SavedData {
         @Nullable
         CompoundTag body;
         long respawnAt;
+        // A dona deixou de ser a Bruxa Coração: o gato não pode estar no mundo
+        boolean asleep;
 
         Entry(UUID cat, String name) {
             this.cat = cat;
@@ -58,6 +64,10 @@ public class FamiliarData extends SavedData {
         public long respawnAt() {
             return respawnAt;
         }
+
+        public boolean asleep() {
+            return asleep;
+        }
     }
 
     private final Map<UUID, Entry> entries = new HashMap<>();
@@ -81,6 +91,7 @@ public class FamiliarData extends SavedData {
                 entry.body = item.getCompound(KEY_BODY);
                 entry.respawnAt = item.getLong(KEY_RESPAWN_AT);
             }
+            entry.asleep = item.getBoolean(KEY_ASLEEP);
             data.entries.put(item.getUUID(KEY_OWNER), entry);
         }
         return data;
@@ -97,6 +108,9 @@ public class FamiliarData extends SavedData {
             if (entry.body != null) {
                 item.put(KEY_BODY, entry.body);
                 item.putLong(KEY_RESPAWN_AT, entry.respawnAt);
+            }
+            if (entry.asleep) {
+                item.putBoolean(KEY_ASLEEP, true);
             }
             list.add(item);
         });
@@ -142,6 +156,14 @@ public class FamiliarData extends SavedData {
         Entry entry = entries.get(owner);
         if (entry != null) {
             entry.respawnAt = respawnAt;
+            setDirty();
+        }
+    }
+
+    public void setAsleep(UUID owner, boolean asleep) {
+        Entry entry = entries.get(owner);
+        if (entry != null && entry.asleep != asleep) {
+            entry.asleep = asleep;
             setDirty();
         }
     }

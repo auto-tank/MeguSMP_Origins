@@ -12,7 +12,9 @@ public enum SkillClock {
     ICARUS_FLIGHT(Items.ELYTRA, 1),
     ICARUS_KNOWLEDGE(Items.SPYGLASS, 2),
     // Intérprete dos Ventos (a Queda é passiva: o relógio só mostra a recarga)
-    WIND_CUSHION(Items.WIND_CHARGE, 1);
+    WIND_CUSHION(Items.WIND_CHARGE, 1),
+    // Encrid
+    SEISMIC_ECHO(Items.AMETHYST_SHARD, 1);
 
     public final Item icon;
     public final int skill;

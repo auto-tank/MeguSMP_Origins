@@ -71,7 +71,9 @@ public final class LordOfTheDepths {
         }
     }
 
-    private static boolean isInCave(ServerPlayer player) {
+    // Também usado pela Encrid: o Filho das Profundezas (na caverna) e os Olhos de Quartzo (ao contrário: a noite fora de
+    // caverna)
+    public static boolean isInCave(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         BlockPos eyes = BlockPos.containing(player.getEyePosition());
         if (level.canSeeSky(eyes)) {
