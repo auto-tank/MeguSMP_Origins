@@ -2,7 +2,8 @@
   "powers": [
     "drismp:interprete_dos_ventos/ascensao",
     "drismp:interprete_dos_ventos/intermedio",
-    "drismp:interprete_dos_ventos/queda"
+    "drismp:interprete_dos_ventos/queda",
+    "drismp:resenha/guano_feast"
   ],
   "icon": {
     "id": "minecraft:breeze_rod"

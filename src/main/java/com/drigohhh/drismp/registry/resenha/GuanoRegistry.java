@@ -1,7 +1,7 @@
 package com.drigohhh.drismp.registry.resenha;
 
 import com.drigohhh.drismp.DriSMP;
-import net.minecraft.core.component.DataComponents;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -9,10 +9,13 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraft.world.food.FoodProperties;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+import java.util.function.Supplier;
 
 // Registros do Banquete de Guano (data/drismp/powers/resenha/guano_feast.json)
 public class GuanoRegistry {
@@ -28,8 +31,20 @@ public class GuanoRegistry {
             () -> new RangedAttribute("attribute.drismp.guano_eater", 0.0, 0.0, 1.0).setSyncable(true)
     );
 
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, DriSMP.MODID);
+
+    // gameTime em que comeu guano pela última vez (0 = nunca): a recarga do item (GuanoEating) é do vanilla e some ao
+    // sair do jogo ou morrer, então ela volta a partir daqui. Mantido ao morrer.
+    public static final Supplier<AttachmentType<Long>> GUANO_EATEN = ATTACHMENTS.register(
+            "guano_eaten",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG, eaten -> eaten != 0L).copyOnDeath().build()
+    );
+
     // Mesma comida da maçã dourada encantada. Os efeitos ficam no power, para só quem o tem recebê-los.
-    private static final FoodProperties GUANO_FOOD = new FoodProperties.Builder()
+    // Ela não fica no item: o guano só vira comida enquanto quem tem o Banquete o come (ver GuanoEating), então para
+    // os outros ele continua sendo o guano normal do Alex's Caves, sem nada de comida (nem no AppleSkin).
+    public static final FoodProperties GUANO_FOOD = new FoodProperties.Builder()
             .nutrition(4)
             .saturationModifier(1.2f)
             .alwaysEdible()
@@ -37,18 +52,11 @@ public class GuanoRegistry {
 
     public static void register(IEventBus modBus) {
         ATTRIBUTES.register(modBus);
+        ATTACHMENTS.register(modBus);
         modBus.addListener(GuanoRegistry::onAttributeModification);
-        modBus.addListener(GuanoRegistry::onModifyDefaultComponents);
     }
 
     private static void onAttributeModification(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, GUANO_EATER);
-    }
-
-    // Com o componente de comida o vanilla cuida de todo o comer (duração, animação, sons, arroto) nos dois lados.
-    // O clique direito do guano continua sendo o arremesso do Alex's Caves; GuanoEating troca isso por comer.
-    private static void onModifyDefaultComponents(ModifyDefaultComponentsEvent event) {
-        BuiltInRegistries.ITEM.getOptional(GUANO)
-                .ifPresent(guano -> event.modify(guano, builder -> builder.set(DataComponents.FOOD, GUANO_FOOD)));
     }
 }
