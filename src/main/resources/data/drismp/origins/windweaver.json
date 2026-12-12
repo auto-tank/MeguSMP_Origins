@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:windweaver/haunted_sibilant_breeze"
   ],

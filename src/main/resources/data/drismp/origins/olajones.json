@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:olajones/rattuforme",
     "drismp:olajones/velocidade_terminal",

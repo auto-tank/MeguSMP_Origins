@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:monarca/posse_do_absurdo",
     "drismp:monarca/utopia_assombrada",

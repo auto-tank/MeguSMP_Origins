@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:aversao_e_zelo/aversao",
     "drismp:aversao_e_zelo/zelo",

@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:weapon_master/blade_domain",
     "drismp:weapon_master/non_ending_arsenal",

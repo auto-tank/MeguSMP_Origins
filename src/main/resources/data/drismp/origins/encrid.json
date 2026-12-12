@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:encrid/ecolocalizacao_sismica",
     "drismp:encrid/filho_das_profundezas",

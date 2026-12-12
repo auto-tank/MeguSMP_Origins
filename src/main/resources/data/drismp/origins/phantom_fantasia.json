@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:phantom_fantasia/poltergeist",
     "drismp:phantom_fantasia/mindless_dungeon",

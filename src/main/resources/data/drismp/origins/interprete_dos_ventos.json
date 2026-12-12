@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:interprete_dos_ventos/ascensao",
     "drismp:interprete_dos_ventos/intermedio",

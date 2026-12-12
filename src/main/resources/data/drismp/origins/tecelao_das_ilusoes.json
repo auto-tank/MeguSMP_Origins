@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:tecelao/projecao_de_duplicatas",
     "drismp:tecelao/sombra_do_trapaceiro",

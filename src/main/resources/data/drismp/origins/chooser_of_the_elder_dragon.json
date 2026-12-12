@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:elder_dragon/burning_requiem",
     "drismp:elder_dragon/ignidraco",

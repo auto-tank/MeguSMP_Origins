@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:dwemer/impacto_de_forja",
     "drismp:dwemer/senhor_das_profundezas",

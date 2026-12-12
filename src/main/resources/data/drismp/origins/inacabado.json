@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:inacabado/traco_de_retorno",
     "drismp:inacabado/fora_do_rascunho",

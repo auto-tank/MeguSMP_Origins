@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:oraculo_do_indicador/shin",
     "drismp:oraculo_do_indicador/caduceus",

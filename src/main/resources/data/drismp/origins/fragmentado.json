@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:fragmentado/errante",
     "drismp:fragmentado/alem_do_limite",

@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:abysswalker/riftwalk",
     "drismp:abysswalker/abyss_veil",

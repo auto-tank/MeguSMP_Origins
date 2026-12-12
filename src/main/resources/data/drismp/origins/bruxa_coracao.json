@@ -1,4 +1,5 @@
 {
+  "unchoosable": true,
   "powers": [
     "drismp:bruxa_coracao/locomotiva_espectral",
     "drismp:bruxa_coracao/pacto_com_familiar",
