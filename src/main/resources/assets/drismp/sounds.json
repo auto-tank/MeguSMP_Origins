@@ -47,12 +47,6 @@
       "drismp:pinoquio/wind_up_buff"
     ]
   },
-  "pinoquio.wind_up_motor": {
-    "subtitle": "subtitles.drismp.pinoquio.wind_up_motor",
-    "sounds": [
-      "drismp:pinoquio/wind_up_motor"
-    ]
-  },
   "pinoquio.wind_up_jam": {
     "subtitle": "subtitles.drismp.pinoquio.wind_up_jam",
     "sounds": [

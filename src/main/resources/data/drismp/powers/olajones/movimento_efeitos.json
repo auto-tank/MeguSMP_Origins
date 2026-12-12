@@ -1,0 +1,29 @@
+{
+  "type": "neoorigins:multiple",
+  "hidden": true,
+  "slow_speed": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:generic.movement_speed",
+    "amount": -0.75,
+    "operation": "add_multiplied_total",
+    "condition": {
+      "type": "neoorigins:power_active",
+      "power": "drismp:olajones/modo_lento"
+    },
+    "hidden": true
+  },
+  "fast_no_step": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:generic.step_height",
+    "amount": -1,
+    "operation": "add_multiplied_total",
+    "condition": {
+      "type": "neoorigins:not",
+      "condition": {
+        "type": "neoorigins:power_active",
+        "power": "drismp:olajones/modo_lento"
+      }
+    },
+    "hidden": true
+  }
+}

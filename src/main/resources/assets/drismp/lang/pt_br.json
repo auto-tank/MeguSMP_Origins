@@ -81,7 +81,6 @@
   "subtitles.drismp.pinoquio.petrified_clock": "Corpo parado faz tique-taque",
   "subtitles.drismp.pinoquio.wind_up_pull": "Corda sendo puxada",
   "subtitles.drismp.pinoquio.wind_up_buff": "Corda solta",
-  "subtitles.drismp.pinoquio.wind_up_motor": "Motor de corda zumbindo",
   "subtitles.drismp.pinoquio.wind_up_jam": "Corda trava",
   "subtitles.drismp.phantom_fantasia.poltergeist_duel": "Disputa espiritual começa",
   "subtitles.drismp.phantom_fantasia.poltergeist_fail": "Espírito repelido",
@@ -169,5 +168,9 @@
   "death.attack.drismp.purple_flame.player": "%1$s foi consumido por chamas roxas enquanto lutava contra %2$s",
   "death.attack.drismp.dragon_siphon": "%1$s murchou como uma flor perto de %2$s",
   "death.attack.drismp.dragon_siphon.item": "%1$s murchou como uma flor perto de %2$s",
-  "death.attack.drismp.dragon_siphon.player": "%1$s murchou como uma flor enquanto lutava contra %2$s"
+  "death.attack.drismp.dragon_siphon.player": "%1$s murchou como uma flor enquanto lutava contra %2$s",
+  "message.drismp.olajones.movement_fast": "Movimento: Rápido",
+  "message.drismp.olajones.movement_slow": "Movimento: Lento",
+  "message.drismp.olajones.wall_climb_on": "Wall Climb Ligado",
+  "message.drismp.olajones.wall_climb_off": "Wall Climb Desligado"
 }

@@ -81,7 +81,6 @@
   "subtitles.drismp.pinoquio.petrified_clock": "Stopped body ticks",
   "subtitles.drismp.pinoquio.wind_up_pull": "Clockwork spring winds",
   "subtitles.drismp.pinoquio.wind_up_buff": "Clockwork spring releases",
-  "subtitles.drismp.pinoquio.wind_up_motor": "Clockwork motor whirs",
   "subtitles.drismp.pinoquio.wind_up_jam": "Clockwork spring jams",
   "subtitles.drismp.phantom_fantasia.poltergeist_duel": "Spirit duel begins",
   "subtitles.drismp.phantom_fantasia.poltergeist_fail": "Spirit repelled",
@@ -169,5 +168,9 @@
   "death.attack.drismp.purple_flame.player": "%1$s was consumed by purple flames while fighting %2$s",
   "death.attack.drismp.dragon_siphon": "%1$s withered like a flower near %2$s",
   "death.attack.drismp.dragon_siphon.item": "%1$s withered like a flower near %2$s",
-  "death.attack.drismp.dragon_siphon.player": "%1$s withered like a flower while fighting %2$s"
+  "death.attack.drismp.dragon_siphon.player": "%1$s withered like a flower while fighting %2$s",
+  "message.drismp.olajones.movement_fast": "Movement: Fast",
+  "message.drismp.olajones.movement_slow": "Movement: Slow",
+  "message.drismp.olajones.wall_climb_on": "Wall Climb On",
+  "message.drismp.olajones.wall_climb_off": "Wall Climb Off"
 }
