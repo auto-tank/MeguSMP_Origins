@@ -95,5 +95,11 @@
         "volume": 0.5
       }
     ]
+  },
+  "fragmento_do_dragao.sneeze": {
+    "subtitle": "subtitles.drismp.fragmento_do_dragao.sneeze",
+    "sounds": [
+      "drismp:fragmento_do_dragao/sneeze"
+    ]
   }
 }

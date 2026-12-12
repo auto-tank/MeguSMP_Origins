@@ -5,6 +5,8 @@ import com.drigohhh.drismp.compat.SummonerCompat;
 import com.drigohhh.drismp.monarca.Spectres;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 
 // Quem é do lado do Mediador Fundamental (o Graviton e o Glúon não mexem com eles): ele, os jogadores do time dele
@@ -18,6 +20,20 @@ public final class MediadorAllies {
 
     public static boolean isAlly(ServerPlayer mediador, Entity entity) {
         return isAlly(mediador, entity, 0);
+    }
+
+    // Quem uma skill de dano do jogador pode acertar (a Aversão, as chamas e a passiva do Fragmento de Dragão): vivo, sem
+    // ser espectador, suporte de armadura, invulnerável nem aliado; um jogador também precisa poder levar dano dele (PvP
+    // ligado, fora do criativo)
+    public static boolean isHarmableFoe(ServerPlayer player, LivingEntity target) {
+        if (target == player || !target.isAlive() || target.isSpectator() || target instanceof ArmorStand
+                || target.isInvulnerable() || isAlly(player, target)) {
+            return false;
+        }
+        if (target instanceof Player other) {
+            return !other.getAbilities().invulnerable && player.canHarmPlayer(other);
+        }
+        return true;
     }
 
     private static boolean isAlly(ServerPlayer mediador, Entity entity, int depth) {

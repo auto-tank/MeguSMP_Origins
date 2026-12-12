@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:dragon_breath",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_purple_breath"
+  },
+  "name": "Hálito Púrpura Flamejante",
+  "description": "\"Pontinhos violetas deslizam em direção à boca, e vem o som de uma inspiração funda demais para um corpo tão pequeno.\" Segure a tecla para puxar o fôlego (a barra embaixo da mira) e solte para soprar. Num toque rápido sai só um espirro: meio coração e um empurrãozinho em quem estiver a até 2,5 blocos na sua frente. Segurando até 1s, sai uma bola de fogo roxa que voa reto e causa 3 corações e fogo por 4s em quem acertar. Segurando mais, sai um lança-chamas roxo de 8 blocos que dura o mesmo tempo em que você segurou (até 10s, quando ele sai sozinho): a cada 0,5s, quem estiver no sopro leva 1 coração e pega fogo por 3s. As chamas são mágicas: a armadura protege, mas elas não queimam blocos, não atravessam paredes e nunca acertam os seus aliados (time do FTB Teams). Recarga: 3s depois do espirro, 8s depois da bola de fogo e 20s depois que o lança-chamas acaba."
+}

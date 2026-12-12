@@ -158,5 +158,16 @@
   "entity.drismp.small_gift": "Presente",
   "entity.drismp.soap_bubble": "Bolha de Sabão",
   "effect.drismp.scrambled_controls": "Controles Embaralhados",
-  "attribute.drismp.eggshell_pose": "Pose da Casca de Ovo"
+  "attribute.drismp.eggshell_pose": "Pose da Casca de Ovo",
+  "attribute.drismp.fragmento_do_dragao": "Fragmento de Dragão",
+  "subtitles.drismp.fragmento_do_dragao.sneeze": "Fragmento de Dragão espirra",
+  "attribute.drismp.dragon_fragment_flags": "Estado do Fragmento de Dragão",
+  "entity.drismp.purple_fireball": "Bola de Fogo Roxa",
+  "entity.drismp.claw_grip": "Garras do Dragão",
+  "death.attack.drismp.purple_flame": "%1$s foi consumido pelas chamas roxas de %2$s",
+  "death.attack.drismp.purple_flame.item": "%1$s foi consumido pelas chamas roxas de %2$s",
+  "death.attack.drismp.purple_flame.player": "%1$s foi consumido por chamas roxas enquanto lutava contra %2$s",
+  "death.attack.drismp.dragon_siphon": "%1$s murchou como uma flor perto de %2$s",
+  "death.attack.drismp.dragon_siphon.item": "%1$s murchou como uma flor perto de %2$s",
+  "death.attack.drismp.dragon_siphon.player": "%1$s murchou como uma flor enquanto lutava contra %2$s"
 }

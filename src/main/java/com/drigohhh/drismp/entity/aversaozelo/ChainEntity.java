@@ -3,8 +3,8 @@ package com.drigohhh.drismp.entity.aversaozelo;
 import com.drigohhh.drismp.aversaozelo.AversionZeal;
 import com.drigohhh.drismp.aversaozelo.StoredHearts;
 import com.drigohhh.drismp.registry.aversaozelo.AversaoZeloRegistry;
+import com.drigohhh.drismp.util.Fling;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -85,16 +85,8 @@ public class ChainEntity extends Entity {
     private static final double PULL_STOP = 2.0;
     private static final double PULL_MAX_SPEED = 3.0;
     private static final double PULL_LIFT = 0.45;
-    // Arremessar: para onde o dono olha, até 5 blocos (reto para cima sobe 5; na horizontal anda 5). O pulinho tira do
-    // chão quem é jogado na horizontal; olhando para baixo, quem está no ar é jogado para baixo.
+    // Arremessar: para onde o dono olha, até 5 blocos (reto para cima sobe 5; na horizontal anda 5; ver util/Fling)
     private static final double FLING_DISTANCE = 5.0;
-    private static final double FLING_HOP = 0.25;
-    private static final double FLING_SLAM_SPEED = 1.0;
-    private static final double MAX_FLING_VERTICAL = 4.0;
-    // A física do vanilla para quem anda (LivingEntity.travel): no ar 0,91 na horizontal e 0,98 na vertical por tick
-    private static final double AIR_FRICTION = 0.91;
-    private static final double VERTICAL_DRAG = 0.98;
-    private static final int SIMULATION_TICKS = 200;
     // A volta para o braço
     private static final double RETRACT_SPEED = 2.5;
     private static final int MAX_RETRACT_TICKS = 40;
@@ -398,7 +390,7 @@ public class ChainEntity extends Entity {
         double vx = horizontal > EPSILON ? toOwner.x / horizontal * speed : 0.0;
         double vz = horizontal > EPSILON ? toOwner.z / horizontal * speed : 0.0;
         double vy = Mth.clamp(toOwner.y * 0.1, -0.5, 1.2) + PULL_LIFT;
-        launchTarget(living, new Vec3(vx, vy, vz));
+        Fling.launch(living, new Vec3(vx, vy, vz));
         level().playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS,
                 1.0f, 0.6f);
         retract(owner);
@@ -410,97 +402,12 @@ public class ChainEntity extends Entity {
         if (!isLatched() || living == null || living == owner) {
             return;
         }
-        launchTarget(living, flingVelocity(living, owner.getLookAngle()));
+        Fling.launch(living, Fling.velocity(living, owner.getLookAngle(), FLING_DISTANCE));
         level().playSound(null, living.getX(), living.getY(), living.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
                 SoundSource.PLAYERS, 1.0f, 0.6f);
         level().playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS,
                 1.0f, 0.8f);
         retract(owner);
-    }
-
-    // A velocidade que leva o alvo a FLING_DISTANCE blocos na direção da mira, pela mesma física do vanilla (a gravidade
-    // do próprio alvo, o arrasto do ar e o atrito do bloco embaixo dele), contando com chão plano:
-    // - a parte vertical (olhando para cima) vira altura: reto para cima ele sobe 5 blocos e cai;
-    // - a parte horizontal vira distância: na horizontal ele anda 5 blocos, com um pulinho (FLING_HOP) para sair do chão;
-    // - olhando para baixo, no chão só conta a parte horizontal; no ar ele é jogado para baixo.
-    private Vec3 flingVelocity(LivingEntity living, Vec3 look) {
-        double gravity = Math.max(0.0, living.getGravity());
-        double horizontalLook = Math.sqrt(look.x * look.x + look.z * look.z);
-        boolean onGround = living.onGround();
-        double vy;
-        if (look.y > 0.0) {
-            vy = Math.max(FLING_HOP, speedToRise(FLING_DISTANCE * look.y, gravity));
-        } else {
-            vy = onGround ? FLING_HOP : look.y * FLING_SLAM_SPEED;
-        }
-        if (horizontalLook < EPSILON) {
-            return new Vec3(0.0, vy, 0.0);
-        }
-        BlockPos below = BlockPos.containing(living.getX(), living.getY() - 0.5, living.getZ());
-        double groundFriction = level().getBlockState(below).getFriction(level(), below, living) * AIR_FRICTION;
-        // A distância anda junto com a velocidade inicial: basta ver quanto 1 bloco/tick percorre
-        double perUnit = horizontalTravel(vy, gravity, onGround, groundFriction);
-        double speed = perUnit > EPSILON ? FLING_DISTANCE * horizontalLook / perUnit : 0.0;
-        return new Vec3(look.x / horizontalLook * speed, vy, look.z / horizontalLook * speed);
-    }
-
-    // A velocidade vertical com que o alvo sobe exatamente "height" blocos (busca binária na altura do pico)
-    private static double speedToRise(double height, double gravity) {
-        double low = 0.0;
-        double high = MAX_FLING_VERTICAL;
-        for (int i = 0; i < 40; i++) {
-            double middle = (low + high) / 2.0;
-            if (riseOf(middle, gravity) < height) {
-                low = middle;
-            } else {
-                high = middle;
-            }
-        }
-        return high;
-    }
-
-    // Até onde sobe quem sai com essa velocidade vertical: move, depois a gravidade e o arrasto (como no vanilla)
-    private static double riseOf(double vy, double gravity) {
-        double height = 0.0;
-        for (int tick = 0; tick < SIMULATION_TICKS && vy > 0.0; tick++) {
-            height += vy;
-            vy = (vy - gravity) * VERTICAL_DRAG;
-        }
-        return height;
-    }
-
-    // Quanto anda na horizontal quem sai a 1 bloco/tick com essa velocidade vertical: no ar perde 9% por tick, até
-    // voltar à altura de onde saiu; no chão, o atrito do bloco (o primeiro tick ainda conta como chão, se saiu dele)
-    private static double horizontalTravel(double vy, double gravity, boolean onGround, double groundFriction) {
-        double distance = 0.0;
-        double speed = 1.0;
-        double height = 0.0;
-        boolean grounded = onGround;
-        for (int tick = 0; tick < SIMULATION_TICKS && speed > 1.0E-4; tick++) {
-            double friction = grounded ? groundFriction : AIR_FRICTION;
-            distance += speed;
-            height += vy;
-            grounded = height <= 0.0 && vy <= 0.0;
-            if (grounded) {
-                height = 0.0;
-                vy = 0.0;
-            } else {
-                vy = (vy - gravity) * VERTICAL_DRAG;
-            }
-            speed *= friction;
-        }
-        return distance;
-    }
-
-    private static void launchTarget(LivingEntity living, Vec3 velocity) {
-        living.stopRiding();
-        if (living instanceof ServerPlayer player && player.isFallFlying()) {
-            player.stopFallFlying();
-        }
-        living.setDeltaMovement(velocity);
-        living.hasImpulse = true;
-        // Avisa o cliente (o jogador se move pelo próprio cliente)
-        living.hurtMarked = true;
     }
 
     // ===== Zelo =====

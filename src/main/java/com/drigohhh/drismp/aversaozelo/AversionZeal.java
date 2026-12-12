@@ -227,14 +227,7 @@ public final class AversionZeal {
     // A Aversão atravessa aliados (o time do FTB Teams e o que é deles), quem não pode levar dano seu (PvP desligado,
     // criativo) e suportes de armadura
     public static boolean canAversionLatch(ServerPlayer owner, LivingEntity target) {
-        if (!target.isAlive() || target.isSpectator() || target instanceof ArmorStand || target.isInvulnerable()
-                || MediadorAllies.isAlly(owner, target)) {
-            return false;
-        }
-        if (target instanceof Player player) {
-            return !player.getAbilities().invulnerable && owner.canHarmPlayer(player);
-        }
-        return true;
+        return MediadorAllies.isHarmableFoe(owner, target);
     }
 
     // O Zelo prende em qualquer jogador ou criatura que não seja um monstro hostil

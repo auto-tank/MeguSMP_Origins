@@ -8,6 +8,15 @@
         "class": "com/drigohhh/drismp/phantomfantasia/client/MindlessDungeonClient",
         "field": "SPELLCASTING_POSE"
       }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "DRISMP_DRAGON_GRIP",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "com/drigohhh/drismp/fragmentodragao/client/DragonFragmentClient",
+        "field": "GRIP_POSE"
+      }
     }
   ]
 }

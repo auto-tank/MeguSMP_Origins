@@ -10,6 +10,7 @@ import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.drismp.registry.elderdragon.ElderDragonRegistry;
 import com.drigohhh.drismp.registry.encrid.EncridRegistry;
 import com.drigohhh.drismp.registry.fragmentado.FragmentadoRegistry;
+import com.drigohhh.drismp.registry.fragmentodragao.FragmentoDragaoRegistry;
 import com.drigohhh.drismp.registry.icarus.IcarusRegistry;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.drismp.registry.interprete.InterpreteRegistry;
@@ -170,9 +171,18 @@ public class DriSMP {
         // @EventBusSubscriber. Os aliados vêm do FTB Teams (MediadorAllies).
         ClownTownRegistry.register(modEventBus);
 
+        // === MÓDULO: FRAGMENTO DO DRAGÃO ===
+        // DragonFragment (a marca, os bits sincronizados e a boca), DragonClaws (Me Dá a Mão?: as garras, a garrada, o
+        // agarrão e o arremesso pelo util/Fling, o mesmo da Aversão), PurpleBreath (Hálito Púrpura Flamejante: o fôlego, o
+        // espirro, a bola de fogo e o lança-chamas), ThingsThatRemain (Coisas que Continuam Aqui: a vida roubada de
+        // criaturas e flores), as entidades ClawGripEntity e PurpleFireballEntity, o pacote DragonClawPayload e os do
+        // cliente (DragonFragmentClient: os cliques, a pose de braços e a barra do fôlego; DragonClawsLayer: as garras) se
+        // registram sozinhos via @EventBusSubscriber. Os aliados vêm do FTB Teams (MediadorAllies).
+        FragmentoDragaoRegistry.register(modEventBus);
+
         // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete, a
-        // Ecolocalização Sísmica da Encrid, as correntes e a Proteção de Corrente da Aversão e Zelo e o Delusion's Gift
-        // da Clown Town) ===
+        // Ecolocalização Sísmica da Encrid, as correntes e a Proteção de Corrente da Aversão e Zelo, o Delusion's Gift
+        // da Clown Town e as três do Fragmento de Dragão) ===
         // SkillClocks (as fases, a recarga feita pelo DriSMP e o sync), SkillClockPayload e SkillClockHud (os anéis acima
         // da fome) se registram sozinhos via @EventBusSubscriber.
 

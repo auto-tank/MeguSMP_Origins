@@ -21,7 +21,12 @@ public enum SkillClock {
     CHAIN_GUARD(Items.CHAINMAIL_CHESTPLATE, 3),
     // Clown Town (o presente: só a recarga; a Casca de Ovo: a pose e depois a recarga)
     DELUSIONS_GIFT(Items.CHEST, 1),
-    EGGSHELL(Items.EGG, 2);
+    EGGSHELL(Items.EGG, 2),
+    // Fragmento de Dragão (as garras: para fora e depois a recarga; o hálito: as chamas e depois a recarga; a passiva: os
+    // 5s perto de algo vivo e depois a recarga)
+    DRAGON_CLAWS(Items.SHULKER_SHELL, 1),
+    PURPLE_BREATH(Items.DRAGON_BREATH, 2),
+    THINGS_THAT_REMAIN(Items.POPPY, 3);
 
     public final Item icon;
     public final int skill;

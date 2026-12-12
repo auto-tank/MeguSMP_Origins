@@ -158,5 +158,16 @@
   "entity.drismp.small_gift": "Gift",
   "entity.drismp.soap_bubble": "Soap Bubble",
   "effect.drismp.scrambled_controls": "Scrambled Controls",
-  "attribute.drismp.eggshell_pose": "Eggshell Pose"
+  "attribute.drismp.eggshell_pose": "Eggshell Pose",
+  "attribute.drismp.fragmento_do_dragao": "Dragon Fragment",
+  "subtitles.drismp.fragmento_do_dragao.sneeze": "Dragon Fragment sneezes",
+  "attribute.drismp.dragon_fragment_flags": "Dragon Fragment State",
+  "entity.drismp.purple_fireball": "Purple Fireball",
+  "entity.drismp.claw_grip": "Dragon Claws",
+  "death.attack.drismp.purple_flame": "%1$s was consumed by %2$s's purple flames",
+  "death.attack.drismp.purple_flame.item": "%1$s was consumed by %2$s's purple flames",
+  "death.attack.drismp.purple_flame.player": "%1$s was consumed by purple flames while fighting %2$s",
+  "death.attack.drismp.dragon_siphon": "%1$s withered like a flower near %2$s",
+  "death.attack.drismp.dragon_siphon.item": "%1$s withered like a flower near %2$s",
+  "death.attack.drismp.dragon_siphon.player": "%1$s withered like a flower while fighting %2$s"
 }
