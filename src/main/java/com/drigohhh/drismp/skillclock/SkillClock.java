@@ -26,7 +26,11 @@ public enum SkillClock {
     // 5s perto de algo vivo e depois a recarga)
     DRAGON_CLAWS(Items.SHULKER_SHELL, 1),
     PURPLE_BREATH(Items.DRAGON_BREATH, 2),
-    THINGS_THAT_REMAIN(Items.POPPY, 3);
+    THINGS_THAT_REMAIN(Items.POPPY, 3),
+    // Oráculo do Indicador (o Shin: o cansaço e depois o resto do minuto sem encher a barra; o Caduceus: o minuto da arma
+    // moldada e a recarga da troca)
+    SHIN(Items.GOLD_NUGGET, 1),
+    CADUCEUS(Items.GOLDEN_SWORD, 2);
 
     public final Item icon;
     public final int skill;

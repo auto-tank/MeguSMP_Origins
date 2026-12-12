@@ -4,6 +4,7 @@
     "drismp:olajones/velocidade_terminal",
     "drismp:olajones/movimento",
     "drismp:olajones/escalar_paredes",
+    "drismp:olajones/raio_encolhedor",
     "drismp:olajones/modo_lento",
     "drismp:olajones/movimento_efeitos",
     "drismp:olajones/escalada_ligada",

@@ -4,6 +4,8 @@ import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.drismp.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.drismp.registry.bruxa.BruxaRegistry;
 import com.drigohhh.drismp.registry.clowntown.ClownTownRegistry;
+import com.drigohhh.drismp.registry.olajones.OlajonesRegistry;
+import com.drigohhh.drismp.registry.oraculo.OraculoRegistry;
 import com.drigohhh.drismp.registry.combat.CombatRegistry;
 import com.drigohhh.drismp.registry.dwemer.DwemerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
@@ -180,9 +182,24 @@ public class DriSMP {
         // registram sozinhos via @EventBusSubscriber. Os aliados vêm do FTB Teams (MediadorAllies).
         FragmentoDragaoRegistry.register(modEventBus);
 
+        // === MÓDULO: ORÁCULO DO INDICADOR ===
+        // Shin (a barra dourada, os golpes que enchem, o Shin ligado com Força e Resistência, o cansaço e o relógio),
+        // Caduceus (o cabo que sempre fica com ele, a troca de arma, a volta à forma neutra e o relógio), Execution (os
+        // stacks, o dash do Escudo, o Sangramento da Machadinha, a Rapieira e a Foice) e os do cliente (ShinClient: a
+        // barra e a aura dourada; CaduceusClient: o escudo vanilla, o ícone do Sangramento e os stacks na mira) se
+        // registram sozinhos via @EventBusSubscriber. Os itens ficam em item/oraculo. Os aliados vêm do FTB Teams
+        // (MediadorAllies).
+        OraculoRegistry.register(modEventBus);
+
+        // === MÓDULO: OLAJONES RATÃO ===
+        // O resto da origem é JSON do NeoOrigins. ShrinkRay (Raio Encolhedor: a arma do Create: Pocket Sized, achada pelo
+        // ID, infinita e presa a ele pelo util/Soulbound, o mesmo do Caduceus) se registra sozinho via
+        // @EventBusSubscriber.
+        OlajonesRegistry.register(modEventBus);
+
         // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete, a
         // Ecolocalização Sísmica da Encrid, as correntes e a Proteção de Corrente da Aversão e Zelo, o Delusion's Gift
-        // da Clown Town e as três do Fragmento de Dragão) ===
+        // da Clown Town, as três do Fragmento de Dragão e o Shin e o Caduceus do Oráculo do Indicador) ===
         // SkillClocks (as fases, a recarga feita pelo DriSMP e o sync), SkillClockPayload e SkillClockHud (os anéis acima
         // da fome) se registram sozinhos via @EventBusSubscriber.
 
