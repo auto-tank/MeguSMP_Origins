@@ -1,6 +1,7 @@
 package com.drigohhh.drismp;
 
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
+import com.drigohhh.drismp.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.drismp.registry.bruxa.BruxaRegistry;
 import com.drigohhh.drismp.registry.combat.CombatRegistry;
 import com.drigohhh.drismp.registry.dwemer.DwemerRegistry;
@@ -152,8 +153,16 @@ public class DriSMP {
         // efeitos escondidos renovados) se registram sozinhos via @EventBusSubscriber.
         EncridRegistry.register(modEventBus);
 
-        // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete e a
-        // Ecolocalização Sísmica da Encrid) ===
+        // === MÓDULO: AVERSÃO E ZELO ===
+        // AversionZeal (as teclas: carregar e lançar as correntes, trazer/arremessar com a Aversão, soltar o Zelo, trocar o
+        // receptor do Zelo, e os relógios), ChainEntity (a corrente: voo, dreno da Aversão e cura/Força do Zelo),
+        // StoredHearts (os corações guardados e a sede de sangue), ChainGuard (Proteção de Corrente, a passiva), o pacote
+        // AversionFlingPayload (o clique de ataque que arremessa) e o do cliente (AversionZealClient: as correntes, a barra
+        // de corações e a de carga) se registram sozinhos via @EventBusSubscriber.
+        AversaoZeloRegistry.register(modEventBus);
+
+        // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete, a
+        // Ecolocalização Sísmica da Encrid e as correntes e a Proteção de Corrente da Aversão e Zelo) ===
         // SkillClocks (as fases, a recarga feita pelo DriSMP e o sync), SkillClockPayload e SkillClockHud (os anéis acima
         // da fome) se registram sozinhos via @EventBusSubscriber.
 

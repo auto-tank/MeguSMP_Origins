@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "drismp:blood_siphon"
+    "drismp:blood_siphon",
+    "drismp:aversion_drain"
   ]
 }

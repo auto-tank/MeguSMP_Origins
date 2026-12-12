@@ -6,6 +6,8 @@
     "drismp:abyss_veil",
     "drismp:overheat",
     "drismp:heart_lost",
-    "drismp:spirit_death"
+    "drismp:spirit_death",
+    "drismp:aversion_drain",
+    "drismp:aversion_thirst"
   ]
 }

@@ -14,7 +14,11 @@ public enum SkillClock {
     // Intérprete dos Ventos (a Queda é passiva: o relógio só mostra a recarga)
     WIND_CUSHION(Items.WIND_CHARGE, 1),
     // Encrid
-    SEISMIC_ECHO(Items.AMETHYST_SHARD, 1);
+    SEISMIC_ECHO(Items.AMETHYST_SHARD, 1),
+    // Aversão e Zelo (as correntes: ligadas enquanto presas no alvo, depois a recarga; e a Proteção de Corrente, a passiva)
+    AVERSION(Items.CHAIN, 1),
+    ZEAL(Items.GLISTERING_MELON_SLICE, 2),
+    CHAIN_GUARD(Items.CHAINMAIL_CHESTPLATE, 3);
 
     public final Item icon;
     public final int skill;

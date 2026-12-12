@@ -143,5 +143,14 @@
   "item.drismp.ignidraco.fire": "Na mão: imune a fogo e lava",
   "entity.drismp.thrown_ignidraco": "Ignidraco",
   "attribute.drismp.wind_interpreter": "Intérprete dos Ventos",
-  "attribute.drismp.encrid": "Encrid"
+  "attribute.drismp.encrid": "Encrid",
+  "attribute.drismp.aversao_e_zelo": "Aversão e Zelo",
+  "attribute.drismp.stored_hearts": "Corações Guardados",
+  "attribute.drismp.chain_flags": "Estado das Correntes",
+  "entity.drismp.chain": "Corrente",
+  "death.attack.drismp.aversion_drain": "%1$s teve a vida arrancada pela corrente de %2$s",
+  "death.attack.drismp.aversion_drain.item": "%1$s teve a vida arrancada pela corrente de %2$s",
+  "death.attack.drismp.aversion_drain.player": "%1$s teve a vida arrancada enquanto lutava contra %2$s",
+  "death.attack.drismp.aversion_thirst": "%1$s foi devorado pela própria corrente sedenta",
+  "death.attack.drismp.aversion_thirst.player": "%1$s foi devorado pela própria corrente sedenta enquanto lutava contra %2$s"
 }

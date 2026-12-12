@@ -6,6 +6,7 @@ import com.drigohhh.drismp.entity.monarca.PossessionSpellEntity;
 import com.drigohhh.drismp.monarca.PossessionHud;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
+import com.drigohhh.drismp.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.drismp.registry.elderdragon.ElderDragonRegistry;
 import com.drigohhh.drismp.pinoquio.client.DroppedHeartRenderer;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
@@ -65,6 +66,8 @@ public class DriSMPClient {
         event.registerEntityRenderer(ParticulaRegistry.REPATRIATION_BODY.get(), IllusionCloneRenderer::new);
         event.registerEntityRenderer(WeaponMasterRegistry.THROWN_WEAPON.get(), ThrownWeaponRenderer::new);
         event.registerEntityRenderer(ElderDragonRegistry.THROWN_IGNIDRACO.get(), ThrownIgnidracoRenderer::new);
+        // As correntes da Aversão e Zelo são desenhadas pelo AversionZealClient (do braço do dono até a ponta)
+        event.registerEntityRenderer(AversaoZeloRegistry.CHAIN.get(), NoopRenderer::new);
     }
 
     // Avisa o servidor assim que a tecla muda (ver SkillKeyPayload); o tick cobre telas abertas soltando as teclas
