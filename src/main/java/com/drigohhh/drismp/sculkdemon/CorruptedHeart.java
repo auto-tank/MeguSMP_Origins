@@ -18,6 +18,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
+import net.minecraft.world.level.GameRules;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -29,6 +30,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 // Cada criatura que ele mata deixa almas no Coração. As almas guardadas funcionam como a saturação vanilla: tudo o
 // que gastaria fome (correr, pular, bater, levar dano) gasta antes as almas, 1 alma a cada 4 de exaustão (1 ponto de
 // fome no vanilla). Se a fome cair (reserva vazia), o Coração repõe 1 ponto por segundo assim que ganhar almas.
+// Com a fileira cheia, as almas guardadas também curam como a saturação vanilla (a cura rápida de quem acabou de comer:
+// até meio coração a cada 0,5s, 1,5 alma por ponto de vida). A regeneração natural vanilla continua desligada.
 // Quanto mais almas guardadas, mais pesado o corpo: +1 de vida (meio coração) a cada 10 e +0,1 de dano a cada 5.
 // A contagem é o valor base do atributo drismp:souls (salvo com o jogador e sincronizado para o HUD).
 @EventBusSubscriber(modid = DriSMP.MODID)
@@ -39,6 +42,9 @@ public final class CorruptedHeart {
     // Mesma conta do FoodData vanilla: a cada 4 de exaustão, 1 ponto de saturação ou de fome
     private static final float EXHAUSTION_PER_SOUL = 4.0f;
     private static final int FEED_INTERVAL = 20;
+    // A cura rápida da saturação vanilla: a cada 10 ticks, até 1 ponto de vida por 6 de saturação
+    private static final int REGEN_INTERVAL = 10;
+    private static final float MAX_REGEN_SATURATION = 6.0f;
     private static final int MAX_FOOD = 20;
     private static final int SOULS_PER_HEALTH = 10;
     private static final int SOULS_PER_DAMAGE_STEP = 5;
@@ -114,10 +120,17 @@ public final class CorruptedHeart {
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % FEED_INTERVAL != 0) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        if (!hasCorruptedHeart(player)) {
+        boolean heart = hasCorruptedHeart(player);
+        if (heart && player.tickCount % REGEN_INTERVAL == 0) {
+            regenerate(player);
+        }
+        if (player.tickCount % FEED_INTERVAL != 0) {
+            return;
+        }
+        if (!heart) {
             removeBuffs(player);
             return;
         }
@@ -130,6 +143,23 @@ public final class CorruptedHeart {
             setSouls(player, souls - 1);
         }
         applyBuffs(player);
+    }
+
+    // A cura rápida de quem acabou de comer (a da saturação no FoodData.tick vanilla), com as almas guardadas no lugar da
+    // saturação: fileira cheia, almas guardadas e vida faltando, cura até meio coração a cada 0,5s e gasta a mesma
+    // exaustão do vanilla (que onPlayerTickPre tira das almas, 1 a cada 4). A regeneração natural vanilla continua
+    // desligada (no_natural_regen no JSON); esta respeita a regra naturalRegeneration
+    private static void regenerate(ServerPlayer player) {
+        int souls = getSouls(player);
+        if (souls <= 0 || !player.isHurt() || player.getFoodData().getFoodLevel() < MAX_FOOD
+                || !player.level().getGameRules().getBoolean(GameRules.RULE_NATURAL_REGENERATION)) {
+            return;
+        }
+        // Cada alma vale 1 ponto de saturação (os mesmos 4 de exaustão). Como no vanilla: com 6 ou mais, cura 1 ponto
+        // de vida e gasta 6 de exaustão (1,5 alma); com menos, cura e gasta proporcionalmente
+        float saturation = Math.min(souls, MAX_REGEN_SATURATION);
+        player.heal(saturation / MAX_REGEN_SATURATION);
+        player.causeFoodExhaustion(saturation);
     }
 
     // Ao morrer o Coração se esvazia (os buffs são modificadores temporários e não passam para o novo corpo)
