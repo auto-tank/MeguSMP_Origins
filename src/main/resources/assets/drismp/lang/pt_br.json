@@ -152,5 +152,11 @@
   "death.attack.drismp.aversion_drain.item": "%1$s teve a vida arrancada pela corrente de %2$s",
   "death.attack.drismp.aversion_drain.player": "%1$s teve a vida arrancada enquanto lutava contra %2$s",
   "death.attack.drismp.aversion_thirst": "%1$s foi devorado pela própria corrente sedenta",
-  "death.attack.drismp.aversion_thirst.player": "%1$s foi devorado pela própria corrente sedenta enquanto lutava contra %2$s"
+  "death.attack.drismp.aversion_thirst.player": "%1$s foi devorado pela própria corrente sedenta enquanto lutava contra %2$s",
+  "attribute.drismp.clown_town": "Clown Town",
+  "entity.drismp.big_gift": "Presente Grande",
+  "entity.drismp.small_gift": "Presente",
+  "entity.drismp.soap_bubble": "Bolha de Sabão",
+  "effect.drismp.scrambled_controls": "Controles Embaralhados",
+  "attribute.drismp.eggshell_pose": "Pose da Casca de Ovo"
 }

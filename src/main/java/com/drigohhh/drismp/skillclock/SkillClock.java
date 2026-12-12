@@ -18,7 +18,10 @@ public enum SkillClock {
     // Aversão e Zelo (as correntes: ligadas enquanto presas no alvo, depois a recarga; e a Proteção de Corrente, a passiva)
     AVERSION(Items.CHAIN, 1),
     ZEAL(Items.GLISTERING_MELON_SLICE, 2),
-    CHAIN_GUARD(Items.CHAINMAIL_CHESTPLATE, 3);
+    CHAIN_GUARD(Items.CHAINMAIL_CHESTPLATE, 3),
+    // Clown Town (o presente: só a recarga; a Casca de Ovo: a pose e depois a recarga)
+    DELUSIONS_GIFT(Items.CHEST, 1),
+    EGGSHELL(Items.EGG, 2);
 
     public final Item icon;
     public final int skill;

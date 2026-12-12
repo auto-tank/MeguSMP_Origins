@@ -152,5 +152,11 @@
   "death.attack.drismp.aversion_drain.item": "%1$s had their life torn away by %2$s's chain",
   "death.attack.drismp.aversion_drain.player": "%1$s had their life torn away while fighting %2$s",
   "death.attack.drismp.aversion_thirst": "%1$s was devoured by their own bloodthirsty chain",
-  "death.attack.drismp.aversion_thirst.player": "%1$s was devoured by their own bloodthirsty chain while fighting %2$s"
+  "death.attack.drismp.aversion_thirst.player": "%1$s was devoured by their own bloodthirsty chain while fighting %2$s",
+  "attribute.drismp.clown_town": "Clown Town",
+  "entity.drismp.big_gift": "Big Gift",
+  "entity.drismp.small_gift": "Gift",
+  "entity.drismp.soap_bubble": "Soap Bubble",
+  "effect.drismp.scrambled_controls": "Scrambled Controls",
+  "attribute.drismp.eggshell_pose": "Eggshell Pose"
 }

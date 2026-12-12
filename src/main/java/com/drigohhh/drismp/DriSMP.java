@@ -3,6 +3,7 @@ package com.drigohhh.drismp;
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.drismp.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.drismp.registry.bruxa.BruxaRegistry;
+import com.drigohhh.drismp.registry.clowntown.ClownTownRegistry;
 import com.drigohhh.drismp.registry.combat.CombatRegistry;
 import com.drigohhh.drismp.registry.dwemer.DwemerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
@@ -161,8 +162,17 @@ public class DriSMP {
         // de corações e a de carga) se registram sozinhos via @EventBusSubscriber.
         AversaoZeloRegistry.register(modEventBus);
 
+        // === MÓDULO: CLOWN TOWN ===
+        // DelusionsGift (Delusion's Gift: o arremesso, o sorteio, os efeitos, as poções dos presentes, a bolha presa e o
+        // relógio), ScrambledControls (o WASD embaralhado), Eggshell (Casca de Ovo: a pose, o counter e o relógio), as
+        // entidades BigGiftEntity, SmallGiftEntity e SoapBubbleEntity e os do cliente (ClownTownClient: GiftRenderer,
+        // SoapBubbleRenderer e o WASD trocado; EggshellClient: os braços erguidos) se registram sozinhos via
+        // @EventBusSubscriber. Os aliados vêm do FTB Teams (MediadorAllies).
+        ClownTownRegistry.register(modEventBus);
+
         // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete, a
-        // Ecolocalização Sísmica da Encrid e as correntes e a Proteção de Corrente da Aversão e Zelo) ===
+        // Ecolocalização Sísmica da Encrid, as correntes e a Proteção de Corrente da Aversão e Zelo e o Delusion's Gift
+        // da Clown Town) ===
         // SkillClocks (as fases, a recarga feita pelo DriSMP e o sync), SkillClockPayload e SkillClockHud (os anéis acima
         // da fome) se registram sozinhos via @EventBusSubscriber.
 
