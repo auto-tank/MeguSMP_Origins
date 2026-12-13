@@ -9,12 +9,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 // Relógios das skills com tempo (a Burning Requiem do Chooser, as duas skills da Réplica de Ícarus): um anel acima da
 // barra de fome com o ícone da skill no meio (client/SkillClockHud). Cada relógio passa por até três fases seguidas,
@@ -60,6 +62,19 @@ public final class SkillClocks {
         player.displayClientMessage(Component.literal(String.format("%s em recarga: %d:%02d", skillName,
                 seconds / 60, seconds % 60)).withStyle(ChatFormatting.GRAY), true);
         return true;
+    }
+
+    // Um gameTime salvo com o jogador (type) nunca fica mais que maxAhead ticks à frente de agora: maxAhead 0 para o
+    // momento de um uso ou de um golpe, a duração inteira para o fim de algo. O relógio do mundo pode voltar (o servidor
+    // caiu antes de salvar o mundo, o mapa foi trocado mantendo os jogadores...) e aí o que foi guardado antes ficava "no
+    // futuro": a recarga durava minutos ou horas e o que conta o tempo desde o uso parava (o mesmo problema que já houve
+    // nas skills do Abysswalker). 0 = nada guardado, fica como está.
+    public static void clampStoredTime(ServerPlayer player, Supplier<AttachmentType<Long>> type, long maxAhead) {
+        long stored = player.getData(type);
+        long limit = player.level().getGameTime() + maxAhead;
+        if (stored != 0L && stored > limit) {
+            player.setData(type, limit);
+        }
     }
 
     // Manda ao cliente a fase atual do relógio, se mudou. show = false (não tem a origem) desliga o relógio.

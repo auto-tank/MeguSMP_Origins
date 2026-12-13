@@ -45,8 +45,9 @@ public final class CaduceusClient {
     private static final ResourceLocation STACKS_LAYER = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "execution_stacks");
     private static final int DOT_SIZE = 3;
     private static final int DOT_GAP = 2;
-    // Abaixo da mira (que tem 15 pixels)
-    private static final int DOTS_BELOW_CENTER = 10;
+    // Abaixo da mira e do indicador de ataque vanilla que fica embaixo dela (o do golpe carregado, de 9 a 13 pixels
+    // abaixo do centro), sem encostar nele; também fica abaixo da barra da Insanidade do Third Eye Tango (de 12 a 15)
+    private static final int DOTS_BELOW_CENTER = 18;
     private static final int DOT_EMPTY = 0x66FFFFFF;
     private static final int DOT_BORDER = 0xAA000000;
     private static final int DOT_FULL = 0xFFF2C230;

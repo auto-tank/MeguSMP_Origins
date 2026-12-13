@@ -54,14 +54,16 @@ import java.util.UUID;
 //   0,3s abre um menu de 5 espaços (BladeDomainMenu) com as armas, na mesma ordem: clicar numa arma a saca para a mão;
 //   clicar de novo com ela na mão a guarda. Uma arma fora por vez: sacar outra guarda a da mão.
 //   Rodízio: cada arma sai uma vez por rodada; quando a quinta sai, a rodada recomeça do zero e as cinco voltam a
-//   ficar disponíveis (a quinta também, depois de guardada).
+//   ficar disponíveis (a quinta também, depois de guardada). Guardada pelo menu, no próprio espaço, sem ter acertado
+//   ninguém, a arma volta para o rodízio como se não tivesse saído (storeFromMenu); sacar outra guarda a da mão como
+//   usada.
 // - A arma só existe na mão: mudar de espaço na hotbar, ir para a outra mão ou para o cursor, abrir um baú ou outro
 //   menu, sair do jogo, morrer ou deixar de ser Weapon Master a guarda na hora (o item some; ver ArsenalWeaponItem).
 // - Non-ending Arsenal: a tecla arremessa a arma da mão (ThrownWeaponEntity), que volta para o Domain quando o dono a
 //   pega do chão ou depois de 20s. Arremessada, ela continua fora do Domain; ao voltar, conta como usada se acertou
 //   alguém e volta disponível no rodízio se errou (refund).
 // - Efeitos: Viperidae, Igna e Obscura aplicam o efeito delas no golpe e no arremesso (applyHitEffect); a Nereid cura
-//   e dá absorção ao ser sacada; a Arashi dá Velocidade II e Salto I enquanto está na mão.
+//   e dá absorção ao ser sacada, uma vez por rodada (NEREID_BLESSED); a Arashi dá Velocidade II e Salto I enquanto está na mão.
 // - Passiva: com qualquer arma na mão, Velocidade I e +1 nível de Afiação (sharpnessBonus).
 // - Enquanto o Dull Edge (o 1º Ato, DullEdge) dura, as armas estão nele: sacar, guardar e arremessar ficam travados.
 @EventBusSubscriber(modid = DriSMP.MODID)
@@ -87,6 +89,13 @@ public final class BladeDomain {
         @Nullable
         Arsenal drawn;
         final Set<Arsenal> thrown = EnumSet.noneOf(Arsenal.class);
+        // A arma da mão já acertou alguém desde que foi sacada (aí guardá-la sempre conta como usada)
+        boolean drawnHit;
+        // O rodízio de antes de sacar a arma da mão, para desfazer o saque se ela for guardada sem uso: as armas usadas,
+        // se o saque fechou a rodada (a quinta arma zera o rodízio) e se a Nereid já tinha abençoado
+        int usedBeforeDraw;
+        boolean drawClosedRound;
+        boolean blessedBeforeDraw;
     }
 
     private static final Map<UUID, Domain> DOMAINS = new HashMap<>();
@@ -207,14 +216,15 @@ public final class BladeDomain {
 
     // ===== Sacar e guardar =====
 
-    // Clique no espaço da arma, no menu: guarda se ela está na mão, saca se ela está disponível
+    // Clique no espaço da arma, no menu: guarda se ela está na mão (sem ter acertado ninguém, ela volta para o rodízio
+    // como se não tivesse saído, ver storeUnused), saca se ela está disponível
     static void clicked(ServerPlayer player, Arsenal weapon) {
         if (DullEdge.isCasting(player)) {
             player.displayClientMessage(Component.literal("As armas estão no Dull Edge"), true);
             return;
         }
         switch (state(player, weapon)) {
-            case IN_HAND -> store(player, true);
+            case IN_HAND -> storeFromMenu(player, weapon);
             case AVAILABLE -> draw(player, weapon);
             case USED -> player.displayClientMessage(Component.translatable("item.drismp." + weapon.id)
                     .append(Component.literal(" já foi usada nesta rodada: saque as outras antes")), true);
@@ -239,13 +249,45 @@ public final class BladeDomain {
         }
         inventory.setItem(inventory.selected, new ItemStack(weapon.item()));
         domain.drawn = weapon;
+        domain.drawnHit = false;
+        domain.usedBeforeDraw = used(player);
+        domain.blessedBeforeDraw = player.getData(WeaponMasterRegistry.NEREID_BLESSED);
         int used = used(player) | weapon.bit();
-        player.setData(WeaponMasterRegistry.USED_WEAPONS, used == Arsenal.ALL ? 0 : used);
+        domain.drawClosedRound = used == Arsenal.ALL;
+        player.setData(WeaponMasterRegistry.USED_WEAPONS, domain.drawClosedRound ? 0 : used);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ARMOR_EQUIP_NETHERITE.value(), SoundSource.PLAYERS, 1.0f, 1.2f);
-        if (weapon == Arsenal.NEREID) {
+        // A bênção da Nereid vem uma vez por rodada (sacar e guardar sem uso não a repete)
+        if (weapon == Arsenal.NEREID && !domain.blessedBeforeDraw) {
             nereidBlessing(player);
+            player.setData(WeaponMasterRegistry.NEREID_BLESSED, true);
         }
+        // A rodada fechou: a próxima começa sem a bênção
+        if (domain.drawClosedRound) {
+            player.setData(WeaponMasterRegistry.NEREID_BLESSED, false);
+        }
+    }
+
+    // Guardada pelo menu, clicando no próprio espaço dela. Se ela não acertou ninguém desde que saiu, volta para o
+    // rodízio como se não tivesse sido sacada (o saque errado tem volta); se acertou, conta como usada, como sempre.
+    // Sacar outra arma guarda a da mão como usada (draw), igual a antes.
+    private static void storeFromMenu(ServerPlayer player, Arsenal weapon) {
+        Domain domain = domain(player);
+        boolean unused = !domain.drawnHit;
+        store(player, true);
+        if (!unused) {
+            return;
+        }
+        if (domain.drawClosedRound) {
+            // O saque tinha fechado a rodada: ela volta a ser a de antes, sem esta arma
+            player.setData(WeaponMasterRegistry.USED_WEAPONS, domain.usedBeforeDraw & ~weapon.bit());
+            player.setData(WeaponMasterRegistry.NEREID_BLESSED, domain.blessedBeforeDraw || weapon == Arsenal.NEREID);
+            domain.drawClosedRound = false;
+        } else {
+            player.setData(WeaponMasterRegistry.USED_WEAPONS, used(player) & ~weapon.bit());
+        }
+        player.displayClientMessage(Component.translatable("item.drismp." + weapon.id)
+                .append(Component.literal(" guardada sem uso: continua disponível")), true);
     }
 
     // Guarda a arma da mão (se houver): o item some de onde estiver
@@ -319,6 +361,11 @@ public final class BladeDomain {
     // O arremesso errou: a arma volta disponível no rodízio
     public static void refund(ServerPlayer player, Arsenal weapon) {
         player.setData(WeaponMasterRegistry.USED_WEAPONS, used(player) & ~weapon.bit());
+        // Se a arma da mão for guardada sem uso e desfizer o fechamento de uma rodada, esta continua disponível
+        Domain domain = DOMAINS.get(player.getUUID());
+        if (domain != null) {
+            domain.usedBeforeDraw &= ~weapon.bit();
+        }
     }
 
     public static boolean isThrown(UUID owner, Arsenal weapon) {
@@ -351,6 +398,11 @@ public final class BladeDomain {
         if (source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() instanceof ServerPlayer player
                 && player.getMainHandItem().getItem() instanceof ArsenalWeaponItem item && event.getNewDamage() > 0) {
             applyHitEffect(item.weapon(), event.getEntity());
+            // Acertou alguém: guardar esta arma agora conta como usada
+            Domain domain = DOMAINS.get(player.getUUID());
+            if (domain != null && domain.drawn == item.weapon()) {
+                domain.drawnHit = true;
+            }
         }
     }
 

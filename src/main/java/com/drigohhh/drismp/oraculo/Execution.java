@@ -4,6 +4,7 @@ import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.item.oraculo.CaduceusPiece;
 import com.drigohhh.drismp.mediador.MediadorAllies;
 import com.drigohhh.drismp.registry.oraculo.OraculoRegistry;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -232,6 +233,8 @@ public final class Execution {
         if (rapierEnd != null && now >= rapierEnd) {
             endRapier(player);
         }
+        // O relógio do mundo pode ter voltado: o último golpe nunca fica no futuro (senão os stacks não zeravam mais)
+        SkillClocks.clampStoredTime(player, OraculoRegistry.EXECUTION_LAST_HIT, 0);
         if (stacks(player) > 0 && (!Shin.isOraculo(player)
                 || now - player.getData(OraculoRegistry.EXECUTION_LAST_HIT) >= RESET_TICKS)) {
             setStacks(player, 0);

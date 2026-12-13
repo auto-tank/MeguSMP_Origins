@@ -250,11 +250,8 @@ public final class TheHollow {
             return;
         }
         long tick = level.getGameTime();
+        // Sem o zumbido de portal (tocava a cada 2s sem parar): o portal do Ponto Zero é silencioso
         RiftParticles.draw(level, PORTAL_CENTER, PORTAL_YAW, 1, tick, level.getRandom());
-        if (tick % 40 == 0) {
-            level.playSound(null, PORTAL_CENTER.x, PORTAL_CENTER.y, PORTAL_CENTER.z,
-                    SoundEvents.PORTAL_AMBIENT, SoundSource.BLOCKS, 0.6f, 0.5f);
-        }
 
         // Cópia: quem atravessa sai da lista de jogadores da dimensão no meio do laço
         for (ServerPlayer player : List.copyOf(level.players())) {

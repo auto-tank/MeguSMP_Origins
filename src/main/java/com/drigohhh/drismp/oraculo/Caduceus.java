@@ -137,6 +137,9 @@ public final class Caduceus {
         }
         boolean oraculo = Shin.isOraculo(player);
         if (oraculo) {
+            // O relógio do mundo pode ter voltado: a troca e o último uso da arma nunca ficam no futuro
+            SkillClocks.clampStoredTime(player, OraculoRegistry.CADUCEUS_SWAP_USED, 0);
+            SkillClocks.clampStoredTime(player, OraculoRegistry.CADUCEUS_LAST_USE, 0);
             Soulbound.pullBackFromMenus(player, CaduceusPiece::is);
             if (player.tickCount % KEEP_INTERVAL == 0) {
                 Soulbound.keepOne(player, CaduceusPiece::is, () -> new ItemStack(OraculoRegistry.CADUCEUS.get()));

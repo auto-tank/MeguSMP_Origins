@@ -75,7 +75,7 @@ public final class SpiritDuel {
     private static final int KEY_TICKS = 3 * 20;
     private static final int HIJACK_TICKS = 15 * 20;
     private static final int LOSS_EFFECT_TICKS = 5 * 20;
-    private static final float MUSIC_VOLUME = 0.4f;
+    private static final float MUSIC_VOLUME = 0.25f;
     private static final float FAIL_VOLUME = 0.4f;
     private static final double STOP_SOUND_RANGE = 64.0;
     private static final int TITLE_STAY_TICKS = 30;
@@ -327,9 +327,12 @@ public final class SpiritDuel {
                 Component.literal("O espírito foi expulso").withStyle(ChatFormatting.GRAY));
     }
 
-    // Cada origem com o Poltergeist tem a sua música da disputa: a do Phantom Fantasia e a do Fragmentado
+    // Cada origem com o Poltergeist tem a sua música da disputa: a do Phantom Fantasia (Poltergeist) e a do Fragmentado
+    // (Errante). Decidido pela skill usada, e não pela marca do Phantom Fantasia: o Fragmentado também tem essa marca (a
+    // forma espectral dá as duas), então ela tocava a música do Phantom para ele também
     private static DeferredHolder<SoundEvent, SoundEvent> duelMusic(ServerPlayer attacker) {
-        return GhostlyComposition.isPhantom(attacker) ? PhantomFantasiaRegistry.POLTERGEIST_DUEL : PhantomFantasiaRegistry.FRAGMENTADO_DUEL;
+        return Poltergeist.ERRANTE.equals(Poltergeist.skillName(attacker))
+                ? PhantomFantasiaRegistry.FRAGMENTADO_DUEL : PhantomFantasiaRegistry.POLTERGEIST_DUEL;
     }
 
     // A música para para todo mundo por perto
