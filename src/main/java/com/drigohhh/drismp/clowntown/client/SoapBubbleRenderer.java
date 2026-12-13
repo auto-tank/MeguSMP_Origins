@@ -1,9 +1,12 @@
 package com.drigohhh.drismp.clowntown.client;
 
 import com.drigohhh.drismp.entity.clowntown.SoapBubbleEntity;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -14,10 +17,22 @@ import net.minecraft.world.entity.Entity;
 import org.joml.Matrix4f;
 
 // A bolha de sabão do Delusion's Gift: uma esfera 3D translúcida em volta de quem está preso, desenhada no código (sem
-// textura: quads só de cor, o mesmo RenderType.debugQuads do piche da Partícula de Deus, ver TarClient). As cores correm
-// pela superfície como o furta-cor de uma bolha de sabão, e ela pulsa de leve. As bolhinhas estourando em volta saem do
-// próprio SoapBubbleEntity.
+// textura: quads só de cor). As cores correm pela superfície como o furta-cor de uma bolha de sabão, e ela pulsa de leve.
+// As bolhinhas estourando em volta saem do próprio SoapBubbleEntity.
 public class SoapBubbleRenderer extends EntityRenderer<SoapBubbleEntity> {
+    // Como o RenderType.debugQuads (o do piche da Partícula de Deus, TarClient), mas sem gravar a profundidade. Gravando,
+    // a esfera escondia tudo o que fosse desenhado depois dela atrás da superfície, a começar por quem está preso dentro:
+    // as entidades são desenhadas na ordem da lista do mundo, então quando o preso vinha depois da bolha (de vez em quando,
+    // por exemplo se ele entrou no alcance de visão depois de a bolha existir) ele sumia.
+    private static final RenderType BUBBLE = RenderType.create("drismp_soap_bubble", DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS, 1536, false, true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
+                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .createCompositeState(false));
+
     private static final int RINGS = 14;
     private static final int SEGMENTS = 24;
     private static final int ALPHA = 70;
@@ -41,7 +56,7 @@ public class SoapBubbleRenderer extends EntityRenderer<SoapBubbleEntity> {
         float centerY = trapped.getBbHeight() / 2;
         float time = bubble.tickCount + partialTicks;
         Matrix4f pose = poseStack.last().pose();
-        VertexConsumer consumer = buffer.getBuffer(RenderType.debugQuads());
+        VertexConsumer consumer = buffer.getBuffer(BUBBLE);
         for (int ring = 0; ring < RINGS; ring++) {
             for (int segment = 0; segment < SEGMENTS; segment++) {
                 vertex(consumer, pose, ring, segment, radius, centerY, time);

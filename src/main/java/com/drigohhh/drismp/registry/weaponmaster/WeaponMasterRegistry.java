@@ -48,6 +48,13 @@ public class WeaponMasterRegistry {
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).copyOnDeath().build()
     );
 
+    // A bênção da Nereid (a cura e a absorção ao sacá-la) já veio no rodízio atual: só uma por rodada, mesmo que ela
+    // volte para o rodízio guardada sem uso (BladeDomain). Salvo e mantido ao morrer, como o rodízio.
+    public static final Supplier<AttachmentType<Boolean>> NEREID_BLESSED = ATTACHMENTS.register(
+            "blade_domain_nereid_blessed",
+            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build()
+    );
+
     // Dull Edge (ver DullEdge):
     // - o dano guardado no medidor, em pontos de vida (até 10 corações). O valor base é o medidor: fica salvo com o
     //   jogador, se perde ao morrer (DullEdge.onClone) e chega ao cliente (a barra embaixo da mira) pela sincronização

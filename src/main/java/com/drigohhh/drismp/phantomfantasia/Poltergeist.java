@@ -169,7 +169,7 @@ public final class Poltergeist {
                 }));
     }
 
-    private static String skillName(ServerPlayer player) {
+    static String skillName(ServerPlayer player) {
         return SKILL.getOrDefault(player.getUUID(), POLTERGEIST);
     }
 
@@ -553,13 +553,12 @@ public final class Poltergeist {
 
     // ===== Quem passa a enxergá-lo, saída e desligamento =====
 
+    // Sempre manda, mesmo sem disfarce (o pacote vazio apaga): quem deixou de enxergá-lo (ele foi para outra dimensão, ou
+    // longe) não recebeu o fim do disfarce, e o cliente dessa pessoa guardava a aparência e o nick antigos até reencontrá-lo
     @SubscribeEvent
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (event.getTarget() instanceof ServerPlayer target && event.getEntity() instanceof ServerPlayer viewer) {
-            Disguise disguise = PoltergeistDisguise.of(target);
-            if (disguise != null) {
-                DisguisePayload.send(viewer, target, disguise);
-            }
+            DisguisePayload.send(viewer, target, PoltergeistDisguise.of(target));
         }
     }
 

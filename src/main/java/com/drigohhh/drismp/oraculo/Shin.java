@@ -256,6 +256,9 @@ public final class Shin {
                 setState(player, NORMAL);
             }
         } else {
+            // O relógio do mundo pode ter voltado: o fim do cansaço e o último golpe nunca ficam no futuro
+            SkillClocks.clampStoredTime(player, OraculoRegistry.SHIN_TIRED_END, TIRED_TICKS);
+            SkillClocks.clampStoredTime(player, OraculoRegistry.SHIN_LAST_HIT, 0);
             long now = player.level().getGameTime();
             switch (state(player)) {
                 case ACTIVE -> activeTick(player);
