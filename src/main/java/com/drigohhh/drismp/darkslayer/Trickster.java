@@ -28,17 +28,17 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-// Truque de Esquiva (o poder do NeoOrigins só roda /drismp_trickster): um teleporte de 2 blocos na direção em que o
+// Truque de Esquiva (o poder do NeoOrigins só roda /drismp_trickster): um teleporte de 3 blocos na direção em que o
 // Dark Slayer está andando (as teclas de movimento, que o cliente manda pelo TrickInputPayload: frente, trás, os lados
-// e as diagonais), no chão ou no meio do pulo. Parado (ou só pulando), 2 blocos para cima. Não precisa da Yamato.
+// e as diagonais), no chão ou no meio do pulo. Parado (ou só pulando), 3 blocos para cima. Não precisa da Yamato.
 // - Para no que estiver no caminho (paredes, teto), subindo degraus de até 1 bloco no caminho; sem espaço nenhum, não
 //   gasta a recarga;
 // - de lado, ele mantém o embalo (no meio do pulo, o pulo continua); para cima, ele fica parado no ar no topo e cai;
-// - fica uma imagem residual azul onde ele estava. Recarga: 5s.
+// - fica uma imagem residual azul onde ele estava. Recarga: 2s.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class Trickster {
-    public static final int COOLDOWN_TICKS = 5 * 20;
-    public static final double DISTANCE = 2.0;
+    public static final int COOLDOWN_TICKS = 2 * 20;
+    public static final double DISTANCE = 3.0;
     private static final double STEP = 0.25;
     private static final double MIN_MOVE = 0.4;
 
