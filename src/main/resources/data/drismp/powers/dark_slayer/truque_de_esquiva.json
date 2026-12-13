@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:ender_pearl",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_trickster"
+  },
+  "name": "Truque de Esquiva",
+  "description": "\"Lento demais.\" Um teleporte de 2 blocos na direção em que você está andando (frente, trás, os lados e as diagonais, pelas teclas de movimento), no chão ou no meio do pulo. Parado (ou só pulando, sem andar), 2 blocos para cima. Para no que estiver no caminho, subindo degraus de até 1 bloco; sem espaço nenhum, não gasta a recarga. Para os lados, o embalo continua (no meio do pulo, o pulo segue); para cima, você para no ar e cai. Fica uma imagem residual azul onde você estava. Não precisa da Yamato. Recarga: 5s."
+}

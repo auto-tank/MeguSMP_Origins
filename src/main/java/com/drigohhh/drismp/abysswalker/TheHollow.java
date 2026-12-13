@@ -74,8 +74,8 @@ public final class TheHollow {
             PORTAL_CENTER.x + RiftParticles.RADIUS_X, PORTAL_CENTER.y + RiftParticles.RADIUS_Y, PORTAL_CENTER.z + 0.25);
     // Quem chega pela fenda aparece em pé no chão (topo da bedrock), 2 blocos à frente do portal e olhando para ele
     // (yaw 180 = norte). Só o portal do Ponto Zero fica 1 bloco acima do chão; a chegada continua no chão.
-    private static final Vec3 ARRIVAL = new Vec3(0.5, MIN + 1, 2.5);
-    private static final float ARRIVAL_YAW = 180;
+    public static final Vec3 ARRIVAL = new Vec3(0.5, MIN + 1, 2.5);
+    public static final float ARRIVAL_YAW = 180;
 
     private TheHollow() {}
 
@@ -287,6 +287,12 @@ public final class TheHollow {
 
     // Chamado pela fenda do Riftwalk: leva o jogador para a frente do Ponto Zero. O ponto de retorno é gravado
     // pelo onTravel, com a posição em que ele estava ao atravessar a fenda.
+    // Onde quem chega aparece (a frente do Ponto Zero, ou o primeiro lugar livre acima dela): também usado pelo Portal
+    // da Yamato
+    public static Vec3 arrivalFor(ServerLevel hollow, ServerPlayer player) {
+        return findSafeSpot(hollow, player, ARRIVAL);
+    }
+
     public static void bringIn(ServerPlayer player) {
         ServerLevel hollow = player.server.getLevel(LEVEL);
         if (hollow == null || isHollow(player.level())) {

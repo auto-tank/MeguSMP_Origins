@@ -30,7 +30,14 @@ public enum SkillClock {
     // Oráculo do Indicador (o Shin: o cansaço e depois o resto do minuto sem encher a barra; o Caduceus: o minuto da arma
     // moldada e a recarga da troca)
     SHIN(Items.GOLD_NUGGET, 1),
-    CADUCEUS(Items.GOLDEN_SWORD, 2);
+    CADUCEUS(Items.GOLDEN_SWORD, 2),
+    // Dark Slayer (a tecla 1: o Portal da Yamato e o Judgement Cut, só a recarga; a tecla 2: o anel de lâminas, girando e
+    // depois a recarga, e o teleporte da Lâmina Ilusória, só a recarga; a tecla 4: o Truque de Esquiva, só a recarga)
+    YAMATO_PORTAL(Items.ENDER_EYE, 1),
+    JUDGEMENT_CUT(Items.IRON_SWORD, 1),
+    BLADE_RING(Items.PRISMARINE_SHARD, 2),
+    BLADE_TELEPORT(Items.CHORUS_FRUIT, 2),
+    TRICKSTER(Items.ENDER_PEARL, 4);
 
     public final Item icon;
     public final int skill;

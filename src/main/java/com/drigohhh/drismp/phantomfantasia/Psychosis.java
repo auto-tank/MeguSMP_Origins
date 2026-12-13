@@ -83,8 +83,8 @@ public final class Psychosis {
             ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "backrooms"));
     // Salvo no jogador: o inventário guardado, para onde ele volta e com quanta vida
     private static final String DATA_TAG = "drismp_psychosis";
-    private static final int ARRIVAL_X = 0;
-    private static final int ARRIVAL_Z = 0;
+    public static final int ARRIVAL_X = 0;
+    public static final int ARRIVAL_Z = 0;
     // Chão de emergência (só enquanto o mapa não existe no 0, 0), logo abaixo do y 0
     private static final int FALLBACK_FLOOR_Y = -1;
     private static final int TICKET_REFRESH_TICKS = 20;
@@ -106,6 +106,11 @@ public final class Psychosis {
     public static boolean isInPsychosis(ServerPlayer player) {
         return TRIPS.containsKey(player.getUUID()) || player.getPersistentData().contains(DATA_TAG)
                 || isBackrooms(player.level());
+    }
+
+    // Numa psicose agora (ou com o inventário ainda guardado por ela): a volta é a dela
+    public static boolean hasTrip(ServerPlayer player) {
+        return TRIPS.containsKey(player.getUUID()) || player.getPersistentData().contains(DATA_TAG);
     }
 
     // O corpo some sozinho quando o dono não está mais na psicose (ver PsychosisBodyEntity)

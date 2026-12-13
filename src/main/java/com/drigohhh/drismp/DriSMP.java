@@ -7,6 +7,7 @@ import com.drigohhh.drismp.registry.clowntown.ClownTownRegistry;
 import com.drigohhh.drismp.registry.olajones.OlajonesRegistry;
 import com.drigohhh.drismp.registry.oraculo.OraculoRegistry;
 import com.drigohhh.drismp.registry.combat.CombatRegistry;
+import com.drigohhh.drismp.registry.darkslayer.DarkSlayerRegistry;
 import com.drigohhh.drismp.registry.dwemer.DwemerRegistry;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.drismp.registry.elderdragon.ElderDragonRegistry;
@@ -197,9 +198,19 @@ public class DriSMP {
         // @EventBusSubscriber.
         OlajonesRegistry.register(modEventBus);
 
+        // === MÓDULO: DARK SLAYER ===
+        // Yamato (a katana na bainha, sacar para a hotbar como a Ignidraco, a tecla 1 que alterna Portal / Judgement Cut),
+        // JudgementCut, Trickster (Truque de Esquiva), IllusoryBlades (as lâminas, a marca, o teleporte e o anel),
+        // YamatoPortal (a escolha de dimensão, a canalização, o portal e a chegada), DarkSlayerClocks e os do cliente
+        // (YamatoClient: o espaço da Yamato e as teclas de movimento; YamatoHipLayer: a bainha na cintura; Afterimages: a
+        // imagem residual; YamatoPortalScreen e os desenhos das lâminas, do anel, dos cortes e do portal) se registram
+        // sozinhos via @EventBusSubscriber. A Yamato fica em item/darkslayer; as entidades em entity/darkslayer.
+        DarkSlayerRegistry.register(modEventBus);
+
         // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete, a
         // Ecolocalização Sísmica da Encrid, as correntes e a Proteção de Corrente da Aversão e Zelo, o Delusion's Gift
-        // da Clown Town, as três do Fragmento de Dragão e o Shin e o Caduceus do Oráculo do Indicador) ===
+        // da Clown Town, as três do Fragmento de Dragão, o Shin e o Caduceus do Oráculo do Indicador e as cinco do Dark
+        // Slayer) ===
         // SkillClocks (as fases, a recarga feita pelo DriSMP e o sync), SkillClockPayload e SkillClockHud (os anéis acima
         // da fome) se registram sozinhos via @EventBusSubscriber.
 
