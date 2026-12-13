@@ -3,6 +3,7 @@ package com.drigohhh.drismp.entity.skyborn;
 import com.drigohhh.drismp.registry.skyborn.SkybornRegistry;
 import com.drigohhh.drismp.skyborn.DreamLance;
 import com.drigohhh.drismp.skyborn.Skyborn;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -15,6 +16,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LightBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -24,7 +29,8 @@ import javax.annotation.Nullable;
 // A lança branca da Skyborn (desenhada com o modelo do Ignidraco todo branco, SkyLanceRenderer):
 // - FLYING: arremessada pelo Paradeiro dos Sonhos, voa reto (sem gravidade) até RANGE blocos de onde saiu; acertando uma
 //   criatura que a Skyborn pode atingir ou um bloco, avisa o DreamLance (que dá o dano, prende ou encerra);
-// - LATCHED: cravada no alvo, acompanhando-o (com a corrente até a mão da dona, SkybornClient);
+// - LATCHED: cravada no alvo, acompanhando-o (com a corrente até a mão da dona, SkybornClient), iluminando em volta como
+//   uma tocha (um bloco de luz invisível que vai junto, updateLight);
 // - VISUAL: uma das lanças do Ultimato, só o desenho: voa reta até o alvo e some.
 public class SkyLanceEntity extends Projectile {
     public static final byte FLYING = 0;
@@ -38,8 +44,14 @@ public class SkyLanceEntity extends Projectile {
     private static final EntityDataAccessor<Integer> DATA_TARGET =
             SynchedEntityData.defineId(SkyLanceEntity.class, EntityDataSerializers.INT);
 
+    // A luz de uma tocha
+    private static final int LIGHT_LEVEL = 14;
+
     private Vec3 start = Vec3.ZERO;
     private int visualTicks;
+    // Onde está o bloco de luz da lança presa (só no servidor), ou null
+    @Nullable
+    private BlockPos lightPos;
 
     public SkyLanceEntity(EntityType<? extends SkyLanceEntity> type, Level level) {
         super(type, level);
@@ -121,6 +133,7 @@ public class SkyLanceEntity extends Projectile {
                 if (target != null) {
                     follow(target);
                 }
+                updateLight();
             }
             default -> {
                 this.setPos(this.position().add(this.getDeltaMovement()));
@@ -150,6 +163,49 @@ public class SkyLanceEntity extends Projectile {
         this.setPos(this.position().add(this.getDeltaMovement()));
         if (this.position().distanceTo(this.start) > RANGE) {
             DreamLance.onMiss(owner, this);
+        }
+    }
+
+    // ===== A luz da lança presa =====
+
+    // Um bloco de luz invisível do vanilla (minecraft:light, o do criativo), com a luz de uma tocha, no espaço livre (ar ou
+    // água parada) onde a lança está; sai de lá quando ela se move ou some
+    private void updateLight() {
+        BlockPos want = BlockPos.containing(this.position().add(0.0, this.getBbHeight() / 2.0, 0.0));
+        if (want.equals(this.lightPos)) {
+            return;
+        }
+        clearLight();
+        Level level = this.level();
+        BlockState state = level.getBlockState(want);
+        boolean water = state.is(Blocks.WATER) && state.getFluidState().isSource();
+        if (state.isAir() || water) {
+            BlockState light = Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, LIGHT_LEVEL)
+                    .setValue(LightBlock.WATERLOGGED, water);
+            if (level.setBlock(want, light, Block.UPDATE_ALL)) {
+                this.lightPos = want;
+            }
+        }
+    }
+
+    private void clearLight() {
+        if (this.lightPos == null) {
+            return;
+        }
+        Level level = this.level();
+        BlockState state = level.getBlockState(this.lightPos);
+        if (state.is(Blocks.LIGHT)) {
+            level.setBlock(this.lightPos, state.getValue(LightBlock.WATERLOGGED)
+                    ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        this.lightPos = null;
+    }
+
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        if (!this.level().isClientSide) {
+            clearLight();
         }
     }
 

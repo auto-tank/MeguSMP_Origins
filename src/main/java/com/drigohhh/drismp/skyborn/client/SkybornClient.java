@@ -41,6 +41,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
@@ -79,6 +80,12 @@ public final class SkybornClient {
         event.registerEntityRenderer(SkybornRegistry.SUN_ORB.get(), SunOrbRenderer::new);
         event.registerEntityRenderer(SkybornRegistry.SKY_LANCE.get(), SkyLanceRenderer::new);
         event.registerEntityRenderer(SkybornRegistry.ULTIMATUM_BUBBLE.get(), UltimatumBubbleRenderer::new);
+    }
+
+    // O modelo da lança não tem item: é carregado avulso
+    @SubscribeEvent
+    public static void registerModels(ModelEvent.RegisterAdditional event) {
+        event.register(SkyLanceRenderer.MODEL);
     }
 
     @SubscribeEvent
