@@ -163,7 +163,7 @@ public final class AversionZealClient {
 
     // Onde a corrente sai do braço (side 1 = direito, -1 = esquerdo); na primeira pessoa, do canto da tela, como a linha
     // da vara de pesca
-    private static Vec3 handPos(Player player, int side, float partialTick, Camera camera) {
+    public static Vec3 handPos(Player player, int side, float partialTick, Camera camera) {
         Minecraft minecraft = Minecraft.getInstance();
         if (player == minecraft.player && minecraft.options.getCameraType().isFirstPerson()) {
             double fovScale = 960.0 / minecraft.options.fov().get().intValue();
@@ -203,7 +203,7 @@ public final class AversionZealClient {
 
     // Um trecho reto de corrente (posições relativas à câmera): duas fitas cruzadas, como a corrente de bloco, com a
     // textura repetindo ao longo do trecho. Devolve onde a textura parou, para o próximo trecho continuar dali.
-    private static float segment(VertexConsumer consumer, PoseStack.Pose pose, Vec3 from, Vec3 to, int tint, float vStart) {
+    public static float segment(VertexConsumer consumer, PoseStack.Pose pose, Vec3 from, Vec3 to, int tint, float vStart) {
         Vec3 delta = to.subtract(from);
         double length = delta.length();
         if (length < 1.0E-4) {

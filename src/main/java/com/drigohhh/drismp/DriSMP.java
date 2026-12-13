@@ -28,6 +28,7 @@ import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
 import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.drismp.registry.resenha.GuanoRegistry;
 import com.drigohhh.drismp.registry.sculkdemon.SculkDemonRegistry;
+import com.drigohhh.drismp.registry.skyborn.SkybornRegistry;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEntities;
 import com.drigohhh.drismp.registry.weaponmaster.WeaponMasterRegistry;
@@ -209,6 +210,13 @@ public class DriSMP {
         // imagem residual; YamatoPortalScreen e os desenhos das lâminas, do anel, dos cortes e do portal) se registram
         // sozinhos via @EventBusSubscriber. A Yamato fica em item/darkslayer; as entidades em entity/darkslayer.
         DarkSlayerRegistry.register(modEventBus);
+
+        // === MÓDULO: SKYBORN (ANJOS DO CAELUM) ===
+        // SecondSun (Segundo Sol), DreamLance (Paradeiro dos Sonhos), CloudLament (Lamento das Nuvens), Ultimatum
+        // (Ultimato, só no Evolved), WhiteFire (quem queima com fogo branco), Stun (atordoado), WhiteFirePayload e
+        // SkybornClient (os desenhos, a corrente, a chama branca) se registram sozinhos via @EventBusSubscriber. O fogo
+        // branco fica em block/skyborn; as entidades (o sol, a lança, a bolha) em entity/skyborn.
+        SkybornRegistry.register(modEventBus);
 
         // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete, a
         // Ecolocalização Sísmica da Encrid, as correntes e a Proteção de Corrente da Aversão e Zelo, o Delusion's Gift

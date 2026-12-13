@@ -81,7 +81,13 @@ public enum SkillClock {
     // Windweaver (a Haunted Sibilant Breeze: a canalização e o vento, a exaustão e o resto da recarga)
     HAUNTED_BREEZE(Items.WIND_CHARGE, 1),
     // Dwemer (o Impacto de Forja: só a recarga, desde o uso)
-    FORGE_IMPACT(Items.ANVIL, 1);
+    FORGE_IMPACT(Items.ANVIL, 1),
+    // Skyborn (o Segundo Sol: a canalização e a recarga; o Paradeiro dos Sonhos: a corrente presa e a recarga; o Lamento
+    // das Nuvens: o windup e a tempestade, e a recarga; o Ultimato, só no Evolved: as lanças e a recarga)
+    SECOND_SUN(Items.GLOWSTONE, 1),
+    DREAM_LANCE(Items.TRIDENT, 2),
+    CLOUD_LAMENT(Items.WIND_CHARGE, 3),
+    ULTIMATUM(Items.TOTEM_OF_UNDYING, 4);
 
     public final Item icon;
     public final int skill;

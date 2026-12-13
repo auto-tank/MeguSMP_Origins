@@ -55,22 +55,31 @@ public class SoapBubbleRenderer extends EntityRenderer<SoapBubbleEntity> {
         float radius = (float) SoapBubbleEntity.radiusFor(trapped);
         float centerY = trapped.getBbHeight() / 2;
         float time = bubble.tickCount + partialTicks;
-        Matrix4f pose = poseStack.last().pose();
-        VertexConsumer consumer = buffer.getBuffer(BUBBLE);
+        drawSphere(buffer.getBuffer(BUBBLE), poseStack.last().pose(), radius, centerY, time, SATURATION, ALPHA);
+        super.render(bubble, entityYaw, partialTicks, poseStack, buffer, packedLight);
+    }
+
+    // A esfera pulsante (também a da bolha branca do Ultimato e a do sol da Skyborn, com saturação 0): saturation é o
+    // quanto do furta-cor aparece (0 = branca) e alpha, a opacidade. Usar com bubbleType().
+    public static void drawSphere(VertexConsumer consumer, Matrix4f pose, float radius, float centerY, float time,
+                                  float saturation, int alpha) {
         for (int ring = 0; ring < RINGS; ring++) {
             for (int segment = 0; segment < SEGMENTS; segment++) {
-                vertex(consumer, pose, ring, segment, radius, centerY, time);
-                vertex(consumer, pose, ring + 1, segment, radius, centerY, time);
-                vertex(consumer, pose, ring + 1, segment + 1, radius, centerY, time);
-                vertex(consumer, pose, ring, segment + 1, radius, centerY, time);
+                vertex(consumer, pose, ring, segment, radius, centerY, time, saturation, alpha);
+                vertex(consumer, pose, ring + 1, segment, radius, centerY, time, saturation, alpha);
+                vertex(consumer, pose, ring + 1, segment + 1, radius, centerY, time, saturation, alpha);
+                vertex(consumer, pose, ring, segment + 1, radius, centerY, time, saturation, alpha);
             }
         }
-        super.render(bubble, entityYaw, partialTicks, poseStack, buffer, packedLight);
+    }
+
+    public static RenderType bubbleType() {
+        return BUBBLE;
     }
 
     // Um ponto da esfera: ring vai de um polo ao outro, segment dá a volta
     private static void vertex(VertexConsumer consumer, Matrix4f pose, int ring, int segment, float radius,
-                               float centerY, float time) {
+                               float centerY, float time, float saturation, int alpha) {
         float theta = (float) Math.PI * ring / RINGS;
         float phi = (float) (Math.PI * 2) * segment / SEGMENTS;
         float pulse = radius * (1.0f + WOBBLE * Mth.sin(time * 0.25f + theta * 3.0f + phi * 2.0f));
@@ -79,9 +88,9 @@ public class SoapBubbleRenderer extends EntityRenderer<SoapBubbleEntity> {
         float y = pulse * Mth.cos(theta);
         float z = pulse * sin * Mth.sin(phi);
         float hue = (phi / (float) (Math.PI * 2) + theta / (float) Math.PI * 0.6f + time * HUE_SPEED) % 1.0f;
-        int rgb = Mth.hsvToRgb(hue, SATURATION, 1.0f);
+        int rgb = Mth.hsvToRgb(hue, saturation, 1.0f);
         consumer.addVertex(pose, x, centerY + y, z)
-                .setColor((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, ALPHA);
+                .setColor((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, alpha);
     }
 
     @Override

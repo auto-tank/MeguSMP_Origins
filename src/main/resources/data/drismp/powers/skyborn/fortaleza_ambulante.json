@@ -1,0 +1,20 @@
+{
+  "type": "neoorigins:multiple",
+  "size": {
+    "type": "neoorigins:size_scaling",
+    "scale": 0.8333,
+    "modify_reach": false,
+    "hidden": true
+  },
+  "resistance": {
+    "type": "neoorigins:status_effect",
+    "effect": "minecraft:resistance",
+    "amplifier": 0,
+    "ambient": true,
+    "show_particles": false,
+    "show_icon": true,
+    "hidden": true
+  },
+  "name": "Fortaleza Ambulante",
+  "description": "\"Pequena no corpo, inabalável na presença.\" Você tem 1,5 bloco de altura e Resistência I o tempo todo."
+}

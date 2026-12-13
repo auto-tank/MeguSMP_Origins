@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:glowstone",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_second_sun"
+  },
+  "name": "Amanhecer: Segundo Sol",
+  "description": "\"Quando o segundo sol chegar...\" Você sobe 4 blocos e fica parada no ar com Lentidão III, de braços erguidos, enquanto um pequeno sol branco cresce acima da sua cabeça por 3s. Então ele é arremessado para onde você mira, na velocidade da bola de fogo do Ghast, e explode no que tocar: uma explosão do tamanho da de um creeper carregado (até 15 corações no centro, que atinge todo mundo, inclusive você), todos os blocos destruídos caem como item e fica fogo branco no chão. Depois você desce devagar. Levar mais de 5 corações de dano durante a canalização a cancela. Recarga: 1 minuto (30s se cancelada)."
+}
