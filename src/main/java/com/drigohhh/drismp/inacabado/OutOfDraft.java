@@ -3,6 +3,8 @@ package com.drigohhh.drismp.inacabado;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.abysswalker.AbyssVeil;
 import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -40,6 +42,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
@@ -349,6 +352,29 @@ public final class OutOfDraft {
             powerCommand(joined, "revoke", Vision.LEFT_BEHIND);
             syncVision(joined.server, null);
         }
+    }
+
+    // O relógio acima da fome: dentro, os 2s seguros em laranja e depois o vermelho do preço, cheio enquanto ele se
+    // desfaz (uma fase longa, de PRICE_CLOCK_TICKS, que na prática não esvazia: o dano dobra a cada segundo); fora, os
+    // 20s de recarga em cinza
+    private static final int PRICE_CLOCK_TICKS = 20 * 60 * 20;
+
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        long safeEnd = 0L;
+        long priceEnd = 0L;
+        Integer ticks = ACTIVE.get(player.getUUID());
+        if (ticks != null) {
+            long enteredAt = now - ticks;
+            safeEnd = enteredAt + SAFE_TICKS > now ? enteredAt + SAFE_TICKS : 0L;
+            priceEnd = enteredAt + SAFE_TICKS + PRICE_CLOCK_TICKS;
+        }
+        SkillClocks.sync(player, SkillClock.OUT_OF_DRAFT, ReturnTrace.isInacabado(player), safeEnd, SAFE_TICKS,
+                priceEnd, PRICE_CLOCK_TICKS, now + remainingCooldown(player), COOLDOWN_TICKS);
     }
 
     // Sair do servidor fora do rascunho o devolve ao mundo (sem recarga)

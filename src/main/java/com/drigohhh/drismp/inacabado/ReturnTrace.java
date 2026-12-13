@@ -1,6 +1,9 @@
 package com.drigohhh.drismp.inacabado;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.registry.inacabado.InacabadoRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -20,6 +23,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
@@ -39,6 +43,7 @@ public final class ReturnTrace {
     public static final int NAUSEA_TICKS = 13 * 20;
     public static final int IMMUNE_TICKS = 5 * 20;
     public static final int PACIFIED_TICKS = IMMUNE_TICKS / 2;
+    public static final int COOLDOWN_TICKS = 30 * 20;
 
     // Posições de cada jogador no último HISTORY_TICKS, da mais antiga para a mais nova (só no servidor).
     // Vale para todos os jogadores: são só 100 Vec3 por jogador, e evita depender de saber a origem de cada um.
@@ -59,11 +64,19 @@ public final class ReturnTrace {
                 }));
     }
 
+    // A recarga é do DriSMP (cooldown_ticks 0 no JSON, para o ícone do NeoOrigins não aparecer no meio da tela): conta do
+    // uso, salva com o jogador (RETURN_TRACE_USED); um retorno que não achou lugar não gasta a recarga
     private static void cast(ServerPlayer player) {
+        if (!SkillClocks.freshPress(player, SkillClock.RETURN_TRACE)
+                || SkillClocks.refuseIfCooling(player, player.getData(InacabadoRegistry.RETURN_TRACE_USED), COOLDOWN_TICKS,
+                "Traço de Retorno")) {
+            return;
+        }
         Vec3 target = findTarget(player);
         if (target == null) {
             return;
         }
+        player.setData(InacabadoRegistry.RETURN_TRACE_USED, player.level().getGameTime());
         // Refazer a forma encerra o Fora do Rascunho
         OutOfDraft.stop(player);
 
@@ -141,6 +154,29 @@ public final class ReturnTrace {
                 it.remove();
             }
         }
+    }
+
+    public static boolean isInacabado(Player player) {
+        return player.getAttributeValue(InacabadoRegistry.INACABADO) > 0;
+    }
+
+    // O relógio acima da fome: os 5s de imunidade em laranja e depois o resto dos 30s de recarga em cinza
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        boolean inacabado = isInacabado(player);
+        long used = 0L;
+        if (player.hasData(InacabadoRegistry.RETURN_TRACE_USED)) {
+            // O relógio do mundo pode ter voltado: o uso nunca fica no futuro
+            SkillClocks.clampStoredTime(player, InacabadoRegistry.RETURN_TRACE_USED, 0);
+            used = player.getData(InacabadoRegistry.RETURN_TRACE_USED);
+        }
+        long now = player.level().getGameTime();
+        long immuneEnd = used == 0L ? 0L : used + IMMUNE_TICKS;
+        SkillClocks.sync(player, SkillClock.RETURN_TRACE, inacabado, immuneEnd > now ? immuneEnd : 0L, IMMUNE_TICKS,
+                0L, 0, used == 0L ? 0L : used + COOLDOWN_TICKS, COOLDOWN_TICKS - IMMUNE_TICKS);
     }
 
     // Passiva: imune a todo dano por 5s. Void e /kill continuam funcionando.

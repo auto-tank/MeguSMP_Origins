@@ -1,7 +1,8 @@
 {
   "unchoosable": true,
   "powers": [
-    "drismp:windweaver/haunted_sibilant_breeze"
+    "drismp:windweaver/haunted_sibilant_breeze",
+    "drismp:windweaver/marca"
   ],
   "icon": {
     "id": "minecraft:wind_charge"

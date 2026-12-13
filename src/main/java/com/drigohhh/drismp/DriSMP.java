@@ -31,6 +31,7 @@ import com.drigohhh.drismp.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEntities;
 import com.drigohhh.drismp.registry.weaponmaster.WeaponMasterRegistry;
+import com.drigohhh.drismp.registry.windweaver.WindweaverRegistry;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -90,6 +91,8 @@ public class DriSMP {
 
         // === MÓDULO: WINDWEAVER ===
         // HauntedSibilantBreeze (Haunted Sibilant Breeze) se registra sozinho via @EventBusSubscriber.
+        // Registra a marca da origem e o último uso da skill (a recarga é do DriSMP).
+        WindweaverRegistry.register(modEventBus);
 
         // === MÓDULO: FRAGMENTADO (base das classes de fantasma) ===
         // SpectralForm (Forma Espectral), Overload (Além do Limite, a skill 2), OverloadClockPayload e os do cliente se

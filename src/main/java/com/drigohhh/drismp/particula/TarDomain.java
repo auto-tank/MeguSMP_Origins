@@ -5,6 +5,8 @@ import com.drigohhh.drismp.compat.FtbTeamsCompat;
 import com.drigohhh.drismp.monarca.Spectres;
 import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
 import com.drigohhh.drismp.registry.particula.ParticulaRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
@@ -37,6 +39,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
@@ -412,6 +415,28 @@ public final class TarDomain {
             entity.hurtMarked = true;
             entity.addEffect(new MobEffectInstance(MobEffects.WITHER, BURST_WITHER_TICKS, 0), caster);
         }
+    }
+
+    // O relógio acima da fome (o do Emissário do Piche): o Domínio em laranja e depois o minuto de recarga em cinza
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        boolean particula = TarStock.isParticula(player);
+        long domainEnd = 0L;
+        long cooldownEnd = 0L;
+        if (particula) {
+            Domain domain = DOMAINS.get(player.getUUID());
+            if (domain != null && domain.endsAt() > player.level().getGameTime()) {
+                domainEnd = domain.endsAt();
+            }
+            // O relógio do mundo pode ter voltado: o fim da recarga nunca passa de 1 minuto à frente
+            SkillClocks.clampStoredTime(player, ParticulaRegistry.TAR_DOMAIN_COOLDOWN_END, COOLDOWN_TICKS);
+            cooldownEnd = player.getData(ParticulaRegistry.TAR_DOMAIN_COOLDOWN_END);
+        }
+        SkillClocks.sync(player, SkillClock.TAR_EMISSARY, particula, domainEnd, DURATION_TICKS, 0L, 0, cooldownEnd,
+                COOLDOWN_TICKS);
     }
 
     // ===== Saída e desligamento =====

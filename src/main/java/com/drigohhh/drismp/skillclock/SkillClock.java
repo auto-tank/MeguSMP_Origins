@@ -37,7 +37,51 @@ public enum SkillClock {
     JUDGEMENT_CUT(Items.IRON_SWORD, 1),
     BLADE_RING(Items.PRISMARINE_SHARD, 2),
     BLADE_TELEPORT(Items.CHORUS_FRUIT, 2),
-    TRICKSTER(Items.ENDER_PEARL, 4);
+    TRICKSTER(Items.ENDER_PEARL, 4),
+    // Abysswalker (o Riftwalk: a fenda aberta e depois a recarga; o Rift Anchor: os 3s de fixar, a âncora de 1h e a
+    // recarga depois de usá-la; o Abyss Veil, a skill 2, não tem relógio: a barra de combustível já mostra o tempo)
+    RIFTWALK(Items.ENDER_EYE, 1),
+    RIFT_ANCHOR(Items.RESPAWN_ANCHOR, 3),
+    // Bruxa do Coração (a Locomotiva Espectral: só os 10s de recarga de quando ela é derrubada da vassoura; o Pacto com
+    // Familiar: o minuto até o gato morto voltar)
+    BROOM(Items.FEATHER, 1),
+    FAMILIAR(Items.COD, 2),
+    // Fragmentado e Phantom Fantasia: o Errante e o Poltergeist (o mesmo código, Poltergeist), só a recarga depois de
+    // sair de um corpo. O Além do Limite do Fragmentado tem o relógio próprio (OverloadClockHud)
+    ERRANTE(Items.PHANTOM_MEMBRANE, 1),
+    POLTERGEIST(Items.GHAST_TEAR, 1),
+    // Inacabado (o Traço de Retorno: os 5s de imunidade e depois o resto dos 30s de recarga; o Fora do Rascunho: os 2s
+    // seguros, o vermelho enquanto ele se desfaz e os 20s de recarga ao sair)
+    RETURN_TRACE(Items.RECOVERY_COMPASS, 1),
+    OUT_OF_DRAFT(Items.PAPER, 2),
+    // Mediador Fundamental (o Fóton e o Glúon: só a recarga, desde o uso)
+    PHOTON(Items.GLOWSTONE_DUST, 1),
+    GLUON(Items.HEAVY_CORE, 2),
+    // Monarca Espectral (a Posse do Absurdo: só a recarga; a canalização fica na barra embaixo da mira. A Utopia
+    // Assombrada não tem relógio)
+    POSSESSION(Items.SOUL_LANTERN, 1),
+    // Partícula de Deus (o Emissário do Piche: o Domínio de Piche e depois a recarga; o Senhor da Praia dos Mortos: só a
+    // recarga do Alcatrão)
+    TAR_EMISSARY(Items.BLACK_DYE, 1),
+    ALCATRAO(Items.GOLDEN_APPLE, 2),
+    // Phantom Fantasia (o Mindless Dungeon: a conjuração e a psicose do alvo, e depois a recarga; o Poltergeist, a skill
+    // 1, fica lá em cima, junto com o Errante)
+    MINDLESS_DUNGEON(Items.FERMENTED_SPIDER_EYE, 2),
+    // Pinóquio (o Dar Corda: numa falha, o superaquecimento e o resto da recarga; o Soltar a Corda: o minuto dos buffs)
+    WIND_UP(Items.TRIPWIRE_HOOK, 1),
+    WIND_UP_RELEASE(Items.CLOCK, 2),
+    // Sculk Demon (a Assombração Subterrânea: o tempo submerso e depois a recarga)
+    BURROW(Items.SCULK_SENSOR, 1),
+    // Tecelão das Ilusões (a Projeção de Duplicatas: a duplicata e depois a recarga; a Sombra do Trapaceiro: a
+    // invisibilidade e depois a recarga)
+    DUPLICATE_PROJECTION(Items.ARMOR_STAND, 1),
+    TRICKSTER_SHADOW(Items.EMERALD, 2),
+    // Weapon Master (só o Dull Edge, a 3ª tecla: a canalização e a proteção, e depois a recarga)
+    DULL_EDGE(Items.SHIELD, 3),
+    // Windweaver (a Haunted Sibilant Breeze: a canalização e o vento, a exaustão e o resto da recarga)
+    HAUNTED_BREEZE(Items.WIND_CHARGE, 1),
+    // Dwemer (o Impacto de Forja: só a recarga, desde o uso)
+    FORGE_IMPACT(Items.ANVIL, 1);
 
     public final Item icon;
     public final int skill;

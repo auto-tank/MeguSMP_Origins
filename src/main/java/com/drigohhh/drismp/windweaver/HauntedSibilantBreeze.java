@@ -2,6 +2,9 @@ package com.drigohhh.drismp.windweaver;
 
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.dwemer.ForgeImpact;
+import com.drigohhh.drismp.registry.windweaver.WindweaverRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -16,6 +19,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -23,6 +27,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -30,7 +35,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
-// Haunted Sibilant Breeze: o poder do NeoOrigins só roda /drismp_haunted_breeze (e cuida da recarga de 30s). O
+// Haunted Sibilant Breeze: o poder do NeoOrigins só roda /drismp_haunted_breeze (a recarga de 30s fica aqui). O
 // Windweaver canaliza por 2s enquanto os ventos dos quatro cantos se reúnem nele, e depois eles sopram por 5s num
 // círculo de 5 blocos ao redor dele (acompanhando-o): quem está dentro é empurrado para fora e, a cada 1s em que o vento
 // o pega, leva 2 de dano e Lentidão II por 2s. Ao fim, o Windweaver fica exausto: Lentidão II e Fraqueza II por 3s.
@@ -55,8 +60,12 @@ public final class HauntedSibilantBreeze {
     private static final int EXHAUSTION_TICKS = 3 * 20;
     private static final int EXHAUSTION_AMPLIFIER = 1;
 
+    private static final int COOLDOWN_TICKS = 30 * 20;
+
     // Habilidades em andamento, por jogador (só no servidor)
     private static final Map<UUID, Breeze> ACTIVE = new HashMap<>();
+    // Para o relógio: quando acaba a exaustão de cada um (só no servidor)
+    private static final Map<UUID, Long> EXHAUSTED_UNTIL = new HashMap<>();
 
     private HauntedSibilantBreeze() {}
 
@@ -77,10 +86,44 @@ public final class HauntedSibilantBreeze {
                 }));
     }
 
+    // A recarga de 30s é do DriSMP (cooldown_ticks 0 no JSON, para o ícone do NeoOrigins não aparecer no meio da tela):
+    // conta do uso, como antes, e fica salva com o jogador (WindweaverRegistry.BREEZE_USED)
     private static void cast(ServerPlayer player) {
-        if (ACTIVE.putIfAbsent(player.getUUID(), new Breeze()) == null) {
-            play(player, SoundEvents.BREEZE_INHALE, 1.0f, 0.8f);
+        if (ACTIVE.containsKey(player.getUUID()) || !SkillClocks.freshPress(player, SkillClock.HAUNTED_BREEZE)
+                || SkillClocks.refuseIfCooling(player, player.getData(WindweaverRegistry.BREEZE_USED), COOLDOWN_TICKS,
+                "Haunted Sibilant Breeze")) {
+            return;
         }
+        ACTIVE.put(player.getUUID(), new Breeze());
+        player.setData(WindweaverRegistry.BREEZE_USED, player.level().getGameTime());
+        play(player, SoundEvents.BREEZE_INHALE, 1.0f, 0.8f);
+    }
+
+    public static boolean isWindweaver(Player player) {
+        return player.getAttributeValue(WindweaverRegistry.WINDWEAVER) > 0;
+    }
+
+    // O relógio acima da fome: a canalização e o vento em laranja, a exaustão em vermelho e o resto dos 30s em cinza
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        boolean windweaver = isWindweaver(player);
+        long used = 0L;
+        if (player.hasData(WindweaverRegistry.BREEZE_USED)) {
+            // O relógio do mundo pode ter voltado: o uso nunca fica no futuro
+            SkillClocks.clampStoredTime(player, WindweaverRegistry.BREEZE_USED, 0);
+            used = player.getData(WindweaverRegistry.BREEZE_USED);
+        }
+        long now = player.level().getGameTime();
+        Breeze breeze = ACTIVE.get(player.getUUID());
+        long activeEnd = breeze != null ? now + Math.max(1, CHANNEL_TICKS + WIND_TICKS - breeze.age) : 0L;
+        Long exhausted = EXHAUSTED_UNTIL.get(player.getUUID());
+        long priceEnd = exhausted != null && exhausted > now ? exhausted : 0L;
+        SkillClocks.sync(player, SkillClock.HAUNTED_BREEZE, windweaver, activeEnd, CHANNEL_TICKS + WIND_TICKS,
+                priceEnd, EXHAUSTION_TICKS, used == 0L ? 0L : used + COOLDOWN_TICKS,
+                COOLDOWN_TICKS - CHANNEL_TICKS - WIND_TICKS - EXHAUSTION_TICKS);
     }
 
     @SubscribeEvent
@@ -109,6 +152,7 @@ public final class HauntedSibilantBreeze {
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         ACTIVE.remove(event.getEntity().getUUID());
+        EXHAUSTED_UNTIL.remove(event.getEntity().getUUID());
     }
 
     // Os ventos dos quatro cantos vêm girando da borda do círculo até o Windweaver
@@ -168,6 +212,7 @@ public final class HauntedSibilantBreeze {
                 12, 0.6, 0.1, 0.6, 0.02);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, EXHAUSTION_TICKS, EXHAUSTION_AMPLIFIER));
         player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, EXHAUSTION_TICKS, EXHAUSTION_AMPLIFIER));
+        EXHAUSTED_UNTIL.put(player.getUUID(), player.level().getGameTime() + EXHAUSTION_TICKS);
     }
 
     private static boolean inRange(Vec3 origin, LivingEntity target) {

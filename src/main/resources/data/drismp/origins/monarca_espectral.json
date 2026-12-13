@@ -3,7 +3,8 @@
   "powers": [
     "drismp:monarca/posse_do_absurdo",
     "drismp:monarca/utopia_assombrada",
-    "drismp:monarca/arauto_das_almas"
+    "drismp:monarca/arauto_das_almas",
+    "drismp:monarca/marca"
   ],
   "icon": {
     "id": "minecraft:soul_lantern"

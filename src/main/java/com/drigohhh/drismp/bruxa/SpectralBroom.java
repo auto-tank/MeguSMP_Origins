@@ -3,6 +3,8 @@ package com.drigohhh.drismp.bruxa;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.entity.bruxa.BroomEntity;
 import com.drigohhh.drismp.registry.bruxa.BruxaRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
@@ -23,6 +25,7 @@ import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -246,6 +249,16 @@ public final class SpectralBroom {
     @SubscribeEvent
     public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         CHANNELING.remove(event.getEntity().getUUID());
+    }
+
+    // O relógio acima da fome: só os 10s de recarga de quando ela é derrubada da vassoura (a recarga conta pelos ticks
+    // do servidor, que andam junto com o relógio do mundo; o fim é passado para o relógio do mundo)
+    @SubscribeEvent
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            SkillClocks.sync(player, SkillClock.BROOM, BruxaCoracao.isWitch(player), 0L, 0, 0L, 0,
+                    player.level().getGameTime() + remainingCooldown(player), KNOCKED_OFF_COOLDOWN_TICKS);
+        }
     }
 
     @SubscribeEvent

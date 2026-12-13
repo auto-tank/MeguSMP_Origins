@@ -4,6 +4,8 @@ import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.entity.tecelao.IllusionCloneEntity;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -21,6 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 
@@ -205,6 +208,19 @@ public final class DuplicateProjection {
     private static long remainingCooldown(ServerPlayer player) {
         Long end = COOLDOWN_ENDS.get(player.getUUID());
         return end == null ? 0 : Math.max(0, end - player.server.overworld().getGameTime());
+    }
+
+    // O relógio acima da fome: a duplicata em laranja (os 10s; some antes se levar 2 golpes) e depois os 25s de recarga
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        long now = player.server.overworld().getGameTime();
+        Projection projection = ACTIVE.get(player.getUUID());
+        long activeEnd = projection != null ? now + Math.max(1, DURATION_TICKS - projection.ticks) : 0L;
+        SkillClocks.sync(player, SkillClock.DUPLICATE_PROJECTION, SlipperyPresence.has(player), activeEnd, DURATION_TICKS,
+                0L, 0, now + remainingCooldown(player), COOLDOWN_TICKS);
     }
 
     // Névoa esmeralda com faíscas mágicas, do tamanho de um corpo

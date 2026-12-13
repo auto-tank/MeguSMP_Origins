@@ -7,6 +7,8 @@ import com.drigohhh.drismp.network.DisguisePayload;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.phantomfantasia.PoltergeistDisguise.Disguise;
 import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
@@ -57,6 +59,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
@@ -138,6 +141,8 @@ public final class Poltergeist {
     private static final Map<UUID, String> SKILL = new HashMap<>();
     // Fim da recarga por jogador e skill (cooldownKey): trocar de origem não leva a recarga de uma para a outra
     private static final Map<String, Long> COOLDOWN_ENDS = new HashMap<>();
+    // A duração da última recarga de cada um (para o anel do relógio começar cheio)
+    private static final Map<String, Integer> COOLDOWN_PHASE = new HashMap<>();
     // Contagem de apertos de tecla de habilidade no último uso (ver WindUp): segurar a tecla não repete a habilidade
     private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
 
@@ -281,6 +286,26 @@ public final class Poltergeist {
 
     static void setCooldown(ServerPlayer player, int ticks) {
         COOLDOWN_ENDS.put(cooldownKey(player), player.level().getGameTime() + ticks);
+        COOLDOWN_PHASE.put(cooldownKey(player), ticks);
+    }
+
+    // O relógio acima da fome: só a recarga, em cinza (1min saindo de um mob, 2min depois de um jogador). Cada origem tem
+    // o seu: o Poltergeist (o Phantom Fantasia, que tem a marca do Third Eye Tango) e o Errante (o Fragmentado). Dentro
+    // dos corpos, nada (o Além do Limite tem o relógio próprio, OverloadClockHud).
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        boolean fantasma = SpectralForm.isFantasma(player);
+        boolean phantom = fantasma && player.getAttributeValue(PhantomFantasiaRegistry.THIRD_EYE) > 0;
+        String skill = phantom ? POLTERGEIST : ERRANTE;
+        String key = player.getUUID() + "/" + skill;
+        Long end = COOLDOWN_ENDS.get(key);
+        long cooldownEnd = end == null ? 0L : end;
+        int phase = COOLDOWN_PHASE.getOrDefault(key, MOB_COOLDOWN_TICKS);
+        SkillClocks.sync(player, SkillClock.POLTERGEIST, phantom, 0L, 0, 0L, 0, cooldownEnd, phase);
+        SkillClocks.sync(player, SkillClock.ERRANTE, fantasma && !phantom, 0L, 0, 0L, 0, cooldownEnd, phase);
     }
 
     private static long remainingCooldown(ServerPlayer player) {
@@ -587,6 +612,7 @@ public final class Poltergeist {
         }
         MOB_BODIES.clear();
         COOLDOWN_ENDS.clear();
+        COOLDOWN_PHASE.clear();
         SKILL.clear();
         LAST_PRESS.clear();
     }

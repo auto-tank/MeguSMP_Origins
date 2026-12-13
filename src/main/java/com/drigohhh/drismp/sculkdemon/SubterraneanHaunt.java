@@ -2,6 +2,8 @@ package com.drigohhh.drismp.sculkdemon;
 
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.registry.sculkdemon.SculkDemonRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -40,6 +42,7 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
@@ -382,6 +385,19 @@ public final class SubterraneanHaunt {
     private static long remainingCooldown(ServerPlayer player) {
         Long end = COOLDOWN_ENDS.get(player.getUUID());
         return end == null ? 0 : Math.max(0, end - player.level().getGameTime());
+    }
+
+    // O relógio acima da fome: os 20s máximos submerso em laranja e depois os 10s de recarga em cinza
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        Burrow burrow = BURROWED.get(player.getUUID());
+        long activeEnd = burrow != null && burrow.startedAt + MAX_TICKS > now ? burrow.startedAt + MAX_TICKS : 0L;
+        SkillClocks.sync(player, SkillClock.BURROW, CorruptedHeart.hasCorruptedHeart(player), activeEnd, MAX_TICKS,
+                0L, 0, now + remainingCooldown(player), COOLDOWN_TICKS);
     }
 
     // Qualquer dano (inclusive o que só tirou corações de absorção) o tira do chão

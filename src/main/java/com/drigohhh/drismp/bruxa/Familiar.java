@@ -4,6 +4,8 @@ import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.mediador.MediadorAllies;
 import com.drigohhh.drismp.network.FamiliarMenuPayload;
 import com.drigohhh.drismp.network.SkillKeyPayload;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
@@ -57,6 +59,7 @@ import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -827,6 +830,24 @@ public final class Familiar {
                 && !wantsToAttack(cat, event.getNewAboutToBeSetTarget(), cat.getOwner())) {
             event.setNewAboutToBeSetTarget(null);
         }
+    }
+
+    // O relógio acima da fome: com o gato morto, o minuto até ele voltar (as ordens não funcionam nesse tempo); com ele
+    // vivo, nada
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer witch)) {
+            return;
+        }
+        boolean show = BruxaCoracao.isWitch(witch);
+        long respawnAt = 0L;
+        if (show) {
+            FamiliarData.Entry entry = FamiliarData.get(witch.server).get(witch.getUUID());
+            if (entry != null && entry.isDead()) {
+                respawnAt = entry.respawnAt();
+            }
+        }
+        SkillClocks.sync(witch, SkillClock.FAMILIAR, show, 0L, 0, 0L, 0, respawnAt, RESPAWN_TICKS);
     }
 
     @SubscribeEvent

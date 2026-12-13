@@ -1,7 +1,7 @@
 {
   "type": "neoorigins:active_ability",
   "cooldown_icon": "minecraft:anvil",
-  "cooldown_ticks": 300,
+  "cooldown_ticks": 0,
   "entity_action": {
     "type": "neoorigins:execute_command",
     "command": "drismp_forge_impact"

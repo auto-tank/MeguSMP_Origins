@@ -1,7 +1,7 @@
 {
   "type": "neoorigins:active_ability",
   "cooldown_icon": "minecraft:clock",
-  "cooldown_ticks": 600,
+  "cooldown_ticks": 0,
   "entity_action": {
     "type": "neoorigins:execute_command",
     "command": "drismp_return_trace"

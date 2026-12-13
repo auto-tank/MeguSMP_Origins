@@ -5,6 +5,8 @@ import com.drigohhh.drismp.entity.weaponmaster.ThrownWeaponEntity;
 import com.drigohhh.drismp.item.weaponmaster.ArsenalWeaponItem;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.weaponmaster.WeaponMasterRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
@@ -33,6 +35,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.EnumSet;
@@ -88,6 +91,8 @@ public final class DullEdge {
     // Só no servidor
     private static final Map<UUID, Cast> CASTS = new HashMap<>();
     private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    // A duração da última recarga de cada um (30s ou 15s), para o anel do relógio começar cheio
+    private static final Map<UUID, Integer> COOLDOWN_PHASE = new HashMap<>();
     // O golpe que está liberando o medidor neste tick: quem bate → quem apanha (o medidor só esvazia se o golpe entrar)
     private static final Map<UUID, UUID> RELEASING = new HashMap<>();
 
@@ -233,6 +238,32 @@ public final class DullEdge {
             player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         }
         player.setData(WeaponMasterRegistry.DULL_EDGE_COOLDOWN_END, player.server.overworld().getGameTime() + cooldownTicks);
+        COOLDOWN_PHASE.put(player.getUUID(), cooldownTicks);
+    }
+
+    // O relógio acima da fome (o da 3ª tecla): a canalização e os 7s de proteção em laranja e depois a recarga em cinza
+    // (30s, ou 15s se interrompida). O medidor continua embaixo da mira (DullEdgeClient).
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        boolean weaponMaster = BladeDomain.isWeaponMaster(player);
+        long now = player.server.overworld().getGameTime();
+        long activeEnd = 0L;
+        Cast cast = CASTS.get(player.getUUID());
+        if (cast != null) {
+            int left = cast.active ? ACTIVE_TICKS - cast.ticks : CHANNEL_TICKS - cast.ticks + ACTIVE_TICKS;
+            activeEnd = now + Math.max(1, left);
+        }
+        long cooldownEnd = 0L;
+        if (weaponMaster) {
+            // O relógio do mundo pode ter voltado: o fim da recarga nunca passa de 30s à frente
+            SkillClocks.clampStoredTime(player, WeaponMasterRegistry.DULL_EDGE_COOLDOWN_END, COOLDOWN_TICKS);
+            cooldownEnd = player.getData(WeaponMasterRegistry.DULL_EDGE_COOLDOWN_END);
+        }
+        SkillClocks.sync(player, SkillClock.DULL_EDGE, weaponMaster, activeEnd, CHANNEL_TICKS + ACTIVE_TICKS, 0L, 0,
+                cooldownEnd, COOLDOWN_PHASE.getOrDefault(player.getUUID(), COOLDOWN_TICKS));
     }
 
     private static void holdSlowness(ServerPlayer player) {

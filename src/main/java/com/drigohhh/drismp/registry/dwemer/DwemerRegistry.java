@@ -1,6 +1,7 @@
 package com.drigohhh.drismp.registry.dwemer;
 
 import com.drigohhh.drismp.DriSMP;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -10,9 +11,13 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+import java.util.function.Supplier;
 
 // Registros do Dwemer
 public class DwemerRegistry {
@@ -29,8 +34,19 @@ public class DwemerRegistry {
     public static final TagKey<Biome> CAVE_BIOMES =
             TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "dwemer_cave_biomes"));
 
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, DriSMP.MODID);
+
+    // gameTime do último Impacto de Forja (a recarga de 15s é do DriSMP, ForgeImpact). Salvo com o jogador e mantido ao
+    // morrer.
+    public static final Supplier<AttachmentType<Long>> FORGE_IMPACT_USED = ATTACHMENTS.register(
+            "forge_impact_used",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG, used -> used != 0L).copyOnDeath().build()
+    );
+
     public static void register(IEventBus modBus) {
         ATTRIBUTES.register(modBus);
+        ATTACHMENTS.register(modBus);
         modBus.addListener(DwemerRegistry::onAttributeModification);
     }
 

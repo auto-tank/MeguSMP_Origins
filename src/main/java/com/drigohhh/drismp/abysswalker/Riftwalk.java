@@ -5,6 +5,8 @@ import com.drigohhh.drismp.entity.abysswalker.RiftPortalEntity;
 import com.drigohhh.drismp.network.RiftwalkHudPayload;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -25,6 +27,7 @@ import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 
@@ -62,6 +65,13 @@ public final class Riftwalk {
     }
 
     private static final Map<UUID, Channel> CHANNELING = new HashMap<>();
+    // Para o relógio (SkillClock.RIFTWALK), só no servidor: a fenda aberta de cada um (quando fecha e quanto durou) e a
+    // duração da última recarga (30s, ou 5s soltando antes dos 5s). Saindo do jogo eles se perdem: o relógio volta só com
+    // a recarga que falta.
+    private record Open(long end, int ticks) {}
+
+    private static final Map<UUID, Open> OPEN = new HashMap<>();
+    private static final Map<UUID, Integer> COOLDOWN_PHASE = new HashMap<>();
     // A maior recarga possível: fenda aberta pelo máximo (60s) + os 30s depois que ela fecha
     private static final long MAX_COOLDOWN_TICKS = MAX_CHANNEL_TICKS + COOLDOWN_TICKS;
 
@@ -113,6 +123,8 @@ public final class Riftwalk {
         RiftwalkHudPayload.send(player, false);
         RiftPortalEntity.open(player, lifetimeTicks);
         startCooldown(player, lifetimeTicks + COOLDOWN_TICKS);
+        OPEN.put(player.getUUID(), new Open(player.level().getGameTime() + lifetimeTicks, lifetimeTicks));
+        COOLDOWN_PHASE.put(player.getUUID(), COOLDOWN_TICKS);
     }
 
     public static boolean isChanneling(Player player) {
@@ -131,6 +143,8 @@ public final class Riftwalk {
         }
         RiftwalkHudPayload.send(player, false);
         startCooldown(player, cooldownTicks);
+        OPEN.remove(player.getUUID());
+        COOLDOWN_PHASE.put(player.getUUID(), cooldownTicks);
         player.displayClientMessage(Component.literal(message), true);
 
         ServerLevel level = player.serverLevel();
@@ -251,8 +265,35 @@ public final class Riftwalk {
         }
     }
 
+    // O relógio acima da fome: a fenda aberta em laranja (o tempo canalizado) e depois a recarga em cinza. Canalizando,
+    // nada: a barra embaixo da mira já mostra (RiftwalkHudLayer)
+    @SubscribeEvent
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        UUID id = player.getUUID();
+        long now = player.level().getGameTime();
+        long cooldownEnd = now + remainingCooldown(player);
+        long openEnd = 0L;
+        int openTicks = 0;
+        Open open = OPEN.get(id);
+        if (open != null) {
+            if (open.end() > now && open.end() <= cooldownEnd) {
+                openEnd = open.end();
+                openTicks = open.ticks();
+            } else {
+                OPEN.remove(id);
+            }
+        }
+        SkillClocks.sync(player, SkillClock.RIFTWALK, VoidKeyCrafting.isAbysswalker(player), openEnd, openTicks, 0L, 0,
+                cooldownEnd, COOLDOWN_PHASE.getOrDefault(id, COOLDOWN_TICKS));
+    }
+
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         CHANNELING.remove(event.getEntity().getUUID());
+        OPEN.remove(event.getEntity().getUUID());
+        COOLDOWN_PHASE.remove(event.getEntity().getUUID());
     }
 }

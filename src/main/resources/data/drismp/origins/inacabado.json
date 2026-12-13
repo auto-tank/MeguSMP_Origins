@@ -3,7 +3,8 @@
   "powers": [
     "drismp:inacabado/traco_de_retorno",
     "drismp:inacabado/fora_do_rascunho",
-    "drismp:inacabado/entrelinhas"
+    "drismp:inacabado/entrelinhas",
+    "drismp:inacabado/marca"
   ],
   "icon": {
     "id": "minecraft:paper"

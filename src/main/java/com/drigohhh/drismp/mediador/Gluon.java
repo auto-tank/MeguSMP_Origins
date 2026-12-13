@@ -3,6 +3,8 @@ package com.drigohhh.drismp.mediador;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.mediador.MediadorRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -25,6 +27,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.joml.Vector3f;
 
 import java.util.HashMap;
@@ -58,6 +61,22 @@ public final class Gluon {
     private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
 
     private Gluon() {}
+
+    // O relógio acima da fome: só os 20s de recarga, em cinza, desde o uso
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        boolean mediador = HiggsMeter.isMediador(player);
+        long end = 0L;
+        if (mediador) {
+            // O relógio do mundo pode ter voltado: o fim da recarga nunca passa de 20s à frente
+            SkillClocks.clampStoredTime(player, MediadorRegistry.GLUON_COOLDOWN_END, COOLDOWN_TICKS);
+            end = player.getData(MediadorRegistry.GLUON_COOLDOWN_END);
+        }
+        SkillClocks.sync(player, SkillClock.GLUON, mediador, 0L, 0, 0L, 0, end, COOLDOWN_TICKS);
+    }
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {

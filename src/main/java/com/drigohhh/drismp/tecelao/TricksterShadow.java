@@ -2,6 +2,8 @@ package com.drigohhh.drismp.tecelao;
 
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.network.TricksterShadowPayload;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -25,6 +27,7 @@ import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -53,6 +56,20 @@ public final class TricksterShadow {
     private static final Map<UUID, Long> COOLDOWN_ENDS = new HashMap<>();
 
     private TricksterShadow() {}
+
+    // O relógio acima da fome: os 5s invisível em laranja e depois os 30s de recarga em cinza
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        long now = gameTime(player.server);
+        Long hiddenUntil = HIDDEN_UNTIL.get(player.getUUID());
+        Long cooldownEnd = COOLDOWN_ENDS.get(player.getUUID());
+        SkillClocks.sync(player, SkillClock.TRICKSTER_SHADOW, SlipperyPresence.has(player),
+                hiddenUntil != null && hiddenUntil > now ? hiddenUntil : 0L, DURATION_TICKS, 0L, 0,
+                cooldownEnd == null ? 0L : cooldownEnd, COOLDOWN_TICKS);
+    }
 
     // Chamado pelo poder no NeoOrigins (que roda comandos com permissão 2)
     @SubscribeEvent

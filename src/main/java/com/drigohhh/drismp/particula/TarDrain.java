@@ -4,6 +4,8 @@ import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.item.particula.AlcatraoItem;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.particula.ParticulaRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
@@ -22,6 +24,7 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -49,6 +52,22 @@ public final class TarDrain {
     private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
 
     private TarDrain() {}
+
+    // O relógio acima da fome: só os 20s de recarga, em cinza, desde o uso
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        boolean particula = TarStock.isParticula(player);
+        long end = 0L;
+        if (particula) {
+            // O relógio do mundo pode ter voltado: o fim da recarga nunca passa de 20s à frente
+            SkillClocks.clampStoredTime(player, ParticulaRegistry.ALCATRAO_COOLDOWN_END, COOLDOWN_TICKS);
+            end = player.getData(ParticulaRegistry.ALCATRAO_COOLDOWN_END);
+        }
+        SkillClocks.sync(player, SkillClock.ALCATRAO, particula, 0L, 0, 0L, 0, end, COOLDOWN_TICKS);
+    }
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {

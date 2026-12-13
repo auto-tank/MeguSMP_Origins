@@ -4,6 +4,8 @@ import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.block.abysswalker.RiftAnchorBlockEntity;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.abysswalker.AbysswalkerRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -307,6 +309,31 @@ public final class RiftAnchor {
             owner.removeData(AbysswalkerRegistry.ANCHOR);
             owner.displayClientMessage(Component.literal("Sua âncora foi destruída"), false);
         }
+    }
+
+    // O relógio acima da fome: os 3s de fixar e a âncora de 1h em laranja (ela existe e vence quando o anel esvaziar),
+    // depois de usá-la a recarga de 10min em cinza
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        long activeEnd = 0L;
+        int activeTicks = 0;
+        Cast cast = CASTING.get(player.getUUID());
+        if (cast != null) {
+            activeEnd = now + Math.max(1, CAST_TICKS - cast.ticks);
+            activeTicks = CAST_TICKS;
+        } else if (player.hasData(AbysswalkerRegistry.ANCHOR)) {
+            long expiresAt = player.getData(AbysswalkerRegistry.ANCHOR).expiresAt();
+            if (expiresAt > now) {
+                activeEnd = expiresAt;
+                activeTicks = ANCHOR_LIFETIME_TICKS;
+            }
+        }
+        SkillClocks.sync(player, SkillClock.RIFT_ANCHOR, VoidKeyCrafting.isAbysswalker(player), activeEnd, activeTicks,
+                0L, 0, now + remainingCooldown(player), COOLDOWN_TICKS);
     }
 
     @SubscribeEvent

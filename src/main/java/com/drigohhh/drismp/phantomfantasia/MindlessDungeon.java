@@ -3,6 +3,8 @@ package com.drigohhh.drismp.phantomfantasia;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.phantomfantasia.PhantomFantasiaRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ColorParticleOption;
@@ -34,6 +36,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
@@ -87,6 +90,9 @@ public final class MindlessDungeon {
     // Só no servidor
     private static final Map<UUID, Cast> CASTS = new HashMap<>();
     private static final Map<UUID, Long> COOLDOWN_ENDS = new HashMap<>();
+    // Para o relógio: a duração da última recarga e quando acaba a psicose do alvo de cada um
+    private static final Map<UUID, Integer> COOLDOWN_PHASE = new HashMap<>();
+    private static final Map<UUID, Long> PSYCHOSIS_ENDS = new HashMap<>();
     // Contagem de apertos de tecla de habilidade no último uso (ver WindUp): segurar a tecla não repete a habilidade
     private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
 
@@ -163,6 +169,34 @@ public final class MindlessDungeon {
 
     static void setCooldown(UUID caster, long now, int ticks) {
         COOLDOWN_ENDS.put(caster, now + ticks);
+        // A fase de recarga do relógio: o minuto (a parte da psicose aparece antes, em laranja) ou os 10s
+        COOLDOWN_PHASE.put(caster, Math.min(ticks, COOLDOWN_TICKS));
+    }
+
+    // O relógio acima da fome (só do Phantom Fantasia, que tem a marca do Third Eye Tango): os 10s de conjuração e os 8s
+    // do alvo na psicose em laranja, e depois a recarga em cinza (1 minuto, ou 10s se a conjuração caiu)
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        UUID id = player.getUUID();
+        long now = player.server.overworld().getGameTime();
+        long activeEnd = 0L;
+        int activeTicks = 0;
+        Cast cast = CASTS.get(id);
+        Long psychosisEnd = PSYCHOSIS_ENDS.get(id);
+        if (cast != null) {
+            activeEnd = now + Math.max(1, CAST_TICKS - cast.ticks);
+            activeTicks = CAST_TICKS;
+        } else if (psychosisEnd != null && psychosisEnd > now) {
+            activeEnd = psychosisEnd;
+            activeTicks = PSYCHOSIS_TICKS;
+        }
+        Long cooldownEnd = COOLDOWN_ENDS.get(id);
+        SkillClocks.sync(player, SkillClock.MINDLESS_DUNGEON,
+                player.getAttributeValue(PhantomFantasiaRegistry.THIRD_EYE) > 0, activeEnd, activeTicks, 0L, 0,
+                cooldownEnd == null ? 0L : cooldownEnd, COOLDOWN_PHASE.getOrDefault(id, COOLDOWN_TICKS));
     }
 
     private static long remainingCooldown(ServerPlayer player) {
@@ -172,6 +206,7 @@ public final class MindlessDungeon {
 
     // O alvo voltou da psicose: o minuto de recarga começa agora
     static void onPsychosisOver(MinecraftServer server, UUID caster) {
+        PSYCHOSIS_ENDS.remove(caster);
         setCooldown(caster, server.overworld().getGameTime(), COOLDOWN_TICKS);
     }
 
@@ -344,6 +379,7 @@ public final class MindlessDungeon {
         }
         // Até ele voltar, e mais o minuto depois disso (que recomeça quando ele volta, ver onPsychosisOver)
         setCooldown(caster.getUUID(), caster.server.overworld().getGameTime(), PSYCHOSIS_TICKS + COOLDOWN_TICKS);
+        PSYCHOSIS_ENDS.put(caster.getUUID(), caster.server.overworld().getGameTime() + PSYCHOSIS_TICKS);
         caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(),
                 SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 1.0f, 0.7f);
         level.playSound(null, x, y, z, SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 1.0f, 0.6f);
@@ -398,6 +434,8 @@ public final class MindlessDungeon {
         }
         CASTS.clear();
         COOLDOWN_ENDS.clear();
+        COOLDOWN_PHASE.clear();
+        PSYCHOSIS_ENDS.clear();
         LAST_PRESS.clear();
     }
 }

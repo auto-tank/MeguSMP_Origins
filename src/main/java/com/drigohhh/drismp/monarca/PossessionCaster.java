@@ -3,12 +3,16 @@ package com.drigohhh.drismp.monarca;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.entity.monarca.PossessionSpellEntity;
 import com.drigohhh.drismp.network.PossessionHudPayload;
+import com.drigohhh.drismp.registry.monarca.MonarcaRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -20,7 +24,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -38,6 +42,8 @@ public final class PossessionCaster {
 
     // gameTime em que a recarga de cada jogador termina (só no servidor)
     private static final Map<UUID, Long> COOLDOWN_ENDS = new HashMap<>();
+    // A duração da última recarga de cada um (20s ou 2s), para o anel do relógio começar cheio
+    private static final Map<UUID, Integer> COOLDOWN_PHASE = new HashMap<>();
 
     private PossessionCaster() {}
 
@@ -97,9 +103,25 @@ public final class PossessionCaster {
         return hit == null ? null : (LivingEntity) hit.getEntity();
     }
 
+    // A barra embaixo da mira fica só com a canalização (some aqui); a recarga aparece no relógio acima da fome
     public static void startCooldown(ServerPlayer player, int ticks) {
         COOLDOWN_ENDS.put(player.getUUID(), player.level().getGameTime() + ticks);
-        PossessionHudPayload.send(player, PossessionHud.COOLDOWN, ticks);
+        COOLDOWN_PHASE.put(player.getUUID(), ticks);
+        PossessionHudPayload.send(player, PossessionHud.NONE, 0);
+    }
+
+    public static boolean isMonarca(Player player) {
+        return player.getAttributeValue(MonarcaRegistry.MONARCA) > 0;
+    }
+
+    // O relógio acima da fome: só a recarga, em cinza (20s depois do disparo ou da interrupção, 2s errando o alvo)
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            SkillClocks.sync(player, SkillClock.POSSESSION, isMonarca(player), 0L, 0, 0L, 0,
+                    player.level().getGameTime() + remainingCooldown(player),
+                    COOLDOWN_PHASE.getOrDefault(player.getUUID(), COOLDOWN_TICKS));
+        }
     }
 
     private static long remainingCooldown(ServerPlayer player) {
@@ -116,14 +138,5 @@ public final class PossessionCaster {
         }
     }
 
-    // Ao entrar de novo no servidor, o HUD volta a mostrar a recarga que ainda falta
-    @SubscribeEvent
-    public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            long remaining = remainingCooldown(player);
-            if (remaining > 0) {
-                PossessionHudPayload.send(player, PossessionHud.COOLDOWN, (int) remaining);
-            }
-        }
-    }
+    // Ao entrar de novo no servidor, o relógio volta sozinho com a recarga que ainda falta (SkillClocks manda de novo)
 }

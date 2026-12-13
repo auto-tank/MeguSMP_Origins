@@ -1,6 +1,9 @@
 package com.drigohhh.drismp.dwemer;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.registry.dwemer.DwemerRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -23,8 +26,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-// Impacto de Forja: o poder do NeoOrigins só roda /drismp_forge_impact (e cuida da recarga de 15s). O Dwemer golpeia o
+// Impacto de Forja: o poder do NeoOrigins só roda /drismp_forge_impact (a recarga de 15s fica aqui). O Dwemer golpeia o
 // chão e a onda de choque corre num cone de 90° à frente dele, até 4 blocos: quem ela pega leva 2 corações de dano e
 // fica com Lentidão II por 2s.
 // - A onda segue para onde ele está virado, sem contar a inclinação da cabeça: ela corre pelo chão.
@@ -45,7 +49,30 @@ public final class ForgeImpact {
     private static final int SLOWNESS_TICKS = 2 * 20;
     private static final int SLOWNESS_AMPLIFIER = 1;
 
+    private static final int COOLDOWN_TICKS = 15 * 20;
+
     private ForgeImpact() {}
+
+    // Dwemer: a marca da passiva Senhor das Profundezas (só ele tem)
+    public static boolean isDwemer(Player player) {
+        return player.getAttributeValue(DwemerRegistry.LORD_OF_THE_DEPTHS) > 0;
+    }
+
+    // O relógio acima da fome: só os 15s de recarga, em cinza, desde o uso (o golpe é instantâneo)
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        long used = 0L;
+        if (player.hasData(DwemerRegistry.FORGE_IMPACT_USED)) {
+            // O relógio do mundo pode ter voltado: o uso nunca fica no futuro
+            SkillClocks.clampStoredTime(player, DwemerRegistry.FORGE_IMPACT_USED, 0);
+            used = player.getData(DwemerRegistry.FORGE_IMPACT_USED);
+        }
+        SkillClocks.sync(player, SkillClock.FORGE_IMPACT, isDwemer(player), 0L, 0, 0L, 0,
+                used == 0L ? 0L : used + COOLDOWN_TICKS, COOLDOWN_TICKS);
+    }
 
     // Chamado pelo poder do Impacto de Forja no NeoOrigins (que roda comandos com permissão 2)
     @SubscribeEvent
@@ -58,7 +85,15 @@ public final class ForgeImpact {
                 }));
     }
 
+    // A recarga de 15s é do DriSMP (cooldown_ticks 0 no JSON, para o ícone do NeoOrigins não aparecer no meio da tela):
+    // conta do uso, como antes, e fica salva com o jogador (DwemerRegistry.FORGE_IMPACT_USED)
     private static void cast(ServerPlayer player) {
+        if (!SkillClocks.freshPress(player, SkillClock.FORGE_IMPACT)
+                || SkillClocks.refuseIfCooling(player, player.getData(DwemerRegistry.FORGE_IMPACT_USED), COOLDOWN_TICKS,
+                "Impacto de Forja")) {
+            return;
+        }
+        player.setData(DwemerRegistry.FORGE_IMPACT_USED, player.level().getGameTime());
         ServerLevel level = player.serverLevel();
         Vec3 origin = player.position();
         Vec3 forward = Vec3.directionFromRotation(0.0f, player.getYRot());

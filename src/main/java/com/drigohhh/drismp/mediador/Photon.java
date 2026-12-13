@@ -3,6 +3,8 @@ package com.drigohhh.drismp.mediador;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.mediador.MediadorRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -141,6 +143,22 @@ public final class Photon {
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_POWER_SELECT,
                 SoundSource.PLAYERS, 1.0f, 1.8f);
         HiggsMeter.fill(player, GAIN);
+    }
+
+    // O relógio acima da fome: só os 7s de recarga, em cinza, desde o uso
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        boolean mediador = HiggsMeter.isMediador(player);
+        long end = 0L;
+        if (mediador) {
+            // O relógio do mundo pode ter voltado: o fim da recarga nunca passa de 7s à frente
+            SkillClocks.clampStoredTime(player, MediadorRegistry.PHOTON_COOLDOWN_END, COOLDOWN_TICKS);
+            end = player.getData(MediadorRegistry.PHOTON_COOLDOWN_END);
+        }
+        SkillClocks.sync(player, SkillClock.PHOTON, mediador, 0L, 0, 0L, 0, end, COOLDOWN_TICKS);
     }
 
     @SubscribeEvent

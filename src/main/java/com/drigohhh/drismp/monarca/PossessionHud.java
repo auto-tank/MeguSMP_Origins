@@ -1,6 +1,7 @@
 package com.drigohhh.drismp.monarca;
 
-// Estado do HUD da Posse do Absurdo no cliente: barra de canalização enchendo e, depois, a recarga esvaziando.
+// Estado do HUD da Posse do Absurdo no cliente: a barra de canalização enchendo. A recarga não aparece mais aqui (o
+// servidor não manda mais COOLDOWN): ela fica no relógio acima da fome (SkillClock.POSSESSION).
 // O servidor avisa quando o estado muda (PossessionHudPayload), dizendo em que gameTime do mundo ele termina.
 // O cliente mede o tempo pelo gameTime do próprio mundo, que vem sincronizado do servidor e congela junto com ele
 // (jogo pausado no singleplayer), então a barra nunca anda sem a recarga de verdade andar.

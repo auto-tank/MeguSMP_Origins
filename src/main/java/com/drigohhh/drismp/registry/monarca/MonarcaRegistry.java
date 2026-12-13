@@ -13,10 +13,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -76,10 +80,26 @@ public class MonarcaRegistry {
     public static final TagKey<EntityType<?>> UNCAPTURABLE =
             TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "uncapturable"));
 
+    public static final DeferredRegister<Attribute> ATTRIBUTES =
+            DeferredRegister.create(BuiltInRegistries.ATTRIBUTE, DriSMP.MODID);
+
+    // Marca da origem: o poder escondido monarca/marca dá +1 com neoorigins:attribute_modifier (o relógio da Posse do
+    // Absurdo só aparece para quem tem)
+    public static final DeferredHolder<Attribute, Attribute> MONARCA = ATTRIBUTES.register(
+            "monarca_espectral",
+            () -> new RangedAttribute("attribute.drismp.monarca_espectral", 0.0, 0.0, 1.0).setSyncable(true)
+    );
+
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         DATA_COMPONENTS.register(modBus);
         ATTACHMENTS.register(modBus);
+        ATTRIBUTES.register(modBus);
+        modBus.addListener(MonarcaRegistry::onAttributeModification);
+    }
+
+    private static void onAttributeModification(EntityAttributeModificationEvent event) {
+        event.add(EntityType.PLAYER, MONARCA);
     }
 }

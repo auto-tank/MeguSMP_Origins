@@ -4,6 +4,8 @@ import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
+import com.drigohhh.drismp.skillclock.SkillClock;
+import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
@@ -356,6 +358,25 @@ public final class WindUp {
     private static long remainingCooldown(ServerPlayer player) {
         Long end = COOLDOWN_ENDS.get(player.getUUID());
         return end == null ? 0 : Math.max(0, end - player.level().getGameTime());
+    }
+
+    // Os relógios acima da fome, um por tecla:
+    // - Dar Corda: numa falha, o superaquecimento em vermelho e o resto do minuto de recarga em cinza;
+    // - Soltar a Corda: o minuto dos buffs em laranja (volta cheio quando uma volta o renova).
+    @SubscribeEvent
+    public static void onClockTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        boolean pinocchio = ClockworkBody.isClockwork(player);
+        long now = player.level().getGameTime();
+        Long overheatEnd = OVERHEAT_ENDS.get(player.getUUID());
+        SkillClocks.sync(player, SkillClock.WIND_UP, pinocchio, 0L, 0,
+                overheatEnd != null && overheatEnd > now ? overheatEnd : 0L, OVERHEAT_TICKS,
+                now + remainingCooldown(player), COOLDOWN_TICKS - OVERHEAT_TICKS);
+        Spring spring = WOUND.get(player.getUUID());
+        long buffEnd = spring != null && spring.released && spring.expiresAt > now ? spring.expiresAt : 0L;
+        SkillClocks.sync(player, SkillClock.WIND_UP_RELEASE, pinocchio, buffEnd, BUFF_TICKS, 0L, 0, 0L, 0);
     }
 
     // O modificador do motor é temporário: com a corda ainda solta, ele volta no login
