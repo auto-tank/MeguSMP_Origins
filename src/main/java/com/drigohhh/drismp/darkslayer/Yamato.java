@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.DecoratedPotBlock;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -88,6 +89,8 @@ public final class Yamato {
     public static ItemStack createYamato(Player player, boolean sheathed) {
         ItemStack template = player.getData(DarkSlayerRegistry.TEMPLATE);
         ItemStack yamato = template.isEmpty() ? createYamato(false) : template.copyWithCount(1);
+        // O dano e a velocidade são sempre os da Yamato (uma versão antiga salvava a da bigorna sem eles)
+        yamato.set(DataComponents.ATTRIBUTE_MODIFIERS, YamatoItem.attributes());
         if (sheathed) {
             yamato.set(DarkSlayerRegistry.SHEATHED.get(), true);
         } else {
@@ -179,7 +182,10 @@ public final class Yamato {
 
     // Tira a Yamato de onde estiver e devolve o item guardado ao espaço dela
     private static void sheathe(ServerPlayer player, boolean withSound) {
-        IN_ANVIL.remove(player.getUUID());
+        if (IN_ANVIL.remove(player.getUUID())) {
+            // Saindo da bigorna: a Yamato que estiver com ele (a que saiu da bigorna, com os livros) vira a dele
+            adoptFromInventory(player);
+        }
         Integer slot = DRAWN.remove(player.getUUID());
         removeCopies(player);
         giveBackStash(player, slot == null ? -1 : slot);
@@ -305,13 +311,38 @@ public final class Yamato {
     // O resultado da bigorna (com os livros) vira a Yamato do dono dali em diante
     @SubscribeEvent
     public static void onAnvilRepair(AnvilRepairEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getLeft().getItem() instanceof YamatoItem)
-                || !IN_ANVIL.contains(player.getUUID()) || !DarkSlayer.isDarkSlayer(player)) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getLeft().getItem() instanceof YamatoItem
+                && event.getOutput().getItem() instanceof YamatoItem && DarkSlayer.isDarkSlayer(player)) {
+            saveTemplate(player, event.getOutput());
+        }
+    }
+
+    // Garantia ao fechar a bigorna (se o evento acima não vier, por algum mod): a Yamato que estiver no inventário ou no
+    // cursor é a que ele quer manter
+    private static void adoptFromInventory(ServerPlayer player) {
+        if (!DarkSlayer.isDarkSlayer(player)) {
             return;
         }
-        ItemStack template = event.getOutput().copyWithCount(1);
-        template.remove(DataComponents.ATTRIBUTE_MODIFIERS);
+        ItemStack carried = player.containerMenu.getCarried();
+        if (carried.getItem() instanceof YamatoItem) {
+            saveTemplate(player, carried);
+            return;
+        }
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (stack.getItem() instanceof YamatoItem) {
+                saveTemplate(player, stack);
+                return;
+            }
+        }
+    }
+
+    // A Yamato salva: com os encantamentos e o nome, sem a marca de "na bainha" e com o dano e a velocidade padrão
+    private static void saveTemplate(ServerPlayer player, ItemStack yamato) {
+        ItemStack template = yamato.copyWithCount(1);
         template.remove(DarkSlayerRegistry.SHEATHED.get());
+        template.set(DataComponents.ATTRIBUTE_MODIFIERS, YamatoItem.attributes());
         player.setData(DarkSlayerRegistry.TEMPLATE, template);
     }
 
@@ -333,10 +364,12 @@ public final class Yamato {
         }
     }
 
-    // Blocos que guardam o item da mão (vaso decorado e os de outros mods): com a Yamato, o clique não chega neles
+    // O vaso decorado guarda o item da mão: com a Yamato, o clique não chega nele. Os outros blocos (bigorna, portas, baús)
+    // funcionam normalmente; um menu que não seja a bigorna a embainha (onContainerOpen)
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getItemStack().getItem() instanceof YamatoItem) {
+        if (event.getItemStack().getItem() instanceof YamatoItem
+                && event.getLevel().getBlockState(event.getPos()).getBlock() instanceof DecoratedPotBlock) {
             event.setUseBlock(TriState.FALSE);
         }
     }
