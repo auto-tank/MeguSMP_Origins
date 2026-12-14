@@ -1,0 +1,28 @@
+{
+  "type": "neoorigins:multiple",
+  "name": "Cordeiro de Deus",
+  "description": "\"Nenhum golpe mortal alcança um servo dos Deuses.\" Você tem 20 corações e Visão Noturna infinita. Um golpe que te mataria tirando mais de 8 corações de uma vez não te mata: você fica com meio coração e ganha o efeito do Totem da Imortalidade, com a cura do revive.",
+  "marker": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "drismp:angel",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "health": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:generic.max_health",
+    "amount": 20.0,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "night_vision": {
+    "type": "neoorigins:status_effect",
+    "effect": "minecraft:night_vision",
+    "amplifier": 0,
+    "ambient": true,
+    "show_particles": false,
+    "show_icon": false,
+    "hidden": true
+  }
+}

@@ -3,6 +3,7 @@ package com.drigohhh.drismp.registry.skyborn;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.block.skyborn.WhiteFireBlock;
 import com.drigohhh.drismp.entity.skyborn.SkyLanceEntity;
+import com.drigohhh.drismp.entity.skyborn.StormCloudEntity;
 import com.drigohhh.drismp.entity.skyborn.SunOrbEntity;
 import com.drigohhh.drismp.entity.skyborn.UltimatumBubbleEntity;
 import com.mojang.serialization.Codec;
@@ -46,10 +47,14 @@ public class SkybornRegistry {
 
     // Marca da origem: o poder escondido skyborn/marca dá +1 com neoorigins:attribute_modifier
     public static final DeferredHolder<Attribute, Attribute> SKYBORN = attribute("skyborn");
-    // Canalizando o Segundo Sol: os braços erguidos (SkybornClient). Valor base, sincronizado
-    public static final DeferredHolder<Attribute, Attribute> SUN_CASTING = attribute("sun_casting");
+    // A pose das skills (SkybornClient): 1 = os braços erguidos (o Segundo Sol), 2 = a mão para frente (o windup do
+    // Lamento das Nuvens). Valor base, sincronizado
+    public static final DeferredHolder<Attribute, Attribute> SUN_CASTING = ATTRIBUTES.register("sun_casting",
+            () -> new RangedAttribute("attribute.drismp.sun_casting", 0.0, 0.0, 2.0).setSyncable(true));
     // Atordoado (Stun): o cliente segura os comandos de quem está. Modificador temporário, sincronizado
     public static final DeferredHolder<Attribute, Attribute> STUNNED = attribute("stunned");
+    // Usando uma skill: as asas brilham em dourado (SkybornClient). Valor base, sincronizado (Skyborn.setGlow)
+    public static final DeferredHolder<Attribute, Attribute> WINGS_GLOW = attribute("wings_glow");
 
     // O fogo branco: não se espalha e se apaga sozinho (WhiteFireBlock); quem queima nele segue WhiteFire
     public static final DeferredBlock<WhiteFireBlock> WHITE_FIRE = BLOCKS.register(
@@ -68,6 +73,9 @@ public class SkybornRegistry {
     // A chama branca (o FlameParticle vanilla com a textura particle/white_flame)
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WHITE_FLAME =
             PARTICLES.register("white_flame", () -> new SimpleParticleType(false));
+    // As penas de luz que caem das asas quando a Skyborn voa (LightFeatherParticle, textura particle/light_feather)
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHT_FEATHER =
+            PARTICLES.register("light_feather", () -> new SimpleParticleType(false));
 
     public static final Supplier<EntityType<SunOrbEntity>> SUN_ORB = ENTITIES.register(
             "sun_orb",
@@ -99,6 +107,16 @@ public class SkybornRegistry {
                     .build("ultimatum_bubble")
     );
 
+    public static final Supplier<EntityType<StormCloudEntity>> STORM_CLOUD = ENTITIES.register(
+            "storm_cloud",
+            () -> EntityType.Builder.<StormCloudEntity>of(StormCloudEntity::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f)
+                    .fireImmune()
+                    .clientTrackingRange(16)
+                    .updateInterval(20)
+                    .build("storm_cloud")
+    );
+
     // O fim de cada recarga (gameTime), salvo com o jogador e mantido ao morrer
     public static final Supplier<AttachmentType<Long>> SUN_COOLDOWN_END = cooldown("second_sun_cooldown_end");
     public static final Supplier<AttachmentType<Long>> LANCE_COOLDOWN_END = cooldown("dream_lance_cooldown_end");
@@ -124,6 +142,7 @@ public class SkybornRegistry {
         event.add(EntityType.PLAYER, SKYBORN);
         event.add(EntityType.PLAYER, SUN_CASTING);
         event.add(EntityType.PLAYER, STUNNED);
+        event.add(EntityType.PLAYER, WINGS_GLOW);
     }
 
     private static DeferredHolder<Attribute, Attribute> attribute(String name) {

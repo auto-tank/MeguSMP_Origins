@@ -33,6 +33,11 @@ public final class ReviveHealing {
 
     public static void apply(ServerPlayer player) {
         player.setHealth(1.0f);
+        applyEffects(player);
+    }
+
+    // Só os efeitos, sem mexer na vida (o Cordeiro de Deus dos Anjos: o golpe entra, mas deixa no mínimo 1 de vida)
+    public static void applyEffects(ServerPlayer player) {
         player.removeAllEffects();
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, REGEN_MAX_TICKS, REGEN_AMPLIFIER));
         HEALING_UP.add(player.getUUID());

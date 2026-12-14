@@ -1,5 +1,6 @@
 package com.drigohhh.drismp.skyborn;
 
+import com.drigohhh.drismp.anjo.Angels;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.network.WhiteFirePayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,7 +44,7 @@ public final class WhiteFire {
 
     // Põe fogo branco na criatura por seconds segundos (se ela puder pegar fogo)
     public static void ignite(LivingEntity entity, float seconds) {
-        if (entity.level().isClientSide || entity.fireImmune()) {
+        if (entity.level().isClientSide || entity.fireImmune() || Angels.isConstruct(entity)) {
             return;
         }
         entity.igniteForSeconds(seconds);
@@ -52,7 +53,8 @@ public final class WhiteFire {
 
     // O fogo que ela já tem passa a ser branco
     public static void mark(LivingEntity entity) {
-        if (entity.level().isClientSide || BURNING.containsKey(entity)) {
+        // O Construto dos Anjos é imune a todo fogo (nem a Fraqueza nem a fome do fogo branco)
+        if (entity.level().isClientSide || BURNING.containsKey(entity) || Angels.isConstruct(entity)) {
             return;
         }
         BURNING.put(entity, entity.level().getGameTime() + DRAIN_INTERVAL);

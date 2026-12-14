@@ -3,6 +3,7 @@ package com.drigohhh.drismp.skyborn;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.entity.skyborn.SkyLanceEntity;
 import com.drigohhh.drismp.network.SkillKeyPayload;
+import com.drigohhh.drismp.network.SkybornFxPayload;
 import com.drigohhh.drismp.registry.oraculo.OraculoRegistry;
 import com.drigohhh.drismp.registry.skyborn.SkybornRegistry;
 import com.drigohhh.drismp.skillclock.SkillClock;
@@ -14,12 +15,14 @@ import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -39,19 +42,24 @@ import java.util.Map;
 import java.util.UUID;
 
 // Amanhecer: Paradeiro dos Sonhos (tecla 2 da Skyborn; o poder do NeoOrigins só roda /drismp_dream_lance).
-// - A lança se manifesta na mão em MANIFEST_TICKS e é arremessada (SkyLanceEntity) até SkyLanceEntity.RANGE blocos.
+// - A lança se forma acima do ombro em MANIFEST_TICKS (a luz dourada correndo da ponta ao cabo, o som subindo) e é
+//   arremessada (SkyLanceEntity) até SkyLanceEntity.RANGE blocos, deixando um rastro de luz. As asas brilham em dourado
+//   do começo até a corrente acabar (Skyborn.setGlow).
 // - Acertando (jogadores e mobs, menos o time): HIT_DAMAGE e o Sangramento do Oráculo por BLEED_TICKS; a lança fica cravada
 //   e a corrente branca liga o alvo à mão dela. O alvo não passa de TETHER blocos dela: se passar, é arrastado de volta
 //   (ela pode sair voando de elytra levando-o junto). Em LATCHED_TICKS sem fazer nada, a lança e a corrente somem.
-// - Com a lança presa, um toque na tecla puxa o alvo até ela (para se bater num bloco), e ele fica atordoado por
-//   STUN_TICKS (Stun); segurando a tecla por HOLD_TICKS, o whiplash: o alvo sobe WHIP_HEIGHT blocos e desce com tudo,
-//   levando o dano de queda normal + WHIP_DAMAGE, com o impacto da maça (as partículas, o som e o empurrão em quem está
-//   perto, como o golpe da maça vanilla).
-// - Recarga: 45s quando a corrente acaba (puxão, whiplash, tempo esgotado, alvo sumiu); errando, metade. Salva com ela.
+// - Com a lança presa, um toque na tecla puxa o alvo até ela (para se bater num bloco), amarrado com a corrente branca
+//   enrolada no corpo, e ele fica atordoado (Stun: não anda, não bate, não usa nada) durante o puxão (jogadores) e por
+//   STUN_TICKS depois, ainda amarrado; segurando a tecla por HOLD_TICKS, o whiplash: o alvo sobe WHIP_HEIGHT blocos e desce com tudo,
+//   levando o dano de queda normal + WHIP_DAMAGE, com um rastro de luz no ar e o impacto da maça (as partículas, o som e
+//   o empurrão em quem está perto, como o golpe da maça vanilla), a onda de choque branca e a tremida leve (SkybornFx).
+// - Recarga: 31,5s quando a corrente acaba (puxão, whiplash, tempo esgotado, alvo sumiu); errando, metade. Salva com ela.
 //   O relógio (SkillClock.DREAM_LANCE) mostra o tempo da corrente e depois a recarga.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class DreamLance {
-    private static final int MANIFEST_TICKS = 10;
+    private static final int MANIFEST_TICKS = SkyLanceEntity.MANIFEST_TICKS;
+    private static final double FX_RANGE = 64.0;
+    private static final String GLOW = "dream_lance";
     private static final float HIT_DAMAGE = 5.0f;
     private static final int BLEED_TICKS = 3 * 20;
     private static final int LATCHED_TICKS = 25 * 20;
@@ -67,7 +75,7 @@ public final class DreamLance {
     private static final int WHIP_MAX_TICKS = 40;
     private static final float WHIP_DAMAGE = 4.0f;
     private static final double SMASH_RADIUS = 3.5;
-    private static final int COOLDOWN_TICKS = 45 * 20;
+    private static final int COOLDOWN_TICKS = 630;
     private static final int MISS_COOLDOWN_TICKS = COOLDOWN_TICKS / 2;
     private static final DustParticleOptions LIGHT = new DustParticleOptions(new Vector3f(1.0f, 1.0f, 1.0f), 1.0f);
 
@@ -123,10 +131,19 @@ public final class DreamLance {
                 "Paradeiro dos Sonhos")) {
             return;
         }
-        LANCES.put(player.getUUID(), new Lance());
+        // A lança se formando acima do ombro (e a luz correndo nela, SkyLanceRenderer)
+        Lance fresh = new Lance();
+        fresh.entity = SkyLanceEntity.manifest(player);
+        player.level().addFreshEntity(fresh.entity);
+        LANCES.put(player.getUUID(), fresh);
+        Skyborn.setGlow(player, GLOW, true);
         player.swing(InteractionHand.MAIN_HAND, true);
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_RETURN,
-                SoundSource.PLAYERS, 1.0f, 1.4f);
+        sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2f, 1.0f);
+        sound(player, SoundEvents.BEACON_POWER_SELECT, 0.8f, 1.8f);
+    }
+
+    private static void sound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
     }
 
     // ===== A lança e o alvo (chamados pela SkyLanceEntity) =====
@@ -215,18 +232,23 @@ public final class DreamLance {
 
     // A lança se formando na mão; depois, arremessada
     private static void tickManifest(ServerPlayer player, Lance lance) {
-        Vec3 hand = player.getEyePosition().add(player.getViewVector(1.0f).scale(0.6)).add(0.0, 0.3, 0.0);
-        player.serverLevel().sendParticles(SkybornRegistry.WHITE_FLAME.get(), hand.x, hand.y, hand.z, 3, 0.15, 0.3, 0.15, 0.01);
+        if (lance.entity == null || lance.entity.isRemoved()) {
+            end(player, lance, MISS_COOLDOWN_TICKS);
+            return;
+        }
+        // A carga subindo até o arremesso
+        if (lance.phaseTicks == MANIFEST_TICKS / 2) {
+            sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f, 1.6f);
+        }
         if (lance.phaseTicks < MANIFEST_TICKS) {
             return;
         }
-        SkyLanceEntity entity = SkyLanceEntity.thrown(player);
-        player.level().addFreshEntity(entity);
-        lance.entity = entity;
+        lance.entity.throwFromHand(player);
         setPhase(lance, Phase.FLYING);
         player.swing(InteractionHand.MAIN_HAND, true);
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_THROW.value(),
-                SoundSource.PLAYERS, 1.0f, 1.1f);
+        sound(player, SoundEvents.TRIDENT_THROW.value(), 1.2f, 0.9f);
+        sound(player, SoundEvents.BELL_BLOCK, 0.9f, 1.8f);
+        sound(player, SoundEvents.BREEZE_SHOOT, 0.8f, 1.2f);
     }
 
     private static void tickLatched(ServerPlayer player, Lance lance) {
@@ -238,8 +260,11 @@ public final class DreamLance {
             if (++lance.holding >= HOLD_TICKS) {
                 lance.whipStartY = lance.target.getY();
                 setPhase(lance, Phase.WHIP_UP);
+                lance.entity.setWhipping(true);
                 player.level().playSound(null, lance.target.getX(), lance.target.getY(), lance.target.getZ(),
                         SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 1.0f, 0.6f);
+                player.level().playSound(null, lance.target.getX(), lance.target.getY(), lance.target.getZ(),
+                        SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.PLAYERS, 1.0f, 0.8f);
                 return;
             }
         }
@@ -257,12 +282,18 @@ public final class DreamLance {
         }
     }
 
+    // A corrente se enrola no alvo (amarrado, SkyLanceEntity.setBound) e ele começa a ser puxado
     private static void startPull(Lance lance) {
         lance.holding = -1;
         setPhase(lance, Phase.PULLING);
+        if (lance.entity != null) {
+            lance.entity.setBound(true);
+        }
         if (lance.target != null) {
             lance.target.level().playSound(null, lance.target.getX(), lance.target.getY(), lance.target.getZ(),
                     SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 1.0f, 0.8f);
+            lance.target.level().playSound(null, lance.target.getX(), lance.target.getY(), lance.target.getZ(),
+                    SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 1.0f, 0.7f);
         }
     }
 
@@ -275,8 +306,18 @@ public final class DreamLance {
         if (toOwner.length() <= PULL_STOP_DISTANCE || blocked || lance.phaseTicks > PULL_MAX_TICKS) {
             push(target, Vec3.ZERO);
             Stun.apply(target, STUN_TICKS, false);
+            // A lança continua cravada e amarrando o alvo até o atordoamento acabar (a corrente até a mão some)
+            if (lance.entity != null) {
+                lance.entity.bindFor(STUN_TICKS);
+                lance.entity = null;
+            }
             end(player, lance, COOLDOWN_TICKS);
             return;
+        }
+        // Jogador puxado já fica atordoado (não anda, não bate, não usa nada); o mob, só no fim (sem IA ele não seria
+        // arrastado)
+        if (target instanceof Player) {
+            Stun.apply(target, 2, false);
         }
         push(target, toOwner.normalize().scale(PULL_SPEED).add(0.0, 0.08, 0.0));
     }
@@ -310,6 +351,12 @@ public final class DreamLance {
         level.levelEvent(2013, target.getOnPos(), 750);
         level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.MACE_SMASH_GROUND_HEAVY,
                 SoundSource.PLAYERS, 1.0f, 1.0f);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.ANVIL_LAND,
+                SoundSource.PLAYERS, 0.7f, 0.5f);
+        // A onda de choque branca pelo chão e a tremida leve, para quem está perto
+        Vec3 ground = target.position();
+        SkybornFxPayload.send(level, SkybornFxPayload.SHOCKWAVE, ground, (float) SMASH_RADIUS + 1.0f, FX_RANGE);
+        SkybornFxPayload.send(level, SkybornFxPayload.SHAKE, ground, 0.7f, FX_RANGE);
         for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(SMASH_RADIUS))) {
             if (near == target || near == player || near.isSpectator() || player.isAlliedTo(near)
                     || (near instanceof ArmorStand stand && stand.isMarker())
@@ -343,6 +390,7 @@ public final class DreamLance {
     // A corrente acabou (de qualquer jeito): a lança some e a recarga começa
     private static void end(ServerPlayer player, Lance lance, int cooldownTicks) {
         LANCES.remove(player.getUUID());
+        Skyborn.setGlow(player, GLOW, false);
         if (lance.entity != null) {
             lance.entity.discard();
         }

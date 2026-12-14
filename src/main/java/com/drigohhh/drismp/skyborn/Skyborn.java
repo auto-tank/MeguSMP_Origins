@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -24,6 +25,11 @@ import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
 import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 // O que as skills da Skyborn (Anjos do Caelum) usam em comum: quem é Skyborn, quem pode ser alvo, a mira e as áreas
 // protegidas.
@@ -35,6 +41,36 @@ public final class Skyborn {
 
     public static boolean isSkyborn(Player player) {
         return player.getAttributeValue(SkybornRegistry.SKYBORN) > 0;
+    }
+
+    // ===== As asas brilhando =====
+
+    // Cada skill liga e desliga o seu motivo; as asas brilham (SkybornClient) enquanto houver algum. Só no servidor
+    private static final Map<UUID, Set<String>> GLOW = new HashMap<>();
+
+    public static void setGlow(ServerPlayer player, String reason, boolean on) {
+        Set<String> reasons = GLOW.computeIfAbsent(player.getUUID(), id -> new HashSet<>());
+        if (on) {
+            reasons.add(reason);
+        } else {
+            reasons.remove(reason);
+        }
+        if (reasons.isEmpty()) {
+            GLOW.remove(player.getUUID());
+        }
+        AttributeInstance instance = player.getAttribute(SkybornRegistry.WINGS_GLOW);
+        if (instance != null) {
+            instance.setBaseValue(reasons.isEmpty() ? 0.0 : 1.0);
+        }
+    }
+
+    // Ao entrar e sair do jogo: o valor base fica salvo com o jogador, então zera
+    public static void clearGlow(ServerPlayer player) {
+        GLOW.remove(player.getUUID());
+        AttributeInstance instance = player.getAttribute(SkybornRegistry.WINGS_GLOW);
+        if (instance != null) {
+            instance.setBaseValue(0.0);
+        }
     }
 
     // Uma criatura viva que a Skyborn pode atingir de propósito (a lança, o Ultimato): nem ela, nem o time, nem os bichos

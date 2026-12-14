@@ -21,6 +21,10 @@ public class DivineAppleItem extends Item {
         this.god = god;
     }
 
+    public Oath god() {
+        return god;
+    }
+
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         ItemStack result = super.finishUsingItem(stack, level, entity);

@@ -3,6 +3,7 @@ package com.drigohhh.drismp.skyborn.client;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.aversaozelo.client.AversionZealClient;
 import com.drigohhh.drismp.entity.skyborn.SkyLanceEntity;
+import com.drigohhh.drismp.fragmentodragao.client.DragonFragmentClient;
 import com.drigohhh.drismp.phantomfantasia.client.MindlessDungeonClient;
 import com.drigohhh.drismp.registry.skyborn.SkybornRegistry;
 import com.drigohhh.drismp.skyborn.WhiteFire;
@@ -24,6 +25,9 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.util.Mth;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -54,22 +58,31 @@ import org.joml.Vector3f;
 // Skyborn, lado do cliente:
 // - os desenhos do sol (SunOrbRenderer), da lança branca (SkyLanceRenderer) e da bolha do Ultimato
 //   (UltimatumBubbleRenderer), e a chama branca (o FlameParticle vanilla com a textura particle/white_flame);
-// - os braços erguidos enquanto canaliza o Segundo Sol (a mesma pose do Mindless Dungeon do Phantom Fantasia);
+// - os braços erguidos enquanto canaliza o Segundo Sol (a mesma pose do Mindless Dungeon do Phantom Fantasia) e a mão
+//   para frente no windup do Lamento das Nuvens (a pose das garras do Fragmento de Dragão);
 // - a corrente branca do Paradeiro dos Sonhos, da mão dela até a lança (o mesmo desenho das correntes do Aversão e Zelo,
-//   com a textura branca lisa do vanilla), com faíscas douradas de leve;
+//   com a textura da corrente clareada, entity/skyborn/white_chain), com faíscas douradas de leve;
 // - a chama branca de quem queima com fogo branco (WhiteFire): no corpo, para todos (a mesma conta da chama vanilla,
 //   EntityRenderDispatcher.renderFlame, com as texturas block/white_fire_0 e _1), e na tela dele em primeira pessoa;
-// - atordoado (Stun): os comandos de movimento, ataque e uso ficam presos.
+// - atordoado (Stun): os comandos de movimento, ataque e uso ficam presos;
+// - as penas de luz (LightFeatherParticle) caindo das asas de quem voa de elytra, e as asas brilhando em dourado nas
+//   skills (WingsGlowLayer). Os efeitos de mundo e a tremida ficam em SkybornFx.
 @EventBusSubscriber(modid = DriSMP.MODID, value = Dist.CLIENT)
 public final class SkybornClient {
-    private static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+    // A textura da corrente vanilla clareada para um branco perolado (os mesmos elos da corrente do Aversão e Zelo)
+    private static final ResourceLocation WHITE_CHAIN = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID,
+            "textures/entity/skyborn/white_chain.png");
     private static final Material FIRE_0 = new Material(InventoryMenu.BLOCK_ATLAS,
             ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "block/white_fire_0"));
     private static final Material FIRE_1 = new Material(InventoryMenu.BLOCK_ATLAS,
             ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "block/white_fire_1"));
     private static final ResourceLocation FIRE_OVERLAY = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "white_fire_overlay");
     private static final int CHAIN_TINT = 0xFFFFFF;
+    // As voltas da corrente em quem está amarrado
+    private static final float BIND_TURNS = 2.5f;
     private static final DustParticleOptions GOLD = new DustParticleOptions(new Vector3f(1.0f, 0.82f, 0.32f), 0.6f);
+    // Por tick, a chance de cair uma pena de quem voa
+    private static final float FEATHER_CHANCE = 0.6f;
 
     private SkybornClient() {}
 
@@ -80,6 +93,7 @@ public final class SkybornClient {
         event.registerEntityRenderer(SkybornRegistry.SUN_ORB.get(), SunOrbRenderer::new);
         event.registerEntityRenderer(SkybornRegistry.SKY_LANCE.get(), SkyLanceRenderer::new);
         event.registerEntityRenderer(SkybornRegistry.ULTIMATUM_BUBBLE.get(), UltimatumBubbleRenderer::new);
+        event.registerEntityRenderer(SkybornRegistry.STORM_CLOUD.get(), StormCloudRenderer::new);
     }
 
     // O modelo da lança não tem item: é carregado avulso
@@ -91,6 +105,17 @@ public final class SkybornClient {
     @SubscribeEvent
     public static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(SkybornRegistry.WHITE_FLAME.get(), FlameParticle.Provider::new);
+        event.registerSpriteSet(SkybornRegistry.LIGHT_FEATHER.get(), LightFeatherParticle.Provider::new);
+    }
+
+    // As asas brilhando nas skills, nos dois modelos de jogador
+    @SubscribeEvent
+    public static void addLayers(EntityRenderersEvent.AddLayers event) {
+        for (PlayerSkin.Model skin : event.getSkins()) {
+            if (event.getSkin(skin) instanceof PlayerRenderer renderer) {
+                renderer.addLayer(new WingsGlowLayer(renderer, event.getEntityModels()));
+            }
+        }
     }
 
     @SubscribeEvent
@@ -103,10 +128,17 @@ public final class SkybornClient {
     @SubscribeEvent
     public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
         Player player = event.getEntity();
-        if (player.getAttributeValue(SkybornRegistry.SUN_CASTING) <= 0) {
+        double cast = player.getAttributeValue(SkybornRegistry.SUN_CASTING);
+        if (cast <= 0) {
             return;
         }
         PlayerModel<AbstractClientPlayer> model = event.getRenderer().getModel();
+        if (cast > 1.5) {
+            // O windup do Lamento das Nuvens: a mão direita apontando para onde ela olha (a pose das garras do Fragmento
+            // de Dragão)
+            model.rightArmPose = DragonFragmentClient.GRIP_POSE.getValue();
+            return;
+        }
         HumanoidModel.ArmPose pose = MindlessDungeonClient.SPELLCASTING_POSE.getValue();
         model.rightArmPose = pose;
         model.leftArmPose = pose;
@@ -129,11 +161,20 @@ public final class SkybornClient {
         Vec3 cameraPos = camera.getPosition();
         PoseStack poseStack = event.getPoseStack() != null ? event.getPoseStack() : new PoseStack();
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
-        RenderType type = RenderType.entityCutoutNoCull(WHITE);
+        RenderType type = RenderType.entityCutoutNoCull(WHITE_CHAIN);
         VertexConsumer consumer = null;
+        float time = level.getGameTime() + partialTick;
         for (Entity entity : level.entitiesForRendering()) {
-            if (!(entity instanceof SkyLanceEntity lance) || lance.state() == SkyLanceEntity.VISUAL
-                    || !(lance.getOwner() instanceof Player owner)) {
+            if (!(entity instanceof SkyLanceEntity lance)) {
+                continue;
+            }
+            // Amarrado: duas voltas da corrente enroladas no corpo, como a Proteção de Corrente do Aversão e Zelo
+            if (lance.isBound() && lance.latchedTarget() instanceof Entity bound) {
+                consumer = consumer != null ? consumer : buffers.getBuffer(type);
+                AversionZealClient.wrap(consumer, poseStack.last(), cameraPos, bound, partialTick, time, 0f, BIND_TURNS, CHAIN_TINT);
+                AversionZealClient.wrap(consumer, poseStack.last(), cameraPos, bound, partialTick, time, Mth.PI, BIND_TURNS, CHAIN_TINT);
+            }
+            if (!hasChain(lance) || !(lance.getOwner() instanceof Player owner)) {
                 continue;
             }
             consumer = consumer != null ? consumer : buffers.getBuffer(type);
@@ -146,6 +187,11 @@ public final class SkybornClient {
         }
     }
 
+    // Só a lança voando ou presa tem a corrente (a do Ultimato e a que ainda está se formando, não)
+    private static boolean hasChain(SkyLanceEntity lance) {
+        return lance.state() == SkyLanceEntity.FLYING || lance.state() == SkyLanceEntity.LATCHED;
+    }
+
     // A ponta da corrente: o meio do corpo de quem está preso, ou a própria lança voando
     private static Vec3 tip(SkyLanceEntity lance, float partialTick) {
         Entity target = lance.latchedTarget();
@@ -155,7 +201,7 @@ public final class SkybornClient {
         return lance.getPosition(partialTick).add(0.0, lance.getBbHeight() * 0.5, 0.0);
     }
 
-    // As faíscas douradas ao longo da corrente
+    // As faíscas douradas ao longo da corrente e as penas de luz de quem voa
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -163,14 +209,30 @@ public final class SkybornClient {
         if (level == null || minecraft.isPaused()) {
             return;
         }
+        for (Player player : level.players()) {
+            if (player.isFallFlying() && player.getAttributeValue(SkybornRegistry.SKYBORN) > 0 && !player.isInvisible()
+                    && level.random.nextFloat() < FEATHER_CHANCE) {
+                feather(level, player);
+            }
+        }
         for (Entity entity : level.entitiesForRendering()) {
-            if (entity instanceof SkyLanceEntity lance && lance.state() != SkyLanceEntity.VISUAL
+            if (entity instanceof SkyLanceEntity lance && hasChain(lance)
                     && lance.getOwner() instanceof Player owner && level.random.nextInt(3) == 0) {
                 Vec3 from = owner.position().add(0.0, owner.getBbHeight() * 0.6, 0.0);
                 Vec3 at = from.lerp(tip(lance, 1.0f), level.random.nextDouble());
                 level.addParticle(GOLD, at.x, at.y, at.z, 0.0, 0.0, 0.0);
             }
         }
+    }
+
+    // Uma pena saindo de uma das asas (atrás e um pouco para o lado), quase parada no ar
+    private static void feather(ClientLevel level, Player player) {
+        Vec3 back = player.getViewVector(1.0f).scale(-0.6);
+        float yaw = player.getYRot() * Mth.DEG_TO_RAD;
+        double side = (level.random.nextBoolean() ? 1 : -1) * (0.4 + level.random.nextDouble() * 0.5);
+        Vec3 at = player.position().add(back).add(Mth.cos(yaw) * side, player.getBbHeight() * 0.5, Mth.sin(yaw) * side);
+        level.addParticle(SkybornRegistry.LIGHT_FEATHER.get(), at.x, at.y, at.z,
+                (level.random.nextDouble() - 0.5) * 0.04, -0.02, (level.random.nextDouble() - 0.5) * 0.04);
     }
 
     // ===== A chama branca =====

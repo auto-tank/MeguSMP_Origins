@@ -1,6 +1,7 @@
 package com.drigohhh.drismp.oath;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.anjo.Angels;
 import com.drigohhh.drismp.compat.PlayerReviveCompat;
 import com.drigohhh.drismp.registry.oath.OathRegistry;
 import net.minecraft.ChatFormatting;
@@ -32,7 +33,8 @@ import java.util.UUID;
 
 // O que a Maçã Divina de um Deus faz, pelo juramento de quem come:
 // - sem juramento: jura àquele Deus (sem os efeitos da maçã) e o servidor todo lê "Fulano jurou a devoção de sua fé
-//   a Caelum, o Deus Celeste" (o Deus na cor dele);
+//   a Caelum, o Deus Celeste" (o Deus na cor dele). Anjo (qualquer raça de Anjo, ver Angels) jura em segredo: sem
+//   anúncio, só ele lê a devoção;
 // - jurado ao mesmo Deus: os efeitos da maçã encantada, com os bônus do Deus no lugar da Resistência ao Fogo;
 // - fruta de um Deus do Overworld de quem jurou a outro Deus (do Overworld ou não): morre na hora;
 // - fruta de Mephistopheles ou da Ender Goddess de quem jurou a um Deus do Overworld: troca de juramento (a traição),
@@ -64,8 +66,13 @@ public final class Oaths {
         Oath current = Oath.of(player);
         if (current == null) {
             if (swear(player, god)) {
-                announce(player.server, Component.literal(player.getGameProfile().getName() + " jurou a devoção de sua fé a ")
-                        .append(Component.literal(god.title).withStyle(style -> style.withColor(god.color))));
+                if (Angels.isAngel(player)) {
+                    // Anjo (qualquer raça de Anjo): o juramento é em segredo, para não revelar quem é Anjo; só ele lê
+                    player.sendSystemMessage(Component.literal(god.devotion).withStyle(style -> style.withColor(god.color)));
+                } else {
+                    announce(player.server, Component.literal(player.getGameProfile().getName() + " jurou a devoção de sua fé a ")
+                            .append(Component.literal(god.title).withStyle(style -> style.withColor(god.color))));
+                }
             }
         } else if (current == god) {
             bless(player, god);
@@ -122,32 +129,40 @@ public final class Oaths {
         return true;
     }
 
+    // O Construto dos Anjos (Angels) não acumula: o efeito que ele já tem fica como está, só os que acabaram voltam
     private static void bless(ServerPlayer player, Oath god) {
-        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, REGENERATION_TICKS, 1));
-        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ABSORPTION_TICKS, 3));
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, BLESSING_TICKS, 0));
+        boolean stack = !Angels.isConstruct(player);
+        give(player, stack, new MobEffectInstance(MobEffects.REGENERATION, REGENERATION_TICKS, 1));
+        give(player, stack, new MobEffectInstance(MobEffects.ABSORPTION, ABSORPTION_TICKS, 3));
+        give(player, stack, new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, BLESSING_TICKS, 0));
         switch (god) {
             case CAELUM -> {
-                player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, BLESSING_TICKS, 0));
-                player.addEffect(new MobEffectInstance(MobEffects.JUMP, BLESSING_TICKS, 1));
+                give(player, stack, new MobEffectInstance(MobEffects.SLOW_FALLING, BLESSING_TICKS, 0));
+                give(player, stack, new MobEffectInstance(MobEffects.JUMP, BLESSING_TICKS, 1));
             }
             case GAIA -> {
                 player.getFoodData().setFoodLevel(20);
                 player.getFoodData().setSaturation(20.0f);
-                player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, BLESSING_TICKS, 0));
+                give(player, stack, new MobEffectInstance(MobEffects.DIG_SPEED, BLESSING_TICKS, 0));
             }
             case EBALON -> {
-                player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, BLESSING_TICKS, 0));
-                player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, BLESSING_TICKS, 0));
+                give(player, stack, new MobEffectInstance(MobEffects.WATER_BREATHING, BLESSING_TICKS, 0));
+                give(player, stack, new MobEffectInstance(MobEffects.DOLPHINS_GRACE, BLESSING_TICKS, 0));
             }
             case MEPHISTOPHELES -> {
-                player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, BLESSING_TICKS, 0));
-                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, BLESSING_TICKS, 0));
+                give(player, stack, new MobEffectInstance(MobEffects.FIRE_RESISTANCE, BLESSING_TICKS, 0));
+                give(player, stack, new MobEffectInstance(MobEffects.DAMAGE_BOOST, BLESSING_TICKS, 0));
             }
             case ENDER_GODDESS -> {
-                player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, BLESSING_TICKS, 0));
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BLESSING_TICKS, 1));
+                give(player, stack, new MobEffectInstance(MobEffects.NIGHT_VISION, BLESSING_TICKS, 0));
+                give(player, stack, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BLESSING_TICKS, 1));
             }
+        }
+    }
+
+    private static void give(ServerPlayer player, boolean stack, MobEffectInstance effect) {
+        if (stack || !player.hasEffect(effect.getEffect())) {
+            player.addEffect(effect);
         }
     }
 

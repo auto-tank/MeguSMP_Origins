@@ -1,14 +1,17 @@
 package com.drigohhh.drismp.skyborn;
 
 import com.drigohhh.drismp.DriSMP;
+import com.drigohhh.drismp.compat.PlayerReviveCompat;
 import com.drigohhh.drismp.entity.skyborn.SkyLanceEntity;
 import com.drigohhh.drismp.entity.skyborn.UltimatumBubbleEntity;
+import com.drigohhh.drismp.network.SkybornFxPayload;
 import com.drigohhh.drismp.registry.skyborn.SkybornRegistry;
 import com.drigohhh.drismp.skillclock.SkillClock;
 import com.drigohhh.drismp.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -32,6 +35,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,11 +44,16 @@ import java.util.UUID;
 // Amanhecer: Ultimato (tecla 4 da Skyborn, só no Evolved: o poder vem no tier 1 da origem; o poder do NeoOrigins só roda
 // /drismp_ultimatum).
 // - Só abaixo de MAX_HEALTH (4 corações) e com alguém na mira a até RANGE blocos (jogador ou mob, menos o time).
-// - O alvo fica preso numa bolha branca (UltimatumBubbleEntity), atordoado e flutuando (Stun), e LANCES lanças brancas
-//   (SkyLanceEntity, só o desenho) o atravessam, uma a cada LANCE_INTERVAL: cada uma tira LANCE_DAMAGE, atravessando
-//   armadura e encantamentos e sem a invencibilidade entre um dano e outro (o tipo drismp:sky_lance), com sangue.
+// - O alvo fica preso numa bolha branca com anéis de runas douradas (UltimatumBubbleEntity), atordoado e flutuando
+//   (Stun), e LANCES lanças brancas (SkyLanceEntity, só o desenho) saem de portais de luz dourada (SkybornFx) e o
+//   atravessam, uma a cada LANCE_INTERVAL, ficando cravadas nele: cada uma tira LANCE_DAMAGE, atravessando armadura e
+//   encantamentos e sem a invencibilidade entre um dano e outro (o tipo drismp:sky_lance), com sangue. As asas dela
+//   brilham em dourado enquanto dura. No fim, as lanças se desfazem em luz e a bolha estoura num clarão (burst).
+// - Se ele ficar abaixo de 2 corações, as lanças param: um portal enorme abre no céu e uma lança gigante cai dele e o
+//   atravessa, finalizando-o de uma vez por todas (sem totem; jogadores não ficam caídos no PlayerRevive), com a coluna
+//   de luz, a onda de choque e a tremida (a execução).
 // - Se ele sobreviver: WOUND_HEALTH a menos de vida máxima por WOUND_TICKS, com sangue escorrendo por BLOOD_TICKS.
-// - Recarga de 5 minutos a partir do uso, salva com ela. O relógio (SkillClock.ULTIMATUM) mostra as lanças e a recarga.
+// - Recarga de 3min30 a partir do uso, salva com ela. O relógio (SkillClock.ULTIMATUM) mostra as lanças e a recarga.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class Ultimatum {
     private static final float MAX_HEALTH = 8.0f;
@@ -58,15 +67,33 @@ public final class Ultimatum {
     private static final double WOUND_HEALTH = -4.0;
     private static final int WOUND_TICKS = 60 * 20;
     private static final int BLOOD_TICKS = 5 * 20;
-    private static final int COOLDOWN_TICKS = 5 * 60 * 20;
+    private static final int COOLDOWN_TICKS = 210 * 20;
     private static final ResourceLocation WOUND_ID = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "ultimatum_wound");
+    private static final float PORTAL_RADIUS = 0.9f;
+    // A execução: abaixo de EXECUTE_HEALTH (2 corações), a lança gigante (GIANT_SCALE vezes a normal) cai de GIANT_HEIGHT
+    // blocos em GIANT_FALL_TICKS e o finaliza; o Ultimato acaba EXECUTION_TICKS depois de ela começar a cair
+    private static final float EXECUTE_HEALTH = 4.0f;
+    private static final float GIANT_SCALE = 4.0f;
+    private static final double GIANT_HEIGHT = 24.0;
+    private static final int GIANT_FALL_TICKS = 8;
+    private static final int EXECUTION_TICKS = GIANT_FALL_TICKS + 20;
+    private static final float GIANT_PORTAL_RADIUS = 3.0f;
+    private static final float GIANT_PILLAR_HEIGHT = 25.0f;
+    private static final float GIANT_SHOCKWAVE = 10.0f;
+    private static final double GIANT_FX_RANGE = 128.0;
+    private static final double FX_RANGE = 64.0;
+    private static final String GLOW = "ultimatum";
     private static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.55f, 0.02f, 0.02f), 1.3f);
 
     private static final class Barrage {
         final LivingEntity target;
         final UltimatumBubbleEntity bubble;
+        // As lanças cravadas nele (somem todas juntas no fim)
+        final List<SkyLanceEntity> pinned = new ArrayList<>();
         int ticks;
         int lances;
+        // A execução (a lança gigante): há quantos ticks começou, ou -1
+        int execution = -1;
 
         Barrage(LivingEntity target, UltimatumBubbleEntity bubble) {
             this.target = target;
@@ -116,8 +143,14 @@ public final class Ultimatum {
         Stun.apply(target, BARRAGE_TICKS + LANCE_INTERVAL, true);
         BARRAGES.put(player.getUUID(), new Barrage(target, bubble));
         player.setData(SkybornRegistry.ULTIMATUM_COOLDOWN_END, player.level().getGameTime() + COOLDOWN_TICKS);
+        Skyborn.setGlow(player, GLOW, true);
+        // O sino e o beacon (o julgamento) e a âncora grave por baixo
         player.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.BEACON_POWER_SELECT,
                 SoundSource.PLAYERS, 2.0f, 0.5f);
+        player.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.BELL_BLOCK,
+                SoundSource.PLAYERS, 2.0f, 0.6f);
+        player.level().playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.PLAYERS, 1.5f, 0.5f);
         player.displayClientMessage(Component.literal("Você ousa desafiar a ira de um DEUS?!")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
     }
@@ -129,16 +162,26 @@ public final class Ultimatum {
             ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
             Barrage barrage = entry.getValue();
             LivingEntity target = barrage.target;
-            if (player == null || !player.isAlive() || !target.isAlive() || target.isRemoved()
-                    || target.level() != player.level()) {
-                finish(entry.getKey(), barrage);
+            boolean executing = barrage.execution >= 0;
+            if (player == null || !player.isAlive() || target.isRemoved() || target.level() != player.level()
+                    || (!target.isAlive() && !executing)) {
+                finish(server, entry.getKey(), barrage);
+                continue;
+            }
+            if (executing) {
+                tickExecution(player, barrage);
+                if (barrage.execution > EXECUTION_TICKS) {
+                    finish(server, entry.getKey(), barrage);
+                }
                 continue;
             }
             if (barrage.ticks++ % LANCE_INTERVAL == 0) {
                 lance(player, barrage);
             }
-            if (barrage.lances >= LANCES) {
-                finish(entry.getKey(), barrage);
+            if (target.isAlive() && target.getHealth() < EXECUTE_HEALTH) {
+                startExecution(player, barrage);
+            } else if (barrage.lances >= LANCES) {
+                finish(server, entry.getKey(), barrage);
             }
         }
         tickWounds();
@@ -152,8 +195,11 @@ public final class Ultimatum {
         Vec3 dir = new Vec3(level.random.nextGaussian(), level.random.nextGaussian() * 0.5, level.random.nextGaussian());
         dir = dir.lengthSqr() < 1.0E-4 ? new Vec3(1.0, 0.0, 0.0) : dir.normalize();
         Vec3 from = center.add(dir.scale(LANCE_DISTANCE));
-        level.addFreshEntity(SkyLanceEntity.visual(player, from, center.subtract(dir.scale(LANCE_DISTANCE * 0.3)),
-                LANCE_FLIGHT_TICKS));
+        // O portal de luz abrindo de onde ela sai, e ela atravessando o alvo até ficar cravada no meio dele
+        SkybornFxPayload.send(level, SkybornFxPayload.PORTAL, from, PORTAL_RADIUS, FX_RANGE);
+        SkyLanceEntity lance = SkyLanceEntity.visual(player, target, from, center, LANCE_FLIGHT_TICKS);
+        level.addFreshEntity(lance);
+        barrage.pinned.add(lance);
         DamageSource source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                 .getHolderOrThrow(SkybornRegistry.SKY_LANCE_DAMAGE), player);
         target.hurt(source, LANCE_DAMAGE);
@@ -163,11 +209,70 @@ public final class Ultimatum {
         barrage.lances++;
     }
 
-    private static void finish(UUID caster, Barrage barrage) {
+    // ===== A execução: abaixo de 2 corações, a lança gigante cai do céu =====
+
+    private static void startExecution(ServerPlayer player, Barrage barrage) {
+        LivingEntity target = barrage.target;
+        ServerLevel level = player.serverLevel();
+        barrage.execution = 0;
+        Stun.apply(target, EXECUTION_TICKS + LANCE_INTERVAL, true);
+        Vec3 center = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
+        Vec3 from = center.add(0.0, GIANT_HEIGHT, 0.0);
+        // O portal enorme abrindo no céu, e a lança gigante caindo dele
+        SkybornFxPayload.send(level, SkybornFxPayload.PORTAL, from, GIANT_PORTAL_RADIUS, GIANT_FX_RANGE);
+        SkyLanceEntity giant = SkyLanceEntity.visual(player, target, from, center, GIANT_FALL_TICKS).withScale(GIANT_SCALE);
+        level.addFreshEntity(giant);
+        barrage.pinned.add(giant);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 3.0f, 0.5f);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS,
+                3.0f, 0.4f);
+        level.playSound(null, from.x, from.y, from.z, SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.PLAYERS,
+                4.0f, 0.5f);
+    }
+
+    // A queda e, no impacto, o fim dele (sem totem nem ficar caído: de uma vez por todas)
+    private static void tickExecution(ServerPlayer player, Barrage barrage) {
+        if (++barrage.execution != GIANT_FALL_TICKS) {
+            return;
+        }
+        LivingEntity target = barrage.target;
+        ServerLevel level = player.serverLevel();
+        Vec3 center = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
+        DamageSource source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(SkybornRegistry.SKY_LANCE_DAMAGE), player);
+        if (target.isAlive()) {
+            if (target instanceof ServerPlayer victim) {
+                PlayerReviveCompat.killNow(victim, source);
+            } else {
+                target.hurt(source, Float.MAX_VALUE);
+                if (target.isAlive()) {
+                    target.kill();
+                }
+            }
+        }
+        level.sendParticles(BLOOD, center.x, center.y, center.z, 60, 0.6, 0.8, 0.6, 0.0);
+        Skyborn.farParticles(level, SkybornRegistry.WHITE_FLAME.get(), center.x, center.y, center.z, 120, 1.5, 1.5, 1.5, 0.3);
+        SkybornFxPayload.send(level, SkybornFxPayload.PILLAR, target.position(), GIANT_PILLAR_HEIGHT, GIANT_FX_RANGE);
+        SkybornFxPayload.send(level, SkybornFxPayload.SHOCKWAVE, target.position(), GIANT_SHOCKWAVE, GIANT_FX_RANGE);
+        SkybornFxPayload.send(level, SkybornFxPayload.LIGHT_BURST, center, 4.0f, GIANT_FX_RANGE);
+        SkybornFxPayload.send(level, SkybornFxPayload.SHAKE, center, 1.0f, GIANT_FX_RANGE);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS,
+                4.0f, 0.7f);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS,
+                3.0f, 0.6f);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.5f, 0.5f);
+    }
+
+    private static void finish(MinecraftServer server, UUID caster, Barrage barrage) {
         BARRAGES.remove(caster);
         barrage.bubble.discard();
         LivingEntity target = barrage.target;
         Stun.release(target);
+        ServerPlayer player = server.getPlayerList().getPlayer(caster);
+        if (player != null) {
+            Skyborn.setGlow(player, GLOW, false);
+        }
+        burst(target, barrage);
         if (!target.isAlive() || target.isRemoved()) {
             return;
         }
@@ -182,6 +287,29 @@ public final class Ultimatum {
             WOUNDED.put(target, now + WOUND_TICKS);
         }
         BLEEDING.put(target, now + BLOOD_TICKS);
+    }
+
+    // O fim: as lanças se desfazem em luz e a bolha estoura num clarão branco, com a onda de choque e a tremida leve
+    private static void burst(LivingEntity target, Barrage barrage) {
+        if (!(target.level() instanceof ServerLevel level)) {
+            return;
+        }
+        for (SkyLanceEntity lance : barrage.pinned) {
+            if (!lance.isRemoved()) {
+                level.sendParticles(ParticleTypes.END_ROD, lance.getX(), lance.getY(), lance.getZ(), 6, 0.4, 0.4, 0.4, 0.05);
+                lance.discard();
+            }
+        }
+        Vec3 center = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
+        level.sendParticles(SkybornRegistry.WHITE_FLAME.get(), center.x, center.y, center.z, 60, 0.8, 0.8, 0.8, 0.2);
+        SkybornFxPayload.send(level, SkybornFxPayload.LIGHT_BURST, center, 3.0f, FX_RANGE);
+        SkybornFxPayload.send(level, SkybornFxPayload.SHOCKWAVE, target.position(), 6.0f, FX_RANGE);
+        SkybornFxPayload.send(level, SkybornFxPayload.SHAKE, center, 0.8f, FX_RANGE);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS,
+                1.2f, 1.3f);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 2.0f, 0.8f);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS,
+                2.0f, 0.6f);
     }
 
     // A vida máxima volta no fim do minuto; o sangue escorre até o fim do tempo dele
@@ -229,8 +357,8 @@ public final class Ultimatum {
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         Barrage barrage = BARRAGES.get(event.getEntity().getUUID());
-        if (barrage != null) {
-            finish(event.getEntity().getUUID(), barrage);
+        if (barrage != null && event.getEntity().getServer() != null) {
+            finish(event.getEntity().getServer(), event.getEntity().getUUID(), barrage);
         }
     }
 

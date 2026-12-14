@@ -180,8 +180,9 @@ public final class AversionZealClient {
         return player.getEyePosition(partialTick).add(-cos * sideways - sin * forward, -down, -sin * sideways + cos * forward);
     }
 
-    // A corrente enrolada no corpo, da cintura para baixo até a altura do peito, girando devagar
-    private static void wrap(VertexConsumer consumer, PoseStack.Pose pose, Vec3 cameraPos, Entity around,
+    // A corrente enrolada no corpo, da cintura para baixo até a altura do peito, girando devagar (também o alvo amarrado
+    // pelo Paradeiro dos Sonhos da Skyborn, com a corrente branca, SkybornClient)
+    public static void wrap(VertexConsumer consumer, PoseStack.Pose pose, Vec3 cameraPos, Entity around,
                              float partialTick, float time, float phase, float turns, int tint) {
         Vec3 base = around.getPosition(partialTick).subtract(cameraPos);
         float radius = around.getBbWidth() * 0.5f + WRAP_MARGIN;

@@ -29,7 +29,8 @@ import java.util.List;
 import java.util.Map;
 
 // Atordoado (o puxão do Paradeiro dos Sonhos e a bolha do Ultimato): não anda, não pula, não bate e não usa nem mexe em
-// nada até acabar. Flutuando (floating), também não cai: fica parado no ar.
+// nada até acabar (o que ele já estava usando, como comer ou o escudo, é interrompido). Flutuando (floating), também
+// não cai: fica parado no ar.
 // - Jogadores: modificadores temporários de velocidade, pulo e gravidade (e a marca drismp:stunned, que faz o cliente
 //   segurar os comandos, ver SkybornClient), e os eventos de ataque e de uso são cancelados aqui.
 // - Mobs: ficam sem IA (e sem gravidade, flutuando) e voltam como estavam no fim.
@@ -99,6 +100,7 @@ public final class Stun {
 
     private static void hold(LivingEntity entity, State state) {
         if (entity instanceof Player player) {
+            interruptUse(player);
             setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             setModifier(player, Attributes.JUMP_STRENGTH, JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             setModifier(player, SkybornRegistry.STUNNED, MARK_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
@@ -127,14 +129,27 @@ public final class Stun {
             State state = entry.getValue();
             if (entity.isRemoved() || !entity.isAlive() || entity.level().getGameTime() >= state.until) {
                 release(entity);
-            } else if (state.floating) {
+                continue;
+            }
+            if (entity instanceof Player player) {
+                interruptUse(player);
+            }
+            if (state.floating) {
                 entity.setDeltaMovement(Vec3.ZERO);
                 entity.hurtMarked = true;
             }
         }
     }
 
-    private static void setModifier(Player player, Holder<Attribute> attribute, ResourceLocation id, double amount,
+    // O que ele já estava usando (comendo, puxando o arco, o escudo levantado) para sem efeito; o cliente fica sabendo
+    // pelo sync da entidade
+    private static void interruptUse(Player player) {
+        if (player.isUsingItem()) {
+            player.stopUsingItem();
+        }
+    }
+
+        private static void setModifier(Player player, Holder<Attribute> attribute, ResourceLocation id, double amount,
                                     AttributeModifier.Operation operation) {
         AttributeInstance instance = player.getAttribute(attribute);
         if (instance != null) {

@@ -1,5 +1,6 @@
 package com.drigohhh.drismp.tecelao.client;
 
+import com.drigohhh.drismp.anjo.client.StoneSkins;
 import com.drigohhh.drismp.entity.PlayerLookalike;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
@@ -29,6 +30,8 @@ public final class CloneDummyPlayer extends RemotePlayer {
     @Nullable
     private final UUID skinOwner;
     private boolean ghost;
+    // De pedra (a estátua do Construto): a skin vira a versão de pedra dela (StoneSkins), sem capa
+    private boolean stone;
 
     public CloneDummyPlayer(ClientLevel level, GameProfile profile, @Nullable UUID skinOwner) {
         super(level, profile);
@@ -38,6 +41,11 @@ public final class CloneDummyPlayer extends RemotePlayer {
 
     @Override
     public PlayerSkin getSkin() {
+        PlayerSkin skin = ownerSkin();
+        return stone ? StoneSkins.of(skin) : skin;
+    }
+
+    private PlayerSkin ownerSkin() {
         if (skinOwner == null) {
             return super.getSkin();
         }
@@ -51,6 +59,7 @@ public final class CloneDummyPlayer extends RemotePlayer {
         // Fantasma: o renderizador de jogador do vanilla desenha o "invisível que eu enxergo" translúcido
         ghost = clone.isGhost();
         setInvisible(ghost);
+        stone = clone.isStone();
     }
 
     // O fantasma é invisível só para ser desenhado translúcido: todo mundo o enxerga

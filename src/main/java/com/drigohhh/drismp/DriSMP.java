@@ -29,6 +29,7 @@ import com.drigohhh.drismp.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.drismp.registry.resenha.GuanoRegistry;
 import com.drigohhh.drismp.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.drismp.registry.skyborn.SkybornRegistry;
+import com.drigohhh.drismp.registry.anjo.AnjoRegistry;
 import com.drigohhh.drismp.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.drismp.registry.tests.TestEntities;
 import com.drigohhh.drismp.registry.weaponmaster.WeaponMasterRegistry;
@@ -217,6 +218,13 @@ public class DriSMP {
         // SkybornClient (os desenhos, a corrente, a chama branca) se registram sozinhos via @EventBusSubscriber. O fogo
         // branco fica em block/skyborn; as entidades (o sol, a lança, a bolha) em entity/skyborn.
         SkybornRegistry.register(modEventBus);
+
+        // === MÓDULO: ANJOS (A RAÇA) ===
+        // A camada escondida drismp:race (como a dos juramentos), com as origens drismp:race_angel (Anjo: o Cordeiro de
+        // Deus) e drismp:race_angel_lore (Anjo de Lore: o Cordeiro de Deus e o Construto). Angels (os golpes fatais, a
+        // morte em estátua, o fogo, o ar e a comida) e AngelsClient (a estátua de pedra, StoneSkins) se registram
+        // sozinhos via @EventBusSubscriber. A estátua fica em entity/anjo.
+        AnjoRegistry.register(modEventBus);
 
         // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete, a
         // Ecolocalização Sísmica da Encrid, as correntes e a Proteção de Corrente da Aversão e Zelo, o Delusion's Gift

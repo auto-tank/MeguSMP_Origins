@@ -28,4 +28,9 @@ public interface PlayerLookalike {
     default boolean isGhost() {
         return false;
     }
+
+    // Desenhada em pedra: a skin do dono em tons de cinza de pedra, sem capa (a estátua do Construto dos Anjos)
+    default boolean isStone() {
+        return false;
+    }
 }
