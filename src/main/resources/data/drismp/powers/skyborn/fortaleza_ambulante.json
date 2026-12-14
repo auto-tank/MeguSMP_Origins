@@ -2,7 +2,7 @@
   "type": "neoorigins:multiple",
   "size": {
     "type": "neoorigins:size_scaling",
-    "scale": 0.8333,
+    "scale": 1.2778,
     "modify_reach": false,
     "hidden": true
   },
@@ -16,5 +16,5 @@
     "hidden": true
   },
   "name": "Fortaleza Ambulante",
-  "description": "\"Pequena no corpo, inabalável na presença.\" Você tem 1,5 bloco de altura e Resistência I o tempo todo."
+  "description": "\"Uma muralha que caminha entre os mortais.\" Você é meio bloco mais alta que o normal e tem Resistência I o tempo todo."
 }
