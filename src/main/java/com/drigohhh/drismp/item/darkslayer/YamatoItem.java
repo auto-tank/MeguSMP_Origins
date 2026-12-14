@@ -3,7 +3,9 @@ package com.drigohhh.drismp.item.darkslayer;
 import com.drigohhh.drismp.darkslayer.Yamato;
 import com.drigohhh.drismp.registry.darkslayer.DarkSlayerRegistry;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -19,9 +21,12 @@ import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
@@ -29,10 +34,11 @@ import net.neoforged.neoforge.common.ItemAbility;
 import java.util.List;
 
 // Yamato, a katana do Dark Slayer. Desembainhada, ela fica na mão direita, no espaço da hotbar em que foi sacada, e bate
-// como uma espada (dano, velocidade, golpe em área). Não quebra e não recebe encantamentos.
+// como uma espada (dano, velocidade, golpe em área). Não quebra. Recebe os encantamentos de espada só por livro na
+// bigorna (como a Ignidraco, ver Yamato).
 // Só existe como item nesse espaço: em qualquer outro lugar (outro espaço, a outra mão, o chão, outro jogador) ela some
 // e volta para a bainha, no espaço exclusivo (ver Yamato). Não pode ser largada, ir para baú, mochila ou bundle, nem ser
-// pega com o mouse.
+// pega com o mouse (só com uma bigorna aberta, para receber livros).
 public class YamatoItem extends Item {
     public static final double BASE_DAMAGE = 8.0;
     public static final double ATTACK_SPEED = 1.6;
@@ -96,11 +102,28 @@ public class YamatoItem extends Item {
         return false;
     }
 
-    // Clicar nela com o mouse não a pega (nem com outro item no cursor)
+    // Clicar nela com o mouse não a pega (nem com outro item no cursor): só com uma bigorna aberta
     @Override
     public boolean overrideOtherStackedOnMe(ItemStack stack, ItemStack other, Slot slot, ClickAction action, Player player,
                                             SlotAccess access) {
-        return true;
+        return !Yamato.canMoveWithMouse(player);
+    }
+
+    // ===== Encantamentos: os de espada, só por livro na bigorna =====
+
+    // Inquebrável: Inquebrável e Remendo não fazem nada nela, e maldições ficam de fora
+    @Override
+    public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
+        if (enchantment.is(EnchantmentTags.CURSE) || enchantment.is(Enchantments.UNBREAKING) || enchantment.is(Enchantments.MENDING)) {
+            return false;
+        }
+        return enchantment.value().isSupportedItem(new ItemStack(Items.NETHERITE_SWORD));
+    }
+
+    // A mesa de encantamentos não aceita a Yamato
+    @Override
+    public boolean isPrimaryItemFor(ItemStack stack, Holder<Enchantment> enchantment) {
+        return false;
     }
 
     // O clique direito não faz nada com ela

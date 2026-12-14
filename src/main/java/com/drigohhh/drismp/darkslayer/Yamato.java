@@ -3,8 +3,10 @@ package com.drigohhh.drismp.darkslayer;
 import com.drigohhh.drismp.DriSMP;
 import com.drigohhh.drismp.item.darkslayer.YamatoItem;
 import com.drigohhh.drismp.network.SkillKeyPayload;
+import com.drigohhh.drismp.network.YamatoSyncPayload;
 import com.drigohhh.drismp.registry.darkslayer.DarkSlayerRegistry;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,6 +14,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -23,6 +26,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingSwapItemsEvent;
+import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -30,7 +34,9 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 // Yamato, a katana do Dark Slayer (a tecla do NeoOrigins só roda /drismp_yamato), no mesmo esquema da Ignidraco:
@@ -40,12 +46,20 @@ import java.util.UUID;
 //   direita), e o que estava ali fica guardado (STASH) e volta para o mesmo espaço quando ela volta para a bainha.
 //   Embainhar: a tecla de novo, trocar de espaço na hotbar, abrir um baú ou outro menu, morrer, sair do jogo ou deixar
 //   de ser Dark Slayer. Se ela for parar em qualquer outro lugar, ela some de lá e volta para a bainha (YamatoItem).
+// - Bigorna (como a Ignidraco): com a Yamato na mão ao abrir uma bigorna, ela pode ir para a bigorna (só lá ela pode ser
+//   pega com o mouse) e receber livros de encantamento de espada. O que sai da bigorna vira a Yamato dali em diante
+//   (TEMPLATE). Ao fechar a bigorna, ela volta para a bainha.
 // - Com ela na mão, a tecla 1 é o Judgement Cut; na bainha, é o Portal da Yamato (drismp_dark_slayer_skill_1, aqui).
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class Yamato {
     // Só no servidor: o espaço da hotbar em que a Yamato foi sacada, de quem está com ela fora da bainha
     private static final Map<UUID, Integer> DRAWN = new HashMap<>();
     private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    // Quem abriu uma bigorna com ela na mão (ela pode estar em qualquer lugar até a bigorna fechar)
+    private static final Set<UUID> IN_ANVIL = new HashSet<>();
+    // A última Yamato mandada ao cliente de cada um (o espaço exclusivo)
+    private static final Map<UUID, ItemStack> SYNCED = new HashMap<>();
+    private static final int SYNC_TICKS = 10;
 
     private Yamato() {}
 
@@ -54,12 +68,32 @@ public final class Yamato {
         return player.getMainHandItem().getItem() instanceof YamatoItem;
     }
 
-    // A Yamato só existe na mão do dono, no espaço em que foi sacada
+    // A Yamato só existe na mão do dono, no espaço em que foi sacada (ou em qualquer lugar com a bigorna aberta)
     public static boolean isValidHere(ServerPlayer player, ItemStack stack, int slot) {
+        if (IN_ANVIL.contains(player.getUUID()) && DarkSlayer.isDarkSlayer(player)) {
+            return true;
+        }
         Integer drawnSlot = DRAWN.get(player.getUUID());
         Inventory inventory = player.getInventory();
         return drawnSlot != null && drawnSlot == slot && DarkSlayer.isDarkSlayer(player)
                 && slot < inventory.items.size() && inventory.items.get(slot) == stack;
+    }
+
+    // Nos dois lados: com a bigorna aberta a Yamato pode ser pega com o mouse
+    public static boolean canMoveWithMouse(Player player) {
+        return player.containerMenu instanceof AnvilMenu;
+    }
+
+    // A Yamato do dono como ela está (a da bigorna, ou a nova)
+    public static ItemStack createYamato(Player player, boolean sheathed) {
+        ItemStack template = player.getData(DarkSlayerRegistry.TEMPLATE);
+        ItemStack yamato = template.isEmpty() ? createYamato(false) : template.copyWithCount(1);
+        if (sheathed) {
+            yamato.set(DarkSlayerRegistry.SHEATHED.get(), true);
+        } else {
+            yamato.remove(DarkSlayerRegistry.SHEATHED.get());
+        }
+        return yamato;
     }
 
     public static ItemStack createYamato(boolean sheathed) {
@@ -130,7 +164,7 @@ public final class Yamato {
         Inventory inventory = player.getInventory();
         int slot = inventory.selected;
         player.setData(DarkSlayerRegistry.STASH, inventory.getItem(slot));
-        inventory.setItem(slot, createYamato(false));
+        inventory.setItem(slot, createYamato(player, false));
         DRAWN.put(player.getUUID(), slot);
 
         // A Yamato sai da bainha: o deslizar do metal, um brilho frio e um golpe rápido no ar
@@ -145,6 +179,7 @@ public final class Yamato {
 
     // Tira a Yamato de onde estiver e devolve o item guardado ao espaço dela
     private static void sheathe(ServerPlayer player, boolean withSound) {
+        IN_ANVIL.remove(player.getUUID());
         Integer slot = DRAWN.remove(player.getUUID());
         removeCopies(player);
         giveBackStash(player, slot == null ? -1 : slot);
@@ -205,8 +240,20 @@ public final class Yamato {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        if (DarkSlayer.isDarkSlayer(player)) {
+            sync(player);
+        } else if (SYNCED.remove(player.getUUID()) != null) {
+            YamatoSyncPayload.send(player, ItemStack.EMPTY);
+        }
         Integer slot = DRAWN.get(player.getUUID());
         if (slot == null) {
+            return;
+        }
+        if (IN_ANVIL.contains(player.getUUID())) {
+            // A bigorna fechou sem o evento (desconexão do menu, por exemplo): volta para a bainha
+            if (!(player.containerMenu instanceof AnvilMenu)) {
+                sheathe(player, false);
+            }
             return;
         }
         // Deixou de ser Dark Slayer, trocou de espaço na hotbar ou a Yamato saiu da mão (já apagada pelo YamatoItem)
@@ -219,13 +266,53 @@ public final class Yamato {
 
     // ===== O que mexeria na Yamato =====
 
-    // Qualquer menu com outro inventário (baú, mochila, bigorna...) a embainha
+    // O espaço exclusivo do cliente: a Yamato como ela está (encantamentos, nome), conferida de tempos em tempos
+    private static void sync(ServerPlayer player) {
+        ItemStack last = SYNCED.get(player.getUUID());
+        if (last != null && player.tickCount % SYNC_TICKS != 0) {
+            return;
+        }
+        ItemStack now = createYamato(player, true);
+        if (last == null || !ItemStack.matches(now, last)) {
+            SYNCED.put(player.getUUID(), now);
+            YamatoSyncPayload.send(player, now);
+        }
+    }
+
+    // ===== Bigorna =====
+
+    // Bigorna aberta com a Yamato na mão: ela pode ir para a bigorna. Qualquer outro menu (baú, mochila...) a embainha.
     @SubscribeEvent
     public static void onContainerOpen(PlayerContainerEvent.Open event) {
-        if (event.getEntity() instanceof ServerPlayer player && DRAWN.containsKey(player.getUUID())
-                && !(event.getContainer() instanceof InventoryMenu)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !DRAWN.containsKey(player.getUUID())) {
+            return;
+        }
+        if (event.getContainer() instanceof AnvilMenu) {
+            IN_ANVIL.add(player.getUUID());
+        } else if (!(event.getContainer() instanceof InventoryMenu)) {
             sheathe(player, true);
         }
+    }
+
+    // A bigorna já devolveu o que estava nela (para o inventário ou para o chão): a Yamato volta para a bainha
+    @SubscribeEvent
+    public static void onContainerClose(PlayerContainerEvent.Close event) {
+        if (event.getEntity() instanceof ServerPlayer player && IN_ANVIL.contains(player.getUUID())) {
+            sheathe(player, true);
+        }
+    }
+
+    // O resultado da bigorna (com os livros) vira a Yamato do dono dali em diante
+    @SubscribeEvent
+    public static void onAnvilRepair(AnvilRepairEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getLeft().getItem() instanceof YamatoItem)
+                || !IN_ANVIL.contains(player.getUUID()) || !DarkSlayer.isDarkSlayer(player)) {
+            return;
+        }
+        ItemStack template = event.getOutput().copyWithCount(1);
+        template.remove(DataComponents.ATTRIBUTE_MODIFIERS);
+        template.remove(DarkSlayerRegistry.SHEATHED.get());
+        player.setData(DarkSlayerRegistry.TEMPLATE, template);
     }
 
     // Nada de entregar a Yamato: suporte de armadura, moldura e allay pegariam o item da mão. Nos dois lados, para o
@@ -281,6 +368,7 @@ public final class Yamato {
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            SYNCED.remove(player.getUUID());
             if (DRAWN.containsKey(player.getUUID())) {
                 sheathe(player, false);
             }
@@ -301,5 +389,7 @@ public final class Yamato {
     public static void onServerStopping(ServerStoppingEvent event) {
         DRAWN.clear();
         LAST_PRESS.clear();
+        IN_ANVIL.clear();
+        SYNCED.clear();
     }
 }

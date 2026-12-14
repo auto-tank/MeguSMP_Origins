@@ -99,6 +99,11 @@ public final class YamatoClient {
         }
     }
 
+    // A Yamato do servidor (YamatoSyncPayload), com os encantamentos e o nome da bigorna; vazia = a nova
+    public static void setSheathed(ItemStack yamato) {
+        sheathedIcon = yamato.isEmpty() ? null : yamato;
+    }
+
     private static ItemStack sheathedIcon() {
         if (sheathedIcon == null) {
             sheathedIcon = Yamato.createYamato(true);
@@ -227,6 +232,7 @@ public final class YamatoClient {
         LocalPlayer me = minecraft.player;
         if (me == null || minecraft.getConnection() == null) {
             sentKeys = -1;
+            sheathedIcon = null;
             return;
         }
         syncTrickKeys(me, true);

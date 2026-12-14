@@ -118,6 +118,16 @@ public class DarkSlayerRegistry {
                     .build()
     );
 
+    // A Yamato como ela ficou na bigorna (encantamentos de espada, nome): a que sai da bainha dali em diante. Vazia = a
+    // nova. Salva com o jogador e mantida ao morrer, como a da Ignidraco.
+    public static final Supplier<AttachmentType<ItemStack>> TEMPLATE = ATTACHMENTS.register(
+            "yamato_template",
+            () -> AttachmentType.builder(() -> ItemStack.EMPTY)
+                    .serialize(ItemStack.OPTIONAL_CODEC, stack -> !stack.isEmpty())
+                    .copyOnDeath()
+                    .build()
+    );
+
     // gameTime do último uso de cada skill (0 = nunca), para as recargas feitas pelo DriSMP (ver SkillClocks). Salvos
     // com o jogador e mantidos ao morrer: sair do jogo ou morrer não zera a recarga.
     public static final Supplier<AttachmentType<Long>> PORTAL_USED = usedAttachment("yamato_portal_used");
