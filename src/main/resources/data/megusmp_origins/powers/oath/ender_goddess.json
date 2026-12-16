@@ -1,0 +1,7 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "megusmp_origins:oath",
+  "amount": 5.0,
+  "operation": "add_value",
+  "hidden": true
+}

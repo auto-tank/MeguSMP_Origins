@@ -1,0 +1,18 @@
+{
+  "type": "megusmp_origins:the_hollow",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "megusmp_origins:the_hollow",
+      "layers": [
+        {
+          "block": "minecraft:air",
+          "height": 1
+        }
+      ],
+      "lakes": false,
+      "features": false,
+      "structure_overrides": []
+    }
+  }
+}

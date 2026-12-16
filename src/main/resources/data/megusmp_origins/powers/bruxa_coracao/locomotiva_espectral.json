@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "megusmp_origins:witch_broom",
+  "cooldown_ticks": 20,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_broom"
+  },
+  "name": "Locomotiva Espectral",
+  "description": "\"O melhor companheiro de uma bruxa é sua vassoura. Com ela não há montanha alta o suficiente nem caçador hábil o suficiente para seguir. Uma lembrança de família muito bem cuidada, e que já salvou muito mais do que uma única vida.\" Canaliza por 1s (ser atingida interrompe) e então tira a sua vassoura e monta nela, sentada de lado. Ela voa para onde você olha: W acelera (até 20 blocos/s), S freia, A e D deslizam para os lados, pular sobe e agachar desce; sem tecla nenhuma ela para no ar. Sem dano de queda enquanto estiver nela. Agachar não te derruba: só usando a skill de novo você desce da vassoura (descendo no ar, você ganha 5s de Queda Lenta). Se for atingida no ar, você cai da vassoura na hora e só pode chamá-la de novo depois de 10s."
+}

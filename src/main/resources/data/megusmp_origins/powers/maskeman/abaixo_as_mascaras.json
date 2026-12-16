@@ -1,0 +1,8 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "megusmp_origins:maskeman",
+  "amount": 1.0,
+  "operation": "add_value",
+  "name": "Abaixo às Máscaras",
+  "description": "\"O Maskeman assume sua faceta clássica, dispensando suas máscaras extremistas para enaltecer sua elegância e seu ofício.\" Vale enquanto você está sem nenhuma máscara no rosto. Você não come nem bebe (nem bolo) com qualquer jogador ou criatura a 10 blocos, e se alguém chegar no meio você para. A farinha de osso que você usa vale por duas. Embaixo d'água você quebra blocos na velocidade normal, sem a lentidão da água nem a de estar boiando."
+}

@@ -1,0 +1,21 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:olajones/rattuforme",
+    "megusmp_origins:olajones/velocidade_terminal",
+    "megusmp_origins:olajones/movimento",
+    "megusmp_origins:olajones/escalar_paredes",
+    "megusmp_origins:olajones/raio_encolhedor",
+    "megusmp_origins:olajones/modo_lento",
+    "megusmp_origins:olajones/movimento_efeitos",
+    "megusmp_origins:olajones/escalada_ligada",
+    "megusmp_origins:olajones/escalada"
+  ],
+  "icon": {
+    "id": "minecraft:sponge"
+  },
+  "order": 24,
+  "impact": 0,
+  "name": "Olajones Ratão",
+  "description": "Rato Cientista"
+}

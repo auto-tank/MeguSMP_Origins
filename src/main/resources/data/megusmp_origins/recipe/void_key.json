@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " o ",
+    "oyo",
+    " o "
+  ],
+  "key": {
+    "o": {
+      "item": "minecraft:ender_eye"
+    },
+    "y": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "megusmp_origins:void_key",
+    "count": 1
+  }
+}

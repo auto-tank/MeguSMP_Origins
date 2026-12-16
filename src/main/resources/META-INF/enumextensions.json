@@ -2,19 +2,19 @@
   "entries": [
     {
       "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
-      "name": "DRISMP_MINDLESS_CAST",
+      "name": "MEGUSMP_ORIGINS_MINDLESS_CAST",
       "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
       "parameters": {
-        "class": "com/drigohhh/drismp/phantomfantasia/client/MindlessDungeonClient",
+        "class": "com/drigohhh/megusmporigins/phantomfantasia/client/MindlessDungeonClient",
         "field": "SPELLCASTING_POSE"
       }
     },
     {
       "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
-      "name": "DRISMP_DRAGON_GRIP",
+      "name": "MEGUSMP_ORIGINS_DRAGON_GRIP",
       "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
       "parameters": {
-        "class": "com/drigohhh/drismp/fragmentodragao/client/DragonFragmentClient",
+        "class": "com/drigohhh/megusmporigins/fragmentodragao/client/DragonFragmentClient",
         "field": "GRIP_POSE"
       }
     }

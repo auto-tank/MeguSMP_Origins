@@ -1,0 +1,12 @@
+{
+  "powers": [
+    "megusmp_origins:oath/ebalon"
+  ],
+  "icon": {
+    "id": "megusmp_origins:divine_apple_ebalon"
+  },
+  "order": 3,
+  "impact": 0,
+  "name": "Ebalon",
+  "description": "Devoção ao Soberano das Águas Ebalon."
+}

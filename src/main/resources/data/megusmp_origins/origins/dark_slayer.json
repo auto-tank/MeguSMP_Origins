@@ -1,0 +1,17 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:dark_slayer/portal_e_judgement_cut",
+    "megusmp_origins:dark_slayer/lamina_ilusoria",
+    "megusmp_origins:dark_slayer/yamato",
+    "megusmp_origins:dark_slayer/truque_de_esquiva",
+    "megusmp_origins:dark_slayer/marca"
+  ],
+  "icon": {
+    "id": "megusmp_origins:yamato"
+  },
+  "order": 26,
+  "impact": 3,
+  "name": "Dark Slayer",
+  "description": "Um espadachim sombrio, mestre da Yamato, a katana que corta até o espaço: abre portais para outras dimensões, rasga o ar à distância com o Judgement Cut, some e reaparece num piscar de olhos e conjura lâminas ilusórias."
+}

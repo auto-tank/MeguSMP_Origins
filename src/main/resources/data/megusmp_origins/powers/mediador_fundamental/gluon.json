@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:nether_star",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_gluon"
+  },
+  "name": "Glúon",
+  "description": "\"Tudo o que existe é mantido junto por mim.\" Toque na tecla com um mob ou jogador na mira, encostado em você ou a até 1 bloco, para implodi-lo: de 2 corações com a barra de Higgs vazia até 8 perto de cheia (a armadura reduz), e a barra enche 30%. Na criticalidade, a implosão dá 8 corações que ignoram a armadura, alcança até 3 blocos e quem está colado no alvo toma metade. Não pega ninguém do seu time. Sem alvo, nada acontece e a recarga não começa. Recarga de 20s."
+}

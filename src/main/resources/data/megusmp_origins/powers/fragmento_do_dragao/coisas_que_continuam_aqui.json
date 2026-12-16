@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:multiple",
+  "marker": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "megusmp_origins:fragmento_do_dragao",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "name": "Coisas que Continuam Aqui",
+  "description": "\"Quando uma pétala encosta no focinho dela e murcha, suas escamas relaxam como se tivessem sido revitalizadas.\" Ferida, se você passar 5s seguidos a até 10 blocos de flores ou criaturas, rouba a vida delas: até 5 criaturas ou jogadores (os mais perto) perdem 1 coração cada, atravessando a armadura, e até 5 flores murcham (viram um arbusto seco ou caem no chão). Você ganha 1 coração por cada uma. Sofrer dano reinicia a contagem dos 5s (o relógio da papoula acima da fome). Ficam de fora os seus aliados (time do FTB Teams), quem você não pode ferir e as flores em terreno protegido; com a vida cheia, nada acontece. Recarga: 60s depois de roubar."
+}

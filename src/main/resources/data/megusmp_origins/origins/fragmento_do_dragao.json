@@ -1,0 +1,15 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:fragmento_do_dragao/me_da_a_mao",
+    "megusmp_origins:fragmento_do_dragao/halito_purpura_flamejante",
+    "megusmp_origins:fragmento_do_dragao/coisas_que_continuam_aqui"
+  ],
+  "icon": {
+    "id": "minecraft:dragon_breath"
+  },
+  "order": 23,
+  "impact": 2,
+  "name": "Fragmento de Dragão",
+  "description": "Caiu no mundo junto com os outros, sem nome, sem lembranças e sem a menor ideia de como as coisas funcionam. Do dragão que ela foi um dia sobrou pouco: mãos que viram garras grandes o bastante para agarrar e arremessar qualquer um, um fôlego roxo que sai como bola de fogo, lança-chamas (ou espirro), e o costume de voltar às coisas vivas que encontra, tirando delas um pouco da vida que lhe falta."
+}

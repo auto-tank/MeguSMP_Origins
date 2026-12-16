@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:multiple",
+  "marker": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "megusmp_origins:olajones",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "name": "Raio Encolhedor",
+  "description": "\"Zom.\" Você sempre carrega a Compression Gun do Create: Pocket Sized."
+}

@@ -1,0 +1,30 @@
+{
+  "type": "neoorigins:multiple",
+  "required_mods": ["alexscaves"],
+  "hidden": true,
+  "eater": {
+    "type": "neoorigins:attribute_modifier",
+    "required_mods": ["alexscaves"],
+    "attribute": "megusmp_origins:guano_eater",
+    "amount": 1.0,
+    "operation": "add_value"
+  },
+  "effects": {
+    "type": "neoorigins:action_on_event",
+    "required_mods": ["alexscaves"],
+    "event": "item_use_finish",
+    "item_condition": { "type": "neoorigins:ingredient", "item": "alexscaves:guano" },
+    "entity_action": {
+      "type": "neoorigins:apply_effect",
+      "effects": [
+        { "effect": "minecraft:regeneration", "duration": 400, "amplifier": 2 },
+        { "effect": "minecraft:absorption", "duration": 2400, "amplifier": 4 },
+        { "effect": "minecraft:resistance", "duration": 3600, "amplifier": 0 },
+        { "effect": "minecraft:fire_resistance", "duration": 3600, "amplifier": 0 },
+        { "effect": "minecraft:nausea", "duration": 100, "amplifier": 0 }
+      ]
+    }
+  },
+  "name": "Banquete de Guano",
+  "description": "Permite comer Guano em vez de arremessá-lo. Cada um é uma maçã dourada encantada reforçada: Regeneração III por 20s, Absorção V por 2 min (10 corações extras), Resistência I e Resistência ao Fogo por 3 min. Mas continua sendo guano: dá Náusea por 5s. Recarga de 5 min depois de comer, e enquanto ela corre o guano fica travado na sua hotbar (nem arremessar dá)."
+}

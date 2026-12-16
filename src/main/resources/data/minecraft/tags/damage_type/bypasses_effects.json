@@ -1,10 +1,10 @@
 {
   "replace": false,
   "values": [
-    "drismp:unraveling",
-    "drismp:abyss_veil",
-    "drismp:heart_lost",
-    "drismp:spirit_death",
-    "drismp:aversion_thirst"
+    "megusmp_origins:unraveling",
+    "megusmp_origins:abyss_veil",
+    "megusmp_origins:heart_lost",
+    "megusmp_origins:spirit_death",
+    "megusmp_origins:aversion_thirst"
   ]
 }

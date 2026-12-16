@@ -49,7 +49,7 @@ authors="drigohhh"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Addon do NeoOrigins com as classes, poderes e entidades do modpack do SMP do drigo.
+Addon do NeoOrigins com as classes, poderes e entidades do modpack MeguSMP.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
@@ -89,7 +89,7 @@ file="META-INF/accesstransformer.cfg"
     ordering="NONE"
     side="BOTH"
 
-# DriSMP é um addon do NeoOrigins: os poderes e origens em data/ só funcionam com ele
+# MeguSMP Origins é um addon do NeoOrigins: os poderes e origens em data/ só funcionam com ele
 [[dependencies.${mod_id}]]
     modId="neoorigins"
     type="required"

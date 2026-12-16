@@ -1,0 +1,22 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:soul_lantern",
+  "cooldown_ticks": 20,
+  "entity_action": {
+    "type": "neoorigins:and",
+    "actions": [
+      {
+        "type": "neoorigins:execute_command",
+        "command": "megusmp_origins_utopia"
+      },
+      {
+        "type": "neoorigins:play_sound",
+        "sound": "minecraft:block.ender_chest.open",
+        "volume": 0.8,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "name": "Utopia Assombrada: Fábula do Absurdo",
+  "description": "Abre a sua Utopia Assombrada. Clique esquerdo numa besta convoca o espectro dela (até 4 ao mesmo tempo, por 60s); clique direito pega o orbe para mover ou soltar na lixeira, que o apaga para sempre, e clique direito duas vezes numa besta em campo desfaz a invocação. Shift+clique guarda Orbes Espectrais do inventário e Q duas vezes num orbe o tira da Utopia."
+}

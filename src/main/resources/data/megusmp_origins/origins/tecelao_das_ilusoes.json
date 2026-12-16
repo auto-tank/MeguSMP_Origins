@@ -1,0 +1,15 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:tecelao/projecao_de_duplicatas",
+    "megusmp_origins:tecelao/sombra_do_trapaceiro",
+    "megusmp_origins:tecelao/presenca_escorregadia"
+  ],
+  "icon": {
+    "id": "minecraft:emerald"
+  },
+  "order": 6,
+  "impact": 2,
+  "name": "Tecelão de Ilusões",
+  "description": "Marcado pela instabilidade do Cristal de Ygvar, tece cópias de si mesmo que enganam até os olhos mais atentos."
+}

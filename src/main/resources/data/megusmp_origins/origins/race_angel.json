@@ -1,0 +1,12 @@
+{
+  "powers": [
+    "megusmp_origins:anjo/cordeiro_de_deus"
+  ],
+  "icon": {
+    "id": "minecraft:feather"
+  },
+  "order": 1,
+  "impact": 0,
+  "name": "Anjo",
+  "description": "Um dos Anjos do SMP."
+}

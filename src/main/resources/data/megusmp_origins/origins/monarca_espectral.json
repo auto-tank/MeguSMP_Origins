@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:monarca/posse_do_absurdo",
+    "megusmp_origins:monarca/utopia_assombrada",
+    "megusmp_origins:monarca/arauto_das_almas",
+    "megusmp_origins:monarca/marca"
+  ],
+  "icon": {
+    "id": "minecraft:soul_lantern"
+  },
+  "order": 2,
+  "impact": 3,
+  "name": "Monarca Espectral",
+  "description": "Captura as almas dos monstros que derrota e as convoca como espectros para lutar ao seu lado."
+}

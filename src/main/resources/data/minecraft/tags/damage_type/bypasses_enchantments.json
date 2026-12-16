@@ -1,13 +1,13 @@
 {
   "replace": false,
   "values": [
-    "drismp:blood_siphon",
-    "drismp:unraveling",
-    "drismp:abyss_veil",
-    "drismp:spirit_death",
-    "drismp:aversion_drain",
-    "drismp:aversion_thirst",
-    "drismp:dragon_siphon",
-    "drismp:sky_lance"
+    "megusmp_origins:blood_siphon",
+    "megusmp_origins:unraveling",
+    "megusmp_origins:abyss_veil",
+    "megusmp_origins:spirit_death",
+    "megusmp_origins:aversion_drain",
+    "megusmp_origins:aversion_thirst",
+    "megusmp_origins:dragon_siphon",
+    "megusmp_origins:sky_lance"
   ]
 }

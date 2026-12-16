@@ -1,0 +1,17 @@
+{
+  "type": "neoorigins:multiple",
+  "presence": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "megusmp_origins:slippery_presence",
+    "amount": 1.0,
+    "operation": "add_value"
+  },
+  "sneak": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:player.sneaking_speed",
+    "amount": 0.7,
+    "operation": "add_value"
+  },
+  "name": "Presença Escorregadia",
+  "description": "A essência de guaxinim misturada com a ilusão faz de você um alvo escorregadio e silencioso. Os mobs só te enxergam de metade da distância de sempre, e agachar não te deixa mais lento: você anda agachado na velocidade normal, e agachado seus passos não fazem barulho."
+}
