@@ -1,0 +1,15 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "drismp:elder_dragon/burning_requiem",
+    "drismp:elder_dragon/ignidraco",
+    "drismp:elder_dragon/ancient_knowledge"
+  ],
+  "icon": {
+    "id": "drismp:ignidraco"
+  },
+  "order": 18,
+  "impact": 2,
+  "name": "Chooser of the Elder Dragon",
+  "description": "Selou um pacto com os Dragões Ancestrais, entidades primordiais que guiam a sua lança e, por um minuto, tomam a sua carne. Carrega a Ignidraco, a lança de sangue de ferro forjada só para batalhas de verdade, num espaço só dela: ela nunca cai, nunca é guardada e nunca sai de você."
+}

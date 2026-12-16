@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:shulker_shell",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_dragon_claws"
+  },
+  "name": "Me Dá a Mão?",
+  "description": "\"Os pulsos ficam parados enquanto os dedos crescem, junta por junta, até formarem duas garras dracônicas.\" Aperte para sacar as garras por 15s (aperte de novo para recolher antes). Com elas para fora, o clique de ataque é uma garrada de 4 corações com qualquer coisa na mão: um golpe comum, que a armadura reduz normalmente (sem os encantamentos do item), no máximo um a cada 0,6s. O clique de usar mirando uma criatura ou jogador a até 4 blocos o agarra: seguro nas garras, ele fica na sua frente por até 3s, sem andar, e vai para onde você levar. Clique de usar de novo para largá-lo ali, ou dê um clique de ataque para arremessá-lo até 5 blocos para onde você olha (olhando reto para cima ele sobe 5 blocos). Mirando outra coisa, o clique de usar funciona normalmente. Depois de soltar alguém, as garras levam 3s para agarrar de novo. Chefes não podem ser agarrados, nem jogadores que você não pode ferir (os do seu time do FTB Teams podem). Quando as garras se retraem, ouve-se o estalo de um shulker. Recarga: 30s, contados depois que as garras se retraem."
+}

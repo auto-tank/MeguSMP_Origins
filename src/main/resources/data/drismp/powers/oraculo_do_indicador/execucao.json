@@ -1,0 +1,5 @@
+{
+  "type": "neoorigins:simple",
+  "name": "Execução",
+  "description": "\"Cinco golpes para ler a sentença; o sexto a cumpre.\" Cada golpe corpo a corpo carregado com uma arma do Caduceus em jogadores ou mobs soma um stack (os pontinhos embaixo da mira), até 5. Cheios, o próximo golpe carregado dispara o efeito da arma na mão: Escudo dá um dash de uns 4 blocos para frente, que causa 2 corações e empurra quem estiver no caminho; Machadinha deixa o alvo Sangrando (1 coração por segundo durante 5s, atravessando a armadura); Rapieira dá +2 de dano por 8s, com ela na mão; Foice faz o golpe ignorar metade da armadura do alvo (em jogadores, tira no máximo 7 corações). Golpes sem carga não contam: bater sem parar não adianta. Trocar de arma mantém os stacks; 10s sem acertar e eles zeram. Aliados (time do FTB Teams) não contam."
+}

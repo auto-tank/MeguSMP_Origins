@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "drismp:yamato",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_yamato"
+  },
+  "name": "Yamato",
+  "description": "\"Preciso de mais poder.\" Sua katana fica na bainha, presa na sua cintura, num espaço só dela ao lado da hotbar (e à esquerda do inventário): ela nunca cai, nunca vai para baú ou mochila e nunca sai de você. Toque na tecla (ou clique no espaço, no inventário) para desembainhá-la: ela vai para a sua mão, no espaço da hotbar que está selecionado, e o item que estava ali fica guardado e volta quando ela volta para a bainha. Desembainhada, ela golpeia como uma espada (8 de dano, velocidade 1,6 e golpe em área) e libera a Lâmina Ilusória; com ela na mão, a tecla do Portal vira o Judgement Cut. Selecionar outro espaço da hotbar, a tecla de novo, abrir um baú, morrer ou sair do jogo a embainham. Bigorna: com a Yamato na mão ao abrir uma bigorna, você pode colocá-la nela e aplicar livros de encantamento de espada (menos maldições, Inquebrável e Remendo); o resultado vira a sua Yamato dali em diante, e ela volta para a bainha ao fechar a bigorna. A pedra de amolar funciona do mesmo jeito: tira os encantamentos e devolve XP, como numa espada. A mesa de encantamentos não a aceita. Inquebrável."
+}

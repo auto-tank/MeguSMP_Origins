@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "drismp:aversao_e_zelo/aversao",
+    "drismp:aversao_e_zelo/zelo",
+    "drismp:aversao_e_zelo/receptor_do_zelo",
+    "drismp:aversao_e_zelo/protecao_de_corrente"
+  ],
+  "icon": {
+    "id": "minecraft:chain"
+  },
+  "order": 21,
+  "impact": 2,
+  "name": "Aversão e Zelo",
+  "description": "Duas correntes vivas presas aos braços. A Aversão, no direito, agarra de longe e arranca a vida de quem prende, guardando os corações roubados. O Zelo, no esquerdo, devolve esses corações como cura para quem você escolher, ou como força para quem já está inteiro. Se alguém te atacar enquanto você usa uma delas, as duas se enrolam no seu corpo para te proteger (Proteção de Corrente). Mas a Aversão tem sede: passe tempo demais sem sangue e ela se volta contra você."
+}

@@ -1,0 +1,9 @@
+{
+  "type": "neoorigins:wall_climbing",
+  "hidden": true,
+  "allow_holding": false,
+  "condition": {
+    "type": "neoorigins:power_active",
+    "power": "drismp:olajones/escalada_ligada"
+  }
+}

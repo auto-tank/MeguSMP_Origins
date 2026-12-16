@@ -1,0 +1,7 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "drismp:oath",
+  "amount": 2.0,
+  "operation": "add_value",
+  "hidden": true
+}

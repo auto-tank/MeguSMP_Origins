@@ -1,0 +1,15 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "drismp:encrid/ecolocalizacao_sismica",
+    "drismp:encrid/filho_das_profundezas",
+    "drismp:encrid/olhos_de_quartzo"
+  ],
+  "icon": {
+    "id": "minecraft:amethyst_cluster"
+  },
+  "order": 20,
+  "impact": 2,
+  "name": "Encrid",
+  "description": "Cresceu longe do sol, onde a pedra fala mais alto que a luz. Um soco no chão basta para ouvir tudo o que se move ao redor, e o subsolo afia os seus sentidos. Os olhos de quartzo ardem sob o dia, mas bebem o brilho da lua e das estrelas."
+}

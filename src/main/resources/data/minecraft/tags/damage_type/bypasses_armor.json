@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "drismp:blood_siphon",
+    "drismp:unraveling",
+    "drismp:abyss_veil",
+    "drismp:overheat",
+    "drismp:heart_lost",
+    "drismp:spirit_death",
+    "drismp:tar_burst",
+    "drismp:gluon_critical",
+    "drismp:aversion_drain",
+    "drismp:aversion_thirst",
+    "drismp:dragon_siphon",
+    "drismp:bleeding",
+    "drismp:sky_lance"
+  ]
+}

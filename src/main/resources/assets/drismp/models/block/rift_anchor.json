@@ -1,0 +1,21 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "minecraft:block/respawn_anchor_top",
+    "anchor": "minecraft:block/respawn_anchor_top"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 1, 16],
+      "faces": {
+        "up": { "uv": [0, 0, 16, 16], "texture": "#anchor" },
+        "down": { "uv": [0, 0, 16, 16], "texture": "#anchor", "cullface": "down" },
+        "north": { "uv": [0, 15, 16, 16], "texture": "#anchor" },
+        "south": { "uv": [0, 15, 16, 16], "texture": "#anchor" },
+        "west": { "uv": [0, 15, 16, 16], "texture": "#anchor" },
+        "east": { "uv": [0, 15, 16, 16], "texture": "#anchor" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:iron_axe",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_mask psycho"
+  },
+  "name": "Máscara do Psicopata",
+  "description": "\"O Maskeman adota a faceta do psicopata e parte para cima dos outros de forma violenta, sem qualquer apreço por sua proteção ou pela própria imagem.\" Aperte para colocar a máscara e de novo para tirá-la, só sem ninguém a 10 blocos (jogadores, mobs não domesticados ou com nametag); depois de tirada, ela fica 20s em recarga. Numa raid ou no Nether ela é colocada sozinha e não sai enquanto você estiver lá (a do Covarde, se também for forçada, vence). Só uma máscara fica no rosto por vez, e só valem as passivas dela. Com a Máscara do Psicopata você ataca 30% mais rápido, todo golpe seu põe fogo no alvo por 4s e cada ataque carregado vem com um segundo golpe da mão secundária, com o dano e os encantamentos do que estiver nela. Em troca, sua armadura vale metade e você perde todo bônus de velocidade que não venha de efeitos (a corrida continua). Num raio de 10 blocos, criaturas passivas não domesticadas fogem de você, as neutras ficam hostis e as hostis que te enxergarem largam quem estiverem atacando para vir atrás de você. Aldeões que te virem ficam irritados (trocas mais caras por um tempo) e golens de ferro te atacam. Endermen, piglins zumbis e criaturas com nametag não são afetados."
+}

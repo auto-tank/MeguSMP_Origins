@@ -1,0 +1,12 @@
+{
+  "powers": [
+    "drismp:oath/ebalon"
+  ],
+  "icon": {
+    "id": "drismp:divine_apple_ebalon"
+  },
+  "order": 3,
+  "impact": 0,
+  "name": "Ebalon",
+  "description": "Devoção ao Soberano das Águas Ebalon."
+}

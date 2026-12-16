@@ -1,6 +1,20 @@
 {
+  "unchoosable": true,
   "powers": [
-    "drismp:tests/blood_drain_circle"
+    "drismp:tests/plasma_bite",
+    "drismp:tests/plasma_bite_cooldown",
+    "drismp:tests/sun_burn",
+    "drismp:tests/sun_burn_flag"
+  ],
+  "tier_powers": [
+    {
+      "tier": 1,
+      "add": [
+        "drismp:tests/blood_drain_circle",
+        "drismp:tests/blood_sphere"
+      ],
+      "remove": []
+    }
   ],
   "icon": {
     "id": "minecraft:redstone"

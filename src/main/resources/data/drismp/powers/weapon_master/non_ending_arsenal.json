@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:trident",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_arsenal_throw"
+  },
+  "name": "Non-ending Arsenal",
+  "description": "\"Não saber o que é, nem o que já foi, lhe dá infinitas possibilidades.\" Arremessa a arma sacada do Blade Domain. Ela acerta jogadores e mobs com o mesmo dano do golpe, fica presa no alvo por 2s e cai; só você a pega de volta, passando por cima, e ela volta para o Blade Domain (sozinha depois de 20s). Se o arremesso não acertar ninguém, ela volta disponível no rodízio; acertando, conta como usada. No golpe e no arremesso: Viperidae, o Cutelo (7 de dano) dá Veneno II por 3s; Obscura, o Machado (9) dá Cegueira e sons de caverna por 3s; Igna, a Claymore (10) põe fogo por 3s. Na mão: Arashi, a Lança (7), dá Velocidade II e Salto I; Nereid, a Adaga (5), cura 2 corações e dá 5 de absorção por 2 minutos ao ser sacada (uma vez por rodada)."
+}

@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:multiple",
+  "marker": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "drismp:encrid",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "name": "Filho das Profundezas",
+  "description": "\"Uma passiva permanente ativada pela pressão do subsolo e pela dieta cavernícola do personagem.\" Dentro de uma caverna seus sentidos se aguçam: você tem Pressa I e +15% de velocidade de movimento. Vale nos biomas de caverna (Cavernas Exuberantes, de Espeleotemas, Escuridão Profunda e os de outros mods) ou com pelo menos 5 blocos de terreno acima e quase nenhuma luz do céu chegando; perto da boca da caverna ou num desfiladeiro aberto ainda não vale. Ao comer Bagas Brilhantes ou Ensopado de Cogumelos, em qualquer lugar, você recebe 40% a mais da fome e da saturação deles e Resistência I por 6s."
+}

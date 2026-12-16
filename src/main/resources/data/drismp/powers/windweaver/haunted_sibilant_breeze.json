@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:wind_charge",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_haunted_breeze"
+  },
+  "name": "Haunted Sibilant Breeze",
+  "description": "\"The wind blows ominously, laden with aversion and repulsion toward those who harbor hatred for the wielder of the ability.\" Você canaliza por 2s enquanto os ventos dos quatro cantos da terra se reúnem em você. Depois eles sopram por 5s num círculo de 5 blocos ao seu redor, empurrando para fora quem estiver dentro: a cada segundo em que o vento pega alguém, ele leva 2 de dano e fica com Lentidão II por 2s. O vento não atravessa paredes nem pega aliados ou seus pets. Ao fim, você se exaure e fica com Lentidão II e Fraqueza II por 3s. Recarga: 30s."
+}

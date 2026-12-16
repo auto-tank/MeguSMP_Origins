@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:respawn_anchor",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_rift_anchor"
+  },
+  "name": "Rift Anchor",
+  "description": "Leva 3s para fixar uma âncora dimensional nos seus pés, onde você estiver ao fim desse tempo; tomar dano nesse tempo cancela. Com a âncora fixada, aperte de novo para ir até ela, sem limite de distância, desde que esteja na mesma dimensão: a âncora some e a habilidade entra em recarga de 10min. A âncora dura 1h e qualquer um pode quebrá-la."
+}

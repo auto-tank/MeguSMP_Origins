@@ -1,0 +1,15 @@
+{
+  "order": 3,
+  "name": "Oath",
+  "origins": [
+    "drismp:oath_caelum",
+    "drismp:oath_gaia",
+    "drismp:oath_ebalon",
+    "drismp:oath_mephistopheles",
+    "drismp:oath_ender_goddess"
+  ],
+  "allow_random": false,
+  "auto_choose": false,
+  "hidden": true,
+  "enabled": true
+}

@@ -1,0 +1,8 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "drismp:lord_of_the_depths",
+  "amount": 1.0,
+  "operation": "add_value",
+  "name": "Senhor das Profundezas",
+  "description": "\"A escuridão das ruínas nunca foi motivo de medo. Onde outros enxergam apenas sombras, o herdeiro reconhece o caminho, identifica os sons das máquinas e encontra segurança na pedra que o cerca.\" Dentro de uma caverna você tem Visão Noturna. Vale nos biomas de caverna (Cavernas Exuberantes, de Espeleotemas, Escuridão Profunda e os de outros mods) ou com pelo menos 5 blocos de terreno acima e quase nenhuma luz do céu chegando; perto da boca da caverna ou num desfiladeiro aberto ainda não vale. Ao sair, a visão some."
+}

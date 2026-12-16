@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:wither_rose",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_fragmentado_overload"
+  },
+  "name": "Além do Limite",
+  "description": "\"Esse corpo não é meu, então por que poupá-lo?\" Só num corpo de mob tomado pela Errante. Aperte para forçar o corpo além do limite: ele solta a fumaça do Wither e você ganha Força I e Resistência I, mas o corpo começa uma contagem de 30 minutos (no relógio acima da fome). Aperte de novo para Força II e Resistência II, mas o tempo que falta cai 75%. Aperte mais uma vez para Força III e Resistência III, mas o corpo só aguenta mais exatamente 10s. Quando o tempo acaba, o corpo explode e vira pó: o mob morre de verdade e você volta a ser espírito. Sair do corpo antes disso também o reduz a pó."
+}

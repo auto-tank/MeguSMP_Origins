@@ -1,0 +1,20 @@
+{
+  "type": "neoorigins:persistent_effect",
+  "toggleable": false,
+  "condition": {
+    "type": "neoorigins:and",
+    "conditions": [
+      { "type": "neoorigins:has_effect", "effect": "drismp:wet" },
+      { "type": "neoorigins:not", "condition": { "type": "neoorigins:creative_mode" } }
+    ]
+  },
+  "ambient": false,
+  "show_particles": false,
+  "show_icon": true,
+  "effects": [
+    { "effect": "minecraft:slowness", "amplifier": 2 },
+    { "effect": "minecraft:poison", "amplifier": 0 }
+  ],
+  "name": "A água foi seu único erro de cálculo",
+  "description": "Como Ícaro caiu, e você, ainda humano, tinha medo do mar, agora como android você não pode encostar na água: dentro dela ou na chuva a céu aberto (mesmo montado) você recebe Lentidão III e Veneno I até sair. Neve não conta."
+}

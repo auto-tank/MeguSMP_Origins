@@ -1,0 +1,24 @@
+{
+  "type": "neoorigins:persistent_effect",
+  "toggleable": false,
+  "condition": {
+    "type": "neoorigins:and",
+    "conditions": [
+      { "type": "neoorigins:time_of_day", "comparison": "<", "compare_to": 12000 },
+      { "type": "neoorigins:exposed_to_sky" },
+      { "type": "neoorigins:weather", "state": "clear" },
+      { "type": "neoorigins:not", "condition": { "type": "neoorigins:passenger" } },
+      { "type": "neoorigins:not", "condition": { "type": "neoorigins:in_water" } },
+      { "type": "neoorigins:not", "condition": { "type": "neoorigins:creative_mode" } }
+    ]
+  },
+  "ambient": false,
+  "show_particles": false,
+  "show_icon": true,
+  "effects": [
+    { "effect": "minecraft:weakness", "amplifier": 2 },
+    { "effect": "minecraft:mining_fatigue", "amplifier": 1 }
+  ],
+  "name": "Existência Alheia",
+  "description": "A luz do sol traz extremo desconforto, dores de cabeça e desatenção. Sob o sol direto você recebe Fraqueza III e Fadiga de Mineração II. Sombra, chuva ou água te protegem."
+}

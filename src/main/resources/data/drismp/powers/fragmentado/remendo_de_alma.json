@@ -1,0 +1,8 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "drismp:soul_mend",
+  "amount": 1.0,
+  "operation": "add_value",
+  "name": "Remendo de Alma",
+  "description": "\"Cada vida que se apaga é um pedaço a menos que me falta.\" Só num corpo tomado pela Errante (na versão física ou na de mob): ao derrubar um jogador (quando ele cai, esperando ser reanimado), o Fragmentado recupera 3 corações; ao matar um mob, 1 coração e meio."
+}

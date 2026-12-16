@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:spyglass",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_icarus_knowledge"
+  },
+  "name": "O conhecimento é o seu sol",
+  "description": "\"Você é uma réplica, só um android com o nome de um conto mitológico, mas um dia você já foi um humano que se via como Ícarus. Procurava sempre mais e mais conhecimento, pesquisou sobre fontes de energia incríveis, fez experimentos horríveis, modificou até a sua mente de forma irreversível e acabou sendo apenas uma ferramenta. Foi transformado em um android, a melhor ferramenta possível: agora você tem o corpo mais maleável e útil do mundo, mas pra quê? Você é só algo descartável.\" Por 2min30s toda criatura viva a até 32 blocos fica com contorno dourado, inclusive através de paredes, e só você vê. Ao acabar, o preço: 30s de Cegueira, enxergando só uns 4 blocos. Recarga: 3 min a partir do uso."
+}
