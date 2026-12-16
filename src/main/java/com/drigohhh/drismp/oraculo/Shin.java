@@ -15,6 +15,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -25,6 +28,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -39,12 +43,14 @@ import java.util.UUID;
 // Shin (skill 1 do Oráculo do Indicador; o poder do NeoOrigins só roda /drismp_shin): a barra dourada, de 0 a 100%, em
 // cima da fileira de fome (ShinClient).
 // - Enche com os golpes dados e recebidos (corpo a corpo ou projétil) de jogadores e mobs, menos aliados (FTB Teams,
-//   MediadorAllies): 2% por coração de dano.
+//   MediadorAllies): 2% por coração de dano e, desligado, mais 4% por golpe carregado (blowBonus). O dano conta depois da
+//   armadura: sem esse valor fixo, contra alguém bem protegido a barra quase não andava. Ligado ele não vale, senão uma
+//   arma rápida sustentaria o Shin para sempre.
 // - Desligado, cai 1% por segundo; cada golpe pausa essa queda por 5s.
 // - Com pelo menos 50%, a tecla liga o Shin (não dá para desligar): a aura dourada (desenhada pelo ShinClient) e a barra
 //   sendo consumida cada vez mais rápido (cheia dura ~30s; ligado na metade, ~18s). Os golpes continuam enchendo, mas
-//   não pausam o consumo. Força e Resistência I, que sobem para II com 10 corações de dano recebido desde que ligou e
-//   para III com 25.
+//   não pausam o consumo. Três níveis, pelo dano dado e recebido desde que ligou: Força e Resistência I; as duas II com 5
+//   corações; e, com 12, também Velocidade I.
 // - A barra zerando com ele ligado: Fraqueza I e Mining Fatigue I por 30s e 1 minuto de cansaço em que a barra não
 //   enche. O relógio do Shin acima da fome mostra o cansaço (SkillClock.SHIN).
 // - Morrer zera a barra e desliga o Shin, sem o cansaço (o que já havia de cansaço continua).
@@ -60,6 +66,10 @@ public final class Shin {
 
     // 2% por coração = 1% por ponto de vida
     private static final double GAIN_PER_DAMAGE = 1.0;
+    // Só desligado: 4% a mais por golpe dado ou recebido
+    private static final double GAIN_PER_BLOW = 4.0;
+    // A partir desta carga do ataque um golpe de jogador conta como carregado (a mesma do crítico vanilla)
+    private static final float CHARGED = 0.9f;
     // Desligado: 1% por segundo, pausado por 5s depois de cada golpe
     private static final int PAUSE_TICKS = 5 * 20;
     private static final int IDLE_STEP_TICKS = 20;
@@ -70,9 +80,9 @@ public final class Shin {
     // A barra cai em passos de 1% (para não mandar o atributo ao cliente todo tick)
     private static final double DRAIN_STEP = 1.0;
 
-    // Os níveis de Força e Resistência: dano recebido (em pontos de vida) desde que ligou para o II e o III
-    private static final double TIER_2_DAMAGE = 10 * 2.0;
-    private static final double TIER_3_DAMAGE = 25 * 2.0;
+    // Os níveis: dano dado e recebido (em pontos de vida) desde que ligou para o II e o III
+    private static final double TIER_2_DAMAGE = 5 * 2.0;
+    private static final double TIER_3_DAMAGE = 12 * 2.0;
     // Renovados a cada segundo: acabam logo depois que o Shin acaba
     private static final int BUFF_TICKS = 40;
     private static final int BUFF_REFRESH_TICKS = 20;
@@ -138,7 +148,7 @@ public final class Shin {
     private static void activate(ServerPlayer player) {
         setState(player, ACTIVE);
         player.setData(OraculoRegistry.SHIN_ACTIVE_TICKS, 0);
-        player.setData(OraculoRegistry.SHIN_DAMAGE_TAKEN, 0.0);
+        player.setData(OraculoRegistry.SHIN_DAMAGE_TRADED, 0.0);
         DRAIN_DEBT.remove(player.getUUID());
         applyBuffs(player, 1);
         announce(player, SoundEvents.BEACON_POWER_SELECT, 1.4f);
@@ -162,9 +172,10 @@ public final class Shin {
     private static void endActive(ServerPlayer player) {
         DRAIN_DEBT.remove(player.getUUID());
         player.setData(OraculoRegistry.SHIN_ACTIVE_TICKS, 0);
-        player.setData(OraculoRegistry.SHIN_DAMAGE_TAKEN, 0.0);
+        player.setData(OraculoRegistry.SHIN_DAMAGE_TRADED, 0.0);
         removeBuff(player, MobEffects.DAMAGE_BOOST);
         removeBuff(player, MobEffects.DAMAGE_RESISTANCE);
+        removeBuff(player, MobEffects.MOVEMENT_SPEED);
     }
 
     // Todos por perto ouvem
@@ -174,14 +185,18 @@ public final class Shin {
 
     // ===== Os buffs =====
 
-    private static int tier(double damageTaken) {
-        return damageTaken >= TIER_3_DAMAGE ? 3 : damageTaken >= TIER_2_DAMAGE ? 2 : 1;
+    private static int tier(double damageTraded) {
+        return damageTraded >= TIER_3_DAMAGE ? 3 : damageTraded >= TIER_2_DAMAGE ? 2 : 1;
     }
 
     // Ambientes (como os do sinalizador), sem partículas (a aura já está lá) e com o ícone
     private static void applyBuffs(ServerPlayer player, int tier) {
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, BUFF_TICKS, tier - 1, true, false, true));
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, BUFF_TICKS, tier - 1, true, false, true));
+        int amplifier = Math.min(tier, 2) - 1;
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, BUFF_TICKS, amplifier, true, false, true));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, BUFF_TICKS, amplifier, true, false, true));
+        if (tier >= 3) {
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BUFF_TICKS, 0, true, false, true));
+        }
     }
 
     // Só tira o que parece ser do Shin (ambiente e curto), e não uma poção ou um sinalizador
@@ -195,20 +210,41 @@ public final class Shin {
 
     // ===== Os golpes =====
 
+    // O dano que entrou, contando o que os corações dourados seguraram (getNewDamage já vem sem eles)
+    static float landed(LivingDamageEvent.Post event) {
+        return event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION);
+    }
+
+    // O ataque dele está carregado (durante o próprio golpe: a carga só zera no fim dele)
+    static boolean isCharged(Player attacker) {
+        return attacker.getAttackStrengthScale(0.5f) > CHARGED;
+    }
+
+    // O golpe dá os 4% fixos: corpo a corpo (carregado, se for de um jogador) ou projétil. Espinhos, fogo e afins não
+    private static double blowBonus(DamageSource source) {
+        if (source.is(DamageTypeTags.IS_PROJECTILE)) {
+            return GAIN_PER_BLOW;
+        }
+        if (!source.isDirect() || source.is(DamageTypes.THORNS)) {
+            return 0.0;
+        }
+        return source.getEntity() instanceof Player attacker && !isCharged(attacker) ? 0.0 : GAIN_PER_BLOW;
+    }
+
     @SubscribeEvent
     public static void onDamage(LivingDamageEvent.Post event) {
         LivingEntity victim = event.getEntity();
-        float damage = event.getNewDamage();
+        float damage = landed(event);
         if (victim.level().isClientSide || damage <= 0) {
             return;
         }
         Entity attacker = event.getSource().getEntity();
         if (victim instanceof ServerPlayer player && isOraculo(player) && attacker instanceof LivingEntity hitter
                 && counts(player, hitter)) {
-            hit(player, damage, true);
+            hit(player, damage, event.getSource());
         }
         if (attacker instanceof ServerPlayer player && isOraculo(player) && counts(player, victim)) {
-            hit(player, damage, false);
+            hit(player, damage, event.getSource());
         }
     }
 
@@ -217,25 +253,29 @@ public final class Shin {
         return other != player && (other instanceof Mob || other instanceof Player) && !MediadorAllies.isAlly(player, other);
     }
 
-    private static void hit(ServerPlayer player, double damage, boolean received) {
+    private static void hit(ServerPlayer player, double damage, DamageSource source) {
         int state = state(player);
         if (state == TIRED) {
             return;
         }
+        double gain = damage * GAIN_PER_DAMAGE;
         if (state == ACTIVE) {
-            if (received) {
-                double before = player.getData(OraculoRegistry.SHIN_DAMAGE_TAKEN);
-                double after = before + damage;
-                player.setData(OraculoRegistry.SHIN_DAMAGE_TAKEN, after);
-                if (tier(after) > tier(before)) {
-                    applyBuffs(player, tier(after));
-                    announce(player, SoundEvents.BEACON_POWER_SELECT, 1.0f + 0.3f * tier(after));
-                }
+            double before = player.getData(OraculoRegistry.SHIN_DAMAGE_TRADED);
+            double after = before + damage;
+            player.setData(OraculoRegistry.SHIN_DAMAGE_TRADED, after);
+            if (tier(after) > tier(before)) {
+                applyBuffs(player, tier(after));
+                announce(player, SoundEvents.BEACON_POWER_SELECT, 1.0f + 0.3f * tier(after));
             }
         } else {
-            player.setData(OraculoRegistry.SHIN_LAST_HIT, player.level().getGameTime());
+            long now = player.level().getGameTime();
+            // Uma vez por tick: os outros alvos da varredura são o mesmo golpe
+            if (player.getData(OraculoRegistry.SHIN_LAST_HIT) != now) {
+                gain += blowBonus(source);
+            }
+            player.setData(OraculoRegistry.SHIN_LAST_HIT, now);
         }
-        setShin(player, shin(player) + damage * GAIN_PER_DAMAGE);
+        setShin(player, shin(player) + gain);
     }
 
     // ===== O tick =====
@@ -296,7 +336,7 @@ public final class Shin {
             return;
         }
         if (ticks % BUFF_REFRESH_TICKS == 0) {
-            applyBuffs(player, tier(player.getData(OraculoRegistry.SHIN_DAMAGE_TAKEN)));
+            applyBuffs(player, tier(player.getData(OraculoRegistry.SHIN_DAMAGE_TRADED)));
         }
     }
 

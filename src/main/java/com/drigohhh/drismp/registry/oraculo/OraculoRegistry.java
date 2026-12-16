@@ -78,8 +78,8 @@ public class OraculoRegistry {
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT, ticks -> ticks != 0).build()
     );
 
-    // Dano recebido (em pontos de vida) desde que o Shin ligou: decide o nível de Força e Resistência
-    public static final Supplier<AttachmentType<Double>> SHIN_DAMAGE_TAKEN = ATTACHMENTS.register(
+    // Dano dado e recebido (em pontos de vida) desde que o Shin ligou: decide o nível dele (Shin.tier)
+    public static final Supplier<AttachmentType<Double>> SHIN_DAMAGE_TRADED = ATTACHMENTS.register(
             "shin_damage_taken",
             () -> AttachmentType.builder(() -> 0.0).serialize(Codec.DOUBLE, damage -> damage != 0.0).build()
     );

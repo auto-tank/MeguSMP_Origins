@@ -21,6 +21,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
@@ -36,13 +37,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-// Execução (passiva do Oráculo do Indicador): golpes corpo a corpo com as armas do Caduceus (CaduceusWeapon) em jogadores
+// Execução (passiva do Oráculo do Indicador): golpes corpo a corpo carregados (Shin.isCharged) com as armas do Caduceus (CaduceusWeapon) em jogadores
 // e mobs (menos aliados, ver MediadorAllies) somam stacks, até 5. Cheios, ficam carregados e o próximo golpe com uma arma
 // dispara o efeito dela (e os stacks zeram):
 // - Escudo: um dash de ~4 blocos para frente que dá 4 de dano e empurra quem estiver no caminho;
 // - Machadinha: Sangramento (BleedingEffect) no alvo por 5s;
-// - Rapieira: +30% de velocidade de ataque por 8s;
-// - Foice: o golpe ignora a armadura do alvo (o escudo dele bloqueia normalmente).
+// - Rapieira: +2 de dano por 8s, com ela na mão (velocidade de ataque não ajudaria: ela já bate no ritmo da
+//   invulnerabilidade do alvo, um golpe a cada meio segundo);
+// - Foice: o golpe ignora metade da armadura do alvo (o escudo dele bloqueia normalmente) e tira no máximo 7 corações de um
+//   jogador, para um crítico com Força não matar de uma vez.
+// Um golpe sem carga não soma stack nem gasta a Execução: clicar sem parar não adianta.
 // Cada golpe conta uma vez (os outros alvos da varredura não somam). Trocar de arma mantém os stacks; 10s sem acertar e
 // eles zeram. Os stacks ficam no valor base de um atributo
 // sincronizado: o cliente desenha os pontinhos embaixo da mira com eles (CaduceusClient).
@@ -63,8 +67,12 @@ public final class Execution {
 
     // Rapieira
     private static final int RAPIER_TICKS = 8 * 20;
-    private static final double RAPIER_SPEED = 0.3;
+    private static final double RAPIER_DAMAGE = 2.0;
     private static final ResourceLocation RAPIER_ID = ResourceLocation.fromNamespaceAndPath(DriSMP.MODID, "execution_rapier");
+
+    // Foice: quanto da armadura do alvo ainda vale e o máximo de dano num jogador, em pontos de vida
+    private static final float SCYTHE_ARMOR_LEFT = 0.5f;
+    private static final float SCYTHE_MAX_PLAYER_DAMAGE = 14.0f;
 
     // Só no servidor: os dashes em andamento e o fim do bônus da Rapieira
     private static final class Dash {
@@ -96,31 +104,45 @@ public final class Execution {
 
     // ===== Os golpes =====
 
-    // Um golpe corpo a corpo do Oráculo, com uma arma do Caduceus na mão, num jogador ou mob que não é aliado: a arma, ou
-    // null se o golpe não conta
+    // Um golpe corpo a corpo carregado do Oráculo, com uma arma do Caduceus na mão, num jogador ou mob que não é aliado: a
+    // arma, ou null se o golpe não conta
     private static CaduceusWeapon countingWeapon(DamageSource source, LivingEntity victim) {
         Entity attacker = source.getEntity();
         if (dashing || !(attacker instanceof ServerPlayer player) || source.getDirectEntity() != player
                 || !Shin.isOraculo(player) || victim == player || !(victim instanceof Mob || victim instanceof Player)
-                || MediadorAllies.isAlly(player, victim)) {
+                || !Shin.isCharged(player) || MediadorAllies.isAlly(player, victim)) {
             return null;
         }
         return CaduceusPiece.weaponOf(player.getMainHandItem());
     }
 
-    // Foice carregada: a armadura do alvo não conta (antes da conta da armadura; os stacks só zeram se o golpe acertar)
+    // Este golpe é a Execução da Foice (os stacks só zeram depois, se ele acertar)
+    private static boolean isScytheExecution(DamageSource source, LivingEntity victim) {
+        return countingWeapon(source, victim) == CaduceusWeapon.SCYTHE && isCharged((Player) source.getEntity());
+    }
+
+    // Foice: a armadura do alvo só segura metade do que seguraria
     @SubscribeEvent
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (countingWeapon(event.getSource(), event.getEntity()) == CaduceusWeapon.SCYTHE
-                && isCharged((Player) event.getSource().getEntity())) {
-            event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reduction) -> 0.0f);
+        if (isScytheExecution(event.getSource(), event.getEntity())) {
+            event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reduction) -> reduction * SCYTHE_ARMOR_LEFT);
+        }
+    }
+
+    // Foice: o limite num jogador, contando os corações dourados. LOWEST: depois dos outros mods
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDamagePre(LivingDamageEvent.Pre event) {
+        if (event.getEntity() instanceof Player victim && event.getNewDamage() > SCYTHE_MAX_PLAYER_DAMAGE
+                && isScytheExecution(event.getSource(), victim)) {
+            event.setNewDamage(SCYTHE_MAX_PLAYER_DAMAGE);
         }
     }
 
     @SubscribeEvent
     public static void onDamage(LivingDamageEvent.Post event) {
         LivingEntity victim = event.getEntity();
-        if (event.getNewDamage() <= 0) {
+        // Segurado pelos corações dourados também acertou (senão a Execução carregada se repetiria de graça até furá-los)
+        if (Shin.landed(event) <= 0) {
             return;
         }
         CaduceusWeapon weapon = countingWeapon(event.getSource(), victim);
@@ -158,12 +180,7 @@ public final class Execution {
                         SoundSource.PLAYERS, 1.0f, 0.7f);
             }
             case RAPIER -> {
-                AttributeInstance speed = player.getAttribute(Attributes.ATTACK_SPEED);
-                if (speed != null) {
-                    speed.removeModifier(RAPIER_ID);
-                    speed.addTransientModifier(new AttributeModifier(RAPIER_ID, RAPIER_SPEED,
-                            AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-                }
+                // O dano a mais é posto e tirado em rapierTick
                 RAPIER_END.put(player.getUUID(), player.level().getGameTime() + RAPIER_TICKS);
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
                         SoundSource.PLAYERS, 1.0f, 1.6f);
@@ -229,10 +246,7 @@ public final class Execution {
                 DASHES.remove(player.getUUID());
             }
         }
-        Long rapierEnd = RAPIER_END.get(player.getUUID());
-        if (rapierEnd != null && now >= rapierEnd) {
-            endRapier(player);
-        }
+        rapierTick(player, now);
         // O relógio do mundo pode ter voltado: o último golpe nunca fica no futuro (senão os stacks não zeravam mais)
         SkillClocks.clampStoredTime(player, OraculoRegistry.EXECUTION_LAST_HIT, 0);
         if (stacks(player) > 0 && (!Shin.isOraculo(player)
@@ -241,11 +255,26 @@ public final class Execution {
         }
     }
 
-    private static void endRapier(ServerPlayer player) {
-        RAPIER_END.remove(player.getUUID());
-        AttributeInstance speed = player.getAttribute(Attributes.ATTACK_SPEED);
-        if (speed != null) {
-            speed.removeModifier(RAPIER_ID);
+    // O bônus da Rapieira vale pelos 8s, e só enquanto ela está na mão (não vai para outra arma)
+    private static void rapierTick(ServerPlayer player, long now) {
+        Long end = RAPIER_END.get(player.getUUID());
+        if (end != null && now >= end) {
+            RAPIER_END.remove(player.getUUID());
+            end = null;
+        }
+        AttributeInstance damage = player.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (damage == null) {
+            return;
+        }
+        boolean wanted = end != null && Shin.isOraculo(player)
+                && CaduceusPiece.weaponOf(player.getMainHandItem()) == CaduceusWeapon.RAPIER;
+        if (wanted != damage.hasModifier(RAPIER_ID)) {
+            if (wanted) {
+                damage.addTransientModifier(new AttributeModifier(RAPIER_ID, RAPIER_DAMAGE,
+                        AttributeModifier.Operation.ADD_VALUE));
+            } else {
+                damage.removeModifier(RAPIER_ID);
+            }
         }
     }
 
