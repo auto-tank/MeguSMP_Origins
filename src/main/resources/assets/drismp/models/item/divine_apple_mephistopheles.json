@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "drismp:item/divine_apple_mephistopheles"
+  }
+}

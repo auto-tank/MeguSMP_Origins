@@ -1,0 +1,19 @@
+{
+  "type": "neoorigins:multiple",
+  "heart": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "drismp:corrupted_heart",
+    "amount": 1.0,
+    "operation": "add_value"
+  },
+  "no_food": {
+    "type": "neoorigins:food_restriction",
+    "item_tag": "drismp:sculk_demon_foods",
+    "mode": "whitelist"
+  },
+  "no_regen": {
+    "type": "neoorigins:no_natural_regen"
+  },
+  "name": "Coração Corrompido",
+  "description": "Você não come: sua fome é uma fileira de almas. Cada criatura com pelo menos 5 corações de vida que você mata deixa almas no seu Coração (1 a cada 10 de vida máxima dela, até 105), que enchem a fileira e depois ficam guardadas. Correr, pular e lutar gastam primeiro as almas guardadas. Quanto mais almas carrega, mais forte fica: +meio coração de vida a cada 10 almas e +0,1 de dano a cada 5. Sua vida não se regenera sozinha: com a fileira cheia, as almas guardadas curam como a saciedade de quem acabou de comer (1 coração por segundo, gastando 3 almas por coração). Ao morrer as almas se perdem."
+}

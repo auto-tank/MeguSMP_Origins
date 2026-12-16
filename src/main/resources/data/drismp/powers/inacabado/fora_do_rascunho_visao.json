@@ -1,0 +1,8 @@
+{
+  "type": "neoorigins:prevent_entity_render",
+  "entity_condition": {
+    "type": "neoorigins:constant",
+    "value": true
+  },
+  "hidden": true
+}

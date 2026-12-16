@@ -1,0 +1,14 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "drismp:windweaver/haunted_sibilant_breeze",
+    "drismp:windweaver/marca"
+  ],
+  "icon": {
+    "id": "minecraft:wind_charge"
+  },
+  "order": 10,
+  "impact": 2,
+  "name": "Windweaver",
+  "description": "Os ventos dos quatro cantos da terra atendem ao seu chamado, protegendo seu mestre e repelindo quem o odeia."
+}

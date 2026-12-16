@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:multiple",
+  "marker": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "drismp:elder_dragon",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "name": "Ancient Knowledge",
+  "description": "\"The Elder Dragon acknowledges its evolution.\" Após o pacto com os Dragões Ancestrais, você sela o seu destino a essas entidades primordiais e adquire sabedoria avançada em técnicas de guerrilha: a cada 10 níveis, a Ignidraco ganha +1 de dano. Pelo alto ego do Dragão, você não consegue usar a mesa de encantamentos."
+}

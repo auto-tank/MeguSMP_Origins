@@ -1,0 +1,12 @@
+{
+  "order": 4,
+  "name": "Raça",
+  "origins": [
+    "drismp:race_angel",
+    "drismp:race_angel_lore"
+  ],
+  "allow_random": false,
+  "auto_choose": false,
+  "hidden": true,
+  "enabled": true
+}

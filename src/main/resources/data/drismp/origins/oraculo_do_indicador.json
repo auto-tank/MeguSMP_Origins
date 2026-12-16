@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "drismp:oraculo_do_indicador/shin",
+    "drismp:oraculo_do_indicador/caduceus",
+    "drismp:oraculo_do_indicador/execucao",
+    "drismp:oraculo_do_indicador/marca"
+  ],
+  "icon": {
+    "id": "drismp:caduceus"
+  },
+  "order": 25,
+  "impact": 3,
+  "name": "Oráculo do Indicador",
+  "description": "Um oráculo dourado que luta com o Shin, uma aura de cansaço mental, e com o Caduceus, um cabo de arma que molda metal líquido em armas."
+}

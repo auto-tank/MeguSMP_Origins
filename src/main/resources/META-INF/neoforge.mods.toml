@@ -41,12 +41,15 @@ displayName="${mod_name}" #mandatory
 # A text field displayed in the mod UI
 #credits="" #optional
 
+# Valores novos em enums do vanilla, criados pelo NeoForge: a pose de braços do Mindless Dungeon (MindlessDungeonClient)
+enumExtensions="META-INF/enumextensions.json"
+
 # The authors of the mod, displayed in the mod UI (optional)
-authors="Drigohhh"
+authors="drigohhh"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Mod para de biblioteca e entidades do origins para o modpack do SMP do drigo.
+Addon do NeoOrigins com as classes, poderes e entidades do modpack do SMP do drigo.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
@@ -83,6 +86,30 @@ file="META-INF/accesstransformer.cfg"
     type="required"
     # This version range declares a minimum of the current minecraft version up to but not including the next major version
     versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+# DriSMP é um addon do NeoOrigins: os poderes e origens em data/ só funcionam com ele
+[[dependencies.${mod_id}]]
+    modId="neoorigins"
+    type="required"
+    versionRange="${neoorigins_version_range}"
+    ordering="AFTER"
+    side="BOTH"
+
+# Customizable Player Models: modelo da forma de coração do Pinóquio (ver CpmCompat)
+[[dependencies.${mod_id}]]
+    modId="cpm"
+    type="required"
+    versionRange="${cpm_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+# FTB Teams: os aliados da Partícula de Deus (opcional; sem ele, cada jogador é o próprio time, ver FtbTeamsCompat)
+[[dependencies.${mod_id}]]
+    modId="ftbteams"
+    type="optional"
+    versionRange="${ftb_teams_version_range}"
     ordering="NONE"
     side="BOTH"
 

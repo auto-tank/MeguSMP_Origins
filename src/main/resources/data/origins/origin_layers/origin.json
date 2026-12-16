@@ -1,6 +1,32 @@
 {
   "replace": false,
   "origins": [
-    "drismp:vampirotest"
+    "drismp:vampirotest",
+    "drismp:monarca_espectral",
+    "drismp:inacabado",
+    "drismp:abysswalker",
+    "drismp:sculk_demon",
+    "drismp:tecelao_das_ilusoes",
+    "drismp:pinoquio",
+    "drismp:maskeman",
+    "drismp:dwemer",
+    "drismp:windweaver",
+    "drismp:fragmentado",
+    "drismp:phantom_fantasia",
+    "drismp:weapon_master",
+    "drismp:replica_icarus",
+    "drismp:particula_de_deus",
+    "drismp:mediador_fundamental",
+    "drismp:bruxa_coracao",
+    "drismp:chooser_of_the_elder_dragon",
+    "drismp:interprete_dos_ventos",
+    "drismp:encrid",
+    "drismp:aversao_e_zelo",
+    "drismp:clown_town",
+    "drismp:fragmento_do_dragao",
+    "drismp:olajones",
+    "drismp:oraculo_do_indicador",
+    "drismp:dark_slayer",
+    "drismp:skyborn"
   ]
 }

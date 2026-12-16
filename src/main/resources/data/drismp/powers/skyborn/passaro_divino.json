@@ -1,0 +1,7 @@
+{
+  "type": "neoorigins:elytra_flight",
+  "render_elytra": "always",
+  "texture_location": "drismp:textures/entity/white_elytra.png",
+  "name": "Pássaro Divino",
+  "description": "\"Seu ninho é os céus.\" Você tem asas brancas sempre nas costas, como uma elytra que nunca sai (nem com armadura) e nunca quebra."
+}

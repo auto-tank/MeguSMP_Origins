@@ -1,0 +1,46 @@
+{
+  "type": "neoorigins:multiple",
+  "hidden": true,
+  "scale": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:generic.scale",
+    "amount": -0.3333,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "step_height": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:generic.step_height",
+    "amount": -0.3333,
+    "operation": "add_multiplied_base",
+    "hidden": true
+  },
+  "jump": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:generic.jump_strength",
+    "amount": -0.04,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "entity_reach": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:player.entity_interaction_range",
+    "amount": -0.3,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "block_reach": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:player.block_interaction_range",
+    "amount": -0.45,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "safe_fall": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:generic.safe_fall_distance",
+    "amount": -0.3,
+    "operation": "add_value",
+    "hidden": true
+  }
+}

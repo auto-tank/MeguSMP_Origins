@@ -1,0 +1,42 @@
+{
+  "type": "neoorigins:multiple",
+  "name": "Rattuforme",
+  "description": "\"Tu é um rato mané.\" Você tem 1/4 do tamanho normal, metade da vida, anda 15% mais rápido, gasta metade da fome e alcança 25% menos longe.",
+  "health": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:generic.max_health",
+    "amount": -0.5,
+    "operation": "add_multiplied_base",
+    "hidden": true
+  },
+  "speed": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:generic.movement_speed",
+    "amount": 0.15,
+    "operation": "add_multiplied_base",
+    "hidden": true
+  },
+  "block_reach": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:player.block_interaction_range",
+    "amount": -0.25,
+    "operation": "add_multiplied_base",
+    "hidden": true
+  },
+  "entity_reach": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:player.entity_interaction_range",
+    "amount": -0.25,
+    "operation": "add_multiplied_base",
+    "hidden": true
+  },
+  "metabolism": {
+    "type": "neoorigins:action_on_event",
+    "event": "mod_exhaustion",
+    "modifier": {
+      "operation": "multiplication",
+      "value": 0.5
+    },
+    "hidden": true
+  }
+}

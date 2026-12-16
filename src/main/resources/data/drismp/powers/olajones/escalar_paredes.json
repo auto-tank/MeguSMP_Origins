@@ -1,0 +1,42 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:ladder",
+  "entity_action": {
+    "type": "neoorigins:if_else",
+    "condition": {
+      "type": "neoorigins:power_active",
+      "power": "drismp:olajones/escalada_ligada"
+    },
+    "if_action": {
+      "type": "neoorigins:and",
+      "actions": [
+        {
+          "type": "neoorigins:toggle",
+          "power": "drismp:olajones/escalada_ligada",
+          "value": false
+        },
+        {
+          "type": "neoorigins:execute_command",
+          "command": "title @s actionbar {\"translate\":\"message.drismp.olajones.wall_climb_off\",\"color\":\"red\"}"
+        }
+      ]
+    },
+    "else_action": {
+      "type": "neoorigins:and",
+      "actions": [
+        {
+          "type": "neoorigins:toggle",
+          "power": "drismp:olajones/escalada_ligada",
+          "value": true
+        },
+        {
+          "type": "neoorigins:execute_command",
+          "command": "title @s actionbar {\"translate\":\"message.drismp.olajones.wall_climb_on\",\"color\":\"green\"}"
+        }
+      ]
+    }
+  },
+  "name": "Escalar Paredes",
+  "description": "\"Rato sobe por qualquer canto.\" Graças ao seu tamanho reduzido, você consegue escalar paredes. Liga e desliga a escalada (começa desligada)."
+}

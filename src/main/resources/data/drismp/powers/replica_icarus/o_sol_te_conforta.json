@@ -1,0 +1,24 @@
+{
+  "type": "neoorigins:multiple",
+  "sun": {
+    "type": "neoorigins:persistent_effect",
+    "toggleable": false,
+    "condition": {
+      "type": "neoorigins:and",
+      "conditions": [
+        { "type": "neoorigins:dimension", "dimension": "minecraft:overworld" },
+        { "type": "neoorigins:time_of_day", "comparison": "<", "compare_to": 12000 },
+        { "type": "neoorigins:exposed_to_sky" },
+        { "type": "neoorigins:weather", "state": "clear" }
+      ]
+    },
+    "ambient": false,
+    "show_particles": false,
+    "show_icon": true,
+    "effects": [
+      { "effect": "minecraft:saturation", "amplifier": 0 }
+    ]
+  },
+  "name": "O sol te conforta como o ventre de uma mãe",
+  "description": "Sob o sol (de dia, a céu aberto e sem chuva) você recebe Saturação. À noite, sob a lua ou a escuridão, você recebe Fome e Lentidão I com qualquer tempo e qualquer luz por perto: só escapa debaixo de um teto, como dentro de casa. Só vale no mundo normal."
+}

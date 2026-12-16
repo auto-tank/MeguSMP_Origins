@@ -1,0 +1,13 @@
+{
+  "powers": [
+    "drismp:anjo/cordeiro_de_deus",
+    "drismp:anjo/construto"
+  ],
+  "icon": {
+    "id": "minecraft:totem_of_undying"
+  },
+  "order": 2,
+  "impact": 0,
+  "name": "Anjo de Lore",
+  "description": "Um dos Anjos de Lore do SMP: uma cópia física de um humanoide, feita pelo seu Deus."
+}

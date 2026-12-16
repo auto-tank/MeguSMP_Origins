@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:sculk_sensor",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_burrow"
+  },
+  "name": "Assombração Subterrânea",
+  "description": "Mergulha em chão escuro (nunca sob o sol) e nada sob ele, rápido, invisível, sem fazer som nem vibração e ignorado pelos mobs. Sobe degraus de 1 bloco, mas não pula, não ataca nem usa itens. Ao se mover o chão se agita, soltando pedaços do bloco por onde passa; sobre um tapete de sculk não deixa rastro e sua visão alcança 32 blocos. Dura até 20s; usar de novo ou levar dano te tira do chão. A luz, o sol ou a água te arrancam do chão. Recarga: 10s depois de emergir."
+}

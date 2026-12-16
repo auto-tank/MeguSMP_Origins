@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:multiple",
+  "marker": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "drismp:weapon_master",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "name": "A blade's a poor companion for a road trip",
+  "description": "Por causa da sua grande maestria em manusear diversas armas, com qualquer arma na mão (espadas, machados, tridente, maça e as do seu arsenal) você anda com Velocidade I e a arma bate como se tivesse 1 nível a mais de Afiação."
+}

@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:ominous_bottle",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "drismp_alcatrao"
+  },
+  "name": "O Senhor da Praia dos Mortos",
+  "description": "\"Até o aço vira piche quando a maré dos mortos sobe.\" Transforma a arma da mão (qualquer item com dano) num Alcatrão, que se come como uma maçã dourada, mas só por você (os outros podem carregá-lo). Gasta 50% da durabilidade máxima da arma; com menos que isso sobrando, ela se desfaz e o Alcatrão sai do mesmo jeito. Numa arma com piche do Emissário, não gasta durabilidade, mas o piche sai. O Alcatrão seca depressa: 1 segundo a cada 65,5 de durabilidade gasta (no mínimo 1s; de uma arma sem durabilidade, 6s), então coma logo; se secar no meio da mordida, você perde. Recarga de 20s."
+}
