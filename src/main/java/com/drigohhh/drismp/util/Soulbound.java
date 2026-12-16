@@ -1,6 +1,10 @@
 package com.drigohhh.drismp.util;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.allay.Allay;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -15,6 +19,11 @@ import java.util.function.Supplier;
 // item com ele. Só no servidor. Quem usa cuida do resto (não largar, sumir do chão, sumir com outro jogador).
 public final class Soulbound {
     private Soulbound() {}
+
+    // Quem pega o item da mão de quem clica: suporte de armadura, moldura e allay
+    public static boolean takesItems(Entity target) {
+        return target instanceof ArmorStand || target instanceof ItemFrame || target instanceof Allay;
+    }
 
     // Colocado num baú (ou em qualquer menu que não seja o inventário dele), volta para o inventário
     public static void pullBackFromMenus(ServerPlayer player, Predicate<ItemStack> bound) {

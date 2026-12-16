@@ -13,7 +13,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.HopperMenu;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
@@ -53,22 +52,22 @@ public class BladeDomainMenu extends HopperMenu {
         }
     }
 
-    private static ItemStack icon(Arsenal weapon, BladeDomain.State state) {
+    // As armas aparecem com os encantamentos delas
+    private ItemStack icon(Arsenal weapon, BladeDomain.State state) {
         Component name = Component.translatable("item.drismp." + weapon.id);
         return switch (state) {
-            case AVAILABLE -> labeled(weapon.item(), name, "Clique para sacar");
+            case AVAILABLE -> labeled(BladeDomain.createWeapon(owner, weapon), name, "Clique para sacar");
             case IN_HAND -> {
-                ItemStack stack = labeled(weapon.item(), name, "Na sua mão: clique para guardar");
+                ItemStack stack = labeled(BladeDomain.createWeapon(owner, weapon), name, "Na sua mão: clique para guardar");
                 stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
                 yield stack;
             }
-            case USED -> labeled(Items.LIGHT_GRAY_STAINED_GLASS_PANE, name, "Já usada nesta rodada: saque as outras antes");
-            case THROWN -> labeled(Items.BLACK_STAINED_GLASS_PANE, name, "Arremessada: pegue-a de volta");
+            case USED -> labeled(new ItemStack(Items.LIGHT_GRAY_STAINED_GLASS_PANE), name, "Já usada nesta rodada: saque as outras antes");
+            case THROWN -> labeled(new ItemStack(Items.BLACK_STAINED_GLASS_PANE), name, "Arremessada: pegue-a de volta");
         };
     }
 
-    private static ItemStack labeled(Item item, Component name, String hint) {
-        ItemStack stack = new ItemStack(item);
+    private static ItemStack labeled(ItemStack stack, Component name, String hint) {
         stack.set(DataComponents.ITEM_NAME, name);
         stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal(hint).withStyle(ChatFormatting.GRAY))));
         return stack;

@@ -5,6 +5,7 @@ import com.drigohhh.drismp.item.darkslayer.YamatoItem;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.network.YamatoSyncPayload;
 import com.drigohhh.drismp.registry.darkslayer.DarkSlayerRegistry;
+import com.drigohhh.drismp.util.WeaponUpgrades;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -14,7 +15,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.DecoratedPotBlock;
@@ -23,6 +23,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.GrindstoneEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
@@ -50,14 +51,15 @@ import java.util.UUID;
 // - Bigorna (como a Ignidraco): com a Yamato na mão ao abrir uma bigorna, ela pode ir para a bigorna (só lá ela pode ser
 //   pega com o mouse) e receber livros de encantamento de espada. O que sai da bigorna vira a Yamato dali em diante
 //   (TEMPLATE). Ao fechar a bigorna, ela volta para a bainha.
+// - Pedra de amolar: do mesmo jeito, ela pode ir para lá e perder os encantamentos, devolvendo XP como uma espada.
 // - Com ela na mão, a tecla 1 é o Judgement Cut; na bainha, é o Portal da Yamato (drismp_dark_slayer_skill_1, aqui).
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class Yamato {
     // Só no servidor: o espaço da hotbar em que a Yamato foi sacada, de quem está com ela fora da bainha
     private static final Map<UUID, Integer> DRAWN = new HashMap<>();
     private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
-    // Quem abriu uma bigorna com ela na mão (ela pode estar em qualquer lugar até a bigorna fechar)
-    private static final Set<UUID> IN_ANVIL = new HashSet<>();
+    // Quem abriu uma bigorna ou pedra de amolar com ela na mão (ela pode estar em qualquer lugar até o menu fechar)
+    private static final Set<UUID> UPGRADING = new HashSet<>();
     // A última Yamato mandada ao cliente de cada um (o espaço exclusivo)
     private static final Map<UUID, ItemStack> SYNCED = new HashMap<>();
     private static final int SYNC_TICKS = 10;
@@ -69,9 +71,10 @@ public final class Yamato {
         return player.getMainHandItem().getItem() instanceof YamatoItem;
     }
 
-    // A Yamato só existe na mão do dono, no espaço em que foi sacada (ou em qualquer lugar com a bigorna aberta)
+    // A Yamato só existe na mão do dono, no espaço em que foi sacada (ou em qualquer lugar com a bigorna ou a
+    // pedra de amolar aberta)
     public static boolean isValidHere(ServerPlayer player, ItemStack stack, int slot) {
-        if (IN_ANVIL.contains(player.getUUID()) && DarkSlayer.isDarkSlayer(player)) {
+        if (UPGRADING.contains(player.getUUID()) && DarkSlayer.isDarkSlayer(player)) {
             return true;
         }
         Integer drawnSlot = DRAWN.get(player.getUUID());
@@ -80,9 +83,9 @@ public final class Yamato {
                 && slot < inventory.items.size() && inventory.items.get(slot) == stack;
     }
 
-    // Nos dois lados: com a bigorna aberta a Yamato pode ser pega com o mouse
+    // Nos dois lados: com a bigorna ou a pedra de amolar aberta a Yamato pode ser pega com o mouse
     public static boolean canMoveWithMouse(Player player) {
-        return player.containerMenu instanceof AnvilMenu;
+        return WeaponUpgrades.isUpgradeMenu(player.containerMenu);
     }
 
     // A Yamato do dono como ela está (a da bigorna, ou a nova)
@@ -182,8 +185,8 @@ public final class Yamato {
 
     // Tira a Yamato de onde estiver e devolve o item guardado ao espaço dela
     private static void sheathe(ServerPlayer player, boolean withSound) {
-        if (IN_ANVIL.remove(player.getUUID())) {
-            // Saindo da bigorna: a Yamato que estiver com ele (a que saiu da bigorna, com os livros) vira a dele
+        if (UPGRADING.remove(player.getUUID())) {
+            // Saindo da bigorna ou da pedra de amolar: a Yamato que estiver com ele (a que saiu de lá) vira a dele
             adoptFromInventory(player);
         }
         Integer slot = DRAWN.remove(player.getUUID());
@@ -255,10 +258,12 @@ public final class Yamato {
         if (slot == null) {
             return;
         }
-        if (IN_ANVIL.contains(player.getUUID())) {
-            // A bigorna fechou sem o evento (desconexão do menu, por exemplo): volta para a bainha
-            if (!(player.containerMenu instanceof AnvilMenu)) {
+        if (UPGRADING.contains(player.getUUID())) {
+            // O menu fechou sem o evento (desconexão do menu, por exemplo): volta para a bainha
+            if (!WeaponUpgrades.isUpgradeMenu(player.containerMenu)) {
                 sheathe(player, false);
+            } else {
+                adoptFromInventory(player);
             }
             return;
         }
@@ -285,25 +290,25 @@ public final class Yamato {
         }
     }
 
-    // ===== Bigorna =====
+    // ===== Bigorna e pedra de amolar =====
 
-    // Bigorna aberta com a Yamato na mão: ela pode ir para a bigorna. Qualquer outro menu (baú, mochila...) a embainha.
+    // Um desses menus aberto com a Yamato na mão: ela pode ir para lá. Qualquer outro menu (baú, mochila...) a embainha.
     @SubscribeEvent
     public static void onContainerOpen(PlayerContainerEvent.Open event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !DRAWN.containsKey(player.getUUID())) {
             return;
         }
-        if (event.getContainer() instanceof AnvilMenu) {
-            IN_ANVIL.add(player.getUUID());
+        if (WeaponUpgrades.isUpgradeMenu(event.getContainer())) {
+            UPGRADING.add(player.getUUID());
         } else if (!(event.getContainer() instanceof InventoryMenu)) {
             sheathe(player, true);
         }
     }
 
-    // A bigorna já devolveu o que estava nela (para o inventário ou para o chão): a Yamato volta para a bainha
+    // O menu já devolveu o que estava nele (para o inventário ou para o chão): a Yamato volta para a bainha
     @SubscribeEvent
     public static void onContainerClose(PlayerContainerEvent.Close event) {
-        if (event.getEntity() instanceof ServerPlayer player && IN_ANVIL.contains(player.getUUID())) {
+        if (event.getEntity() instanceof ServerPlayer player && UPGRADING.contains(player.getUUID())) {
             sheathe(player, true);
         }
     }
@@ -317,24 +322,25 @@ public final class Yamato {
         }
     }
 
-    // Garantia ao fechar a bigorna (se o evento acima não vier, por algum mod): a Yamato que estiver no inventário ou no
-    // cursor é a que ele quer manter
+    // Pegou o resultado da pedra de amolar: a Yamato já fica sem os encantamentos aqui, junto com o XP (ver
+    // WeaponUpgrades). LOWEST: depois dos mods que cancelam o evento
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onGrindstoneTake(GrindstoneEvent.OnTakeItem event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || !DarkSlayer.isDarkSlayer(player)) {
+            return;
+        }
+        ItemStack input = event.getTopItem().getItem() instanceof YamatoItem ? event.getTopItem() : event.getBottomItem();
+        if (input.getItem() instanceof YamatoItem) {
+            saveTemplate(player, WeaponUpgrades.disenchanted(input));
+        }
+    }
+
+    // Com o menu aberto e ao fechá-lo (o evento da bigorna não traz o resultado pego com shift+clique): a Yamato que
+    // estiver no inventário ou no cursor é a que ele quer manter
     private static void adoptFromInventory(ServerPlayer player) {
-        if (!DarkSlayer.isDarkSlayer(player)) {
-            return;
-        }
-        ItemStack carried = player.containerMenu.getCarried();
-        if (carried.getItem() instanceof YamatoItem) {
-            saveTemplate(player, carried);
-            return;
-        }
-        Inventory inventory = player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
-            if (stack.getItem() instanceof YamatoItem) {
-                saveTemplate(player, stack);
-                return;
-            }
+        ItemStack yamato = WeaponUpgrades.findInInventory(player, stack -> stack.getItem() instanceof YamatoItem);
+        if (!yamato.isEmpty() && DarkSlayer.isDarkSlayer(player)) {
+            saveTemplate(player, yamato);
         }
     }
 
@@ -343,7 +349,9 @@ public final class Yamato {
         ItemStack template = yamato.copyWithCount(1);
         template.remove(DarkSlayerRegistry.SHEATHED.get());
         template.set(DataComponents.ATTRIBUTE_MODIFIERS, YamatoItem.attributes());
-        player.setData(DarkSlayerRegistry.TEMPLATE, template);
+        if (!ItemStack.matches(template, player.getData(DarkSlayerRegistry.TEMPLATE))) {
+            player.setData(DarkSlayerRegistry.TEMPLATE, template);
+        }
     }
 
     // Nada de entregar a Yamato: suporte de armadura, moldura e allay pegariam o item da mão. Nos dois lados, para o
@@ -365,7 +373,7 @@ public final class Yamato {
     }
 
     // O vaso decorado guarda o item da mão: com a Yamato, o clique não chega nele. Os outros blocos (bigorna, portas, baús)
-    // funcionam normalmente; um menu que não seja a bigorna a embainha (onContainerOpen)
+    // funcionam normalmente; um menu que não seja a bigorna ou a pedra de amolar a embainha (onContainerOpen)
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (event.getItemStack().getItem() instanceof YamatoItem
@@ -422,7 +430,7 @@ public final class Yamato {
     public static void onServerStopping(ServerStoppingEvent event) {
         DRAWN.clear();
         LAST_PRESS.clear();
-        IN_ANVIL.clear();
+        UPGRADING.clear();
         SYNCED.clear();
     }
 }

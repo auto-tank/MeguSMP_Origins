@@ -6,6 +6,8 @@ import com.drigohhh.drismp.item.elderdragon.IgnidracoItem;
 import com.drigohhh.drismp.network.IgnidracoSyncPayload;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.elderdragon.ElderDragonRegistry;
+import com.drigohhh.drismp.util.Soulbound;
+import com.drigohhh.drismp.util.WeaponUpgrades;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -16,14 +18,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.allay.Allay;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -32,6 +29,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.GrindstoneEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
@@ -62,6 +60,7 @@ import java.util.UUID;
 // - Bigorna: com a lança na mão ao abrir uma bigorna, ela pode ir para a bigorna (só lá ela pode ser pega com o mouse)
 //   e receber livros de encantamento de espada. O que sai da bigorna vira a lança dali em diante (SPEAR). Ao fechar a
 //   bigorna, ela volta para o espaço exclusivo.
+// - Pedra de amolar: do mesmo jeito, ela pode ir para lá e perder os encantamentos, devolvendo XP como uma espada.
 // - Passiva: com a lança na mão, imune a fogo e lava.
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class Ignidraco {
@@ -76,7 +75,8 @@ public final class Ignidraco {
         boolean inHand;
         @Nullable
         ThrownIgnidracoEntity thrown;
-        boolean inAnvil;
+        // Com uma bigorna ou pedra de amolar aberta (ela pode estar em qualquer lugar até o menu fechar)
+        boolean upgrading;
         // O último estado mandado ao cliente (o espaço virtual)
         byte syncedState = -1;
         long syncedStuckUntil;
@@ -98,22 +98,23 @@ public final class Ignidraco {
         return HOLSTERS.computeIfAbsent(player.getUUID(), id -> new Holster());
     }
 
-    // A lança só existe na mão do dono, no espaço em que foi sacada (ou em qualquer lugar com a bigorna aberta)
+    // A lança só existe na mão do dono, no espaço em que foi sacada (ou em qualquer lugar com a bigorna ou a
+    // pedra de amolar aberta)
     public static boolean isValidHere(ServerPlayer player, ItemStack stack, int slot) {
         Holster holster = HOLSTERS.get(player.getUUID());
         if (holster == null || !isChooser(player)) {
             return false;
         }
-        if (holster.inAnvil) {
+        if (holster.upgrading) {
             return true;
         }
         Inventory inventory = player.getInventory();
         return holster.inHand && slot == holster.slot && slot < inventory.items.size() && inventory.items.get(slot) == stack;
     }
 
-    // Nos dois lados: com a bigorna aberta a lança pode ser pega com o mouse
+    // Nos dois lados: com a bigorna ou a pedra de amolar aberta a lança pode ser pega com o mouse
     public static boolean canMoveWithMouse(Player player) {
-        return player.containerMenu instanceof AnvilMenu;
+        return WeaponUpgrades.isUpgradeMenu(player.containerMenu);
     }
 
     public static boolean isHoldingSpear(ServerPlayer player) {
@@ -169,7 +170,7 @@ public final class Ignidraco {
             return;
         }
         Holster holster = holster(player);
-        if (holster.thrown != null || holster.inAnvil) {
+        if (holster.thrown != null || holster.upgrading) {
             return;
         }
         if (holster.inHand) {
@@ -203,6 +204,11 @@ public final class Ignidraco {
 
     // Tira a lança de onde estiver e devolve o item guardado ao espaço dela
     private static void store(ServerPlayer player, Holster holster) {
+        if (holster.upgrading) {
+            // Saindo da bigorna ou da pedra de amolar: a lança que estiver com ele (a que saiu de lá) vira a dele
+            holster.upgrading = false;
+            adoptFromInventory(player);
+        }
         removeCopies(player);
         holster.inHand = false;
         giveBackStash(player, holster.slot);
@@ -248,7 +254,7 @@ public final class Ignidraco {
     public static void throwSpear(ServerPlayer player) {
         Holster holster = HOLSTERS.get(player.getUUID());
         ItemStack held = player.getMainHandItem();
-        if (holster == null || !holster.inHand || holster.inAnvil || holster.thrown != null
+        if (holster == null || !holster.inHand || holster.upgrading || holster.thrown != null
                 || !(held.getItem() instanceof IgnidracoItem)) {
             return;
         }
@@ -323,9 +329,11 @@ public final class Ignidraco {
             holster = holster(player);
         }
         Inventory inventory = player.getInventory();
-        if (holster.inAnvil) {
-            if (!(player.containerMenu instanceof AnvilMenu)) {
-                finishAnvil(player, holster);
+        if (holster.upgrading) {
+            if (WeaponUpgrades.isUpgradeMenu(player.containerMenu)) {
+                adoptFromInventory(player);
+            } else {
+                store(player, holster);
             }
         } else if (holster.inHand) {
             // Saiu da mão (outro espaço da hotbar, outra mão, cursor...): volta para o espaço exclusivo
@@ -363,7 +371,7 @@ public final class Ignidraco {
     private static void sync(ServerPlayer player, Holster holster) {
         byte state;
         long stuckUntil = 0L;
-        if (holster.inHand || holster.inAnvil) {
+        if (holster.inHand || holster.upgrading) {
             state = IgnidracoSyncPayload.IN_HAND;
         } else if (holster.thrown != null) {
             state = holster.thrown.isStuck() ? IgnidracoSyncPayload.STUCK : IgnidracoSyncPayload.THROWN;
@@ -390,10 +398,10 @@ public final class Ignidraco {
 
     // Guarda tudo: a da mão volta, a arremessada some (e volta) e o item guardado é devolvido
     private static void release(ServerPlayer player, Holster holster) {
-        holster.inAnvil = false;
         if (holster.inHand) {
             store(player, holster);
         }
+        holster.upgrading = false;
         if (holster.thrown != null) {
             ThrownIgnidracoEntity thrown = holster.thrown;
             holster.thrown = null;
@@ -403,9 +411,9 @@ public final class Ignidraco {
         holster.slot = -1;
     }
 
-    // ===== Bigorna =====
+    // ===== Bigorna e pedra de amolar =====
 
-    // Bigorna aberta com a lança na mão: ela pode ir para a bigorna. Qualquer outro menu (baú, mochila...) a guarda.
+    // Um desses menus aberto com a lança na mão: ela pode ir para lá. Qualquer outro menu (baú, mochila...) a guarda.
     @SubscribeEvent
     public static void onContainerOpen(PlayerContainerEvent.Open event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
@@ -415,42 +423,62 @@ public final class Ignidraco {
         if (holster == null || !holster.inHand) {
             return;
         }
-        if (event.getContainer() instanceof AnvilMenu) {
-            holster.inAnvil = true;
+        if (WeaponUpgrades.isUpgradeMenu(event.getContainer())) {
+            holster.upgrading = true;
         } else if (!(event.getContainer() instanceof InventoryMenu)) {
             store(player, holster);
         }
     }
 
-    // A bigorna já devolveu o que estava nela (para o inventário ou para o chão): a lança volta para o espaço exclusivo
+    // O menu já devolveu o que estava nele (para o inventário ou para o chão): a lança volta para o espaço exclusivo
     @SubscribeEvent
     public static void onContainerClose(PlayerContainerEvent.Close event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             Holster holster = HOLSTERS.get(player.getUUID());
-            if (holster != null && holster.inAnvil) {
-                finishAnvil(player, holster);
+            if (holster != null && holster.upgrading) {
+                store(player, holster);
             }
         }
-    }
-
-    private static void finishAnvil(ServerPlayer player, Holster holster) {
-        holster.inAnvil = false;
-        store(player, holster);
     }
 
     // O resultado da bigorna (com os livros) vira a lança do dono dali em diante
     @SubscribeEvent
     public static void onAnvilRepair(AnvilRepairEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getLeft().getItem() instanceof IgnidracoItem)) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getOutput().getItem() instanceof IgnidracoItem
+                && isChooser(player)) {
+            saveSpear(player, event.getOutput());
+        }
+    }
+
+    // Pegou o resultado da pedra de amolar: a lança já fica sem os encantamentos aqui, junto com o XP (ver
+    // WeaponUpgrades). LOWEST: depois dos mods que cancelam o evento
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onGrindstoneTake(GrindstoneEvent.OnTakeItem event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || !isChooser(player)) {
             return;
         }
-        Holster holster = HOLSTERS.get(player.getUUID());
-        if (holster == null || !holster.inAnvil || !isChooser(player)) {
-            return;
+        ItemStack input = event.getTopItem().getItem() instanceof IgnidracoItem ? event.getTopItem() : event.getBottomItem();
+        if (input.getItem() instanceof IgnidracoItem) {
+            saveSpear(player, WeaponUpgrades.disenchanted(input));
         }
-        ItemStack template = event.getOutput().copyWithCount(1);
+    }
+
+    // Com o menu aberto e ao fechá-lo (o evento da bigorna não traz o resultado pego com shift+clique): a lança que
+    // estiver no inventário ou no cursor é a que ele quer manter
+    private static void adoptFromInventory(ServerPlayer player) {
+        ItemStack spear = WeaponUpgrades.findInInventory(player, stack -> stack.getItem() instanceof IgnidracoItem);
+        if (!spear.isEmpty() && isChooser(player)) {
+            saveSpear(player, spear);
+        }
+    }
+
+    // A lança salva, com os encantamentos e o nome; o dano do nível é posto por createSpear
+    private static void saveSpear(ServerPlayer player, ItemStack spear) {
+        ItemStack template = spear.copyWithCount(1);
         template.remove(DataComponents.ATTRIBUTE_MODIFIERS);
-        player.setData(ElderDragonRegistry.SPEAR, template);
+        if (!ItemStack.matches(template, player.getData(ElderDragonRegistry.SPEAR))) {
+            player.setData(ElderDragonRegistry.SPEAR, template);
+        }
     }
 
     // ===== Imunidade a fogo =====
@@ -470,7 +498,7 @@ public final class Ignidraco {
     // cliente nem tentar)
     @SubscribeEvent
     public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
-        if (event.getItemStack().getItem() instanceof IgnidracoItem && takesItems(event.getTarget())) {
+        if (event.getItemStack().getItem() instanceof IgnidracoItem && Soulbound.takesItems(event.getTarget())) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.FAIL);
         }
@@ -478,14 +506,10 @@ public final class Ignidraco {
 
     @SubscribeEvent
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (event.getItemStack().getItem() instanceof IgnidracoItem && takesItems(event.getTarget())) {
+        if (event.getItemStack().getItem() instanceof IgnidracoItem && Soulbound.takesItems(event.getTarget())) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.FAIL);
         }
-    }
-
-    private static boolean takesItems(Entity target) {
-        return target instanceof ArmorStand || target instanceof ItemFrame || target instanceof Allay;
     }
 
     // O vaso decorado guarda o item da mão: com a lança, o clique não chega nele

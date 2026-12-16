@@ -18,6 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -26,7 +27,7 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 // Uma arma do Non-ending Arsenal arremessada (BladeDomain). Voa como um tridente; acertando uma criatura, dá o dano do
-// golpe da arma e o efeito dela (Viperidae, Igna, Obscura), fica presa no alvo por 2s e cai. No chão (ou cravada num
+// golpe da arma (com os encantamentos dela) e o efeito dela (Viperidae, Igna, Obscura), fica presa no alvo por 2s e cai. No chão (ou cravada num
 // bloco, pela ponta), só o dono a pega, passando por cima, e ela volta para o Blade Domain. Volta sozinha depois de 20s,
 // se o dono sair do jogo ou se ela sumir do mundo por qualquer motivo. Nunca é salva com o mundo.
 // Se o arremesso não acertou ninguém (errou, ou o golpe foi bloqueado), ela volta disponível no rodízio; acertando, ela
@@ -37,6 +38,9 @@ public class ThrownWeaponEntity extends AbstractArrow {
     // Cravada num bloco: o cliente desenha a ponta no ponto do impacto (o inGround do vanilla não chega ao cliente)
     private static final EntityDataAccessor<Boolean> DATA_IN_GROUND =
             SynchedEntityData.defineId(ThrownWeaponEntity.class, EntityDataSerializers.BOOLEAN);
+    // A arma como estava na mão (para o brilho dos encantamentos no desenho)
+    private static final EntityDataAccessor<ItemStack> DATA_STACK =
+            SynchedEntityData.defineId(ThrownWeaponEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final int STUCK_TICKS = 2 * 20;
     private static final int RETURN_TICKS = 20 * 20;
 
@@ -54,10 +58,11 @@ public class ThrownWeaponEntity extends AbstractArrow {
         super(type, level);
     }
 
-    public ThrownWeaponEntity(ServerLevel level, ServerPlayer owner, Arsenal weapon) {
-        super(WeaponMasterRegistry.THROWN_WEAPON.get(), owner, level, new ItemStack(weapon.item()), null);
+    public ThrownWeaponEntity(ServerLevel level, ServerPlayer owner, Arsenal weapon, ItemStack stack) {
+        super(WeaponMasterRegistry.THROWN_WEAPON.get(), owner, level, stack, null);
         this.ownerId = owner.getUUID();
         this.entityData.set(DATA_WEAPON, weapon.ordinal());
+        this.entityData.set(DATA_STACK, stack.copy());
         // Só o dono a pega (tryPickup); o vanilla não deixa ninguém mais
         this.pickup = Pickup.DISALLOWED;
     }
@@ -67,6 +72,7 @@ public class ThrownWeaponEntity extends AbstractArrow {
         super.defineSynchedData(builder);
         builder.define(DATA_WEAPON, 0);
         builder.define(DATA_IN_GROUND, false);
+        builder.define(DATA_STACK, ItemStack.EMPTY);
     }
 
     public Arsenal weapon() {
@@ -75,7 +81,13 @@ public class ThrownWeaponEntity extends AbstractArrow {
 
     // Para o desenho: a arma de verdade
     public ItemStack displayStack() {
-        return new ItemStack(weapon().item());
+        ItemStack stack = this.entityData.get(DATA_STACK);
+        return stack.isEmpty() ? new ItemStack(weapon().item()) : stack;
+    }
+
+    @Override
+    public ItemStack getWeaponItem() {
+        return getPickupItemStackOrigin();
     }
 
     public boolean isStuckInTarget() {
@@ -141,8 +153,15 @@ public class ThrownWeaponEntity extends AbstractArrow {
         Entity owner = getOwner();
         DamageSource source = damageSources().trident(this, owner == null ? this : owner);
         dealtDamage = true;
-        if (target.hurt(source, (float) weapon().damage) && target instanceof LivingEntity living) {
+        float amount = (float) weapon().damage;
+        if (level() instanceof ServerLevel serverLevel) {
+            amount = EnchantmentHelper.modifyDamage(serverLevel, getWeaponItem(), target, source, amount);
+        }
+        if (target.hurt(source, amount) && target instanceof LivingEntity living) {
             landed = true;
+            if (level() instanceof ServerLevel serverLevel) {
+                EnchantmentHelper.doPostAttackEffectsWithItemSource(serverLevel, target, source, getWeaponItem());
+            }
             BladeDomain.applyHitEffect(weapon(), living);
             stuckIn = target;
             stuckTicks = 0;

@@ -11,6 +11,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -53,6 +54,16 @@ public class WeaponMasterRegistry {
     public static final Supplier<AttachmentType<Boolean>> NEREID_BLESSED = ATTACHMENTS.register(
             "blade_domain_nereid_blessed",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build()
+    );
+
+    // As armas do Arsenal como ficaram na bigorna ou na pedra de amolar (encantamentos, custo da próxima bigorna e nome),
+    // pelo id de cada uma; as que nunca passaram por lá não estão aqui. Salvo com o jogador e mantido ao morrer.
+    public static final Supplier<AttachmentType<Map<String, ItemStack>>> UPGRADED_WEAPONS = ATTACHMENTS.register(
+            "arsenal_upgraded_weapons",
+            () -> AttachmentType.<Map<String, ItemStack>>builder(() -> Map.of())
+                    .serialize(Codec.unboundedMap(Codec.STRING, ItemStack.CODEC), weapons -> !weapons.isEmpty())
+                    .copyOnDeath()
+                    .build()
     );
 
     // Dull Edge (ver DullEdge):

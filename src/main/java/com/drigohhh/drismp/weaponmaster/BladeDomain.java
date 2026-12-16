@@ -5,6 +5,7 @@ import com.drigohhh.drismp.entity.weaponmaster.ThrownWeaponEntity;
 import com.drigohhh.drismp.item.weaponmaster.ArsenalWeaponItem;
 import com.drigohhh.drismp.network.SkillKeyPayload;
 import com.drigohhh.drismp.registry.weaponmaster.WeaponMasterRegistry;
+import com.drigohhh.drismp.util.WeaponUpgrades;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -33,9 +34,11 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.GrindstoneEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -66,6 +69,10 @@ import java.util.UUID;
 //   e dá absorção ao ser sacada, uma vez por rodada (NEREID_BLESSED); a Arashi dá Velocidade II e Salto I enquanto está na mão.
 // - Passiva: com qualquer arma na mão, Velocidade I e +1 nível de Afiação (sharpnessBonus).
 // - Enquanto o Dull Edge (o 1º Ato, DullEdge) dura, as armas estão nele: sacar, guardar e arremessar ficam travados.
+// - Bigorna e pedra de amolar: com uma arma na mão ao abrir uma delas, a arma pode ir para lá, receber livros de
+//   encantamento de espada ou perder os encantamentos (devolvendo XP). O que sai de lá vira aquela arma dali em diante
+//   (UPGRADED_WEAPONS, uma versão por arma). Ao fechar, ela volta para o Domain, sem gastar o rodízio se não acertou
+//   ninguém (storeFromMenu).
 @EventBusSubscriber(modid = DriSMP.MODID)
 public final class BladeDomain {
     // Segurando a tecla do Blade Domain por esse tempo, abre o menu; soltando antes, saca a próxima arma
@@ -96,6 +103,8 @@ public final class BladeDomain {
         int usedBeforeDraw;
         boolean drawClosedRound;
         boolean blessedBeforeDraw;
+        // Com uma bigorna ou pedra de amolar aberta: a arma da mão pode estar em qualquer lugar até o menu fechar
+        boolean upgrading;
     }
 
     private static final Map<UUID, Domain> DOMAINS = new HashMap<>();
@@ -136,10 +145,22 @@ public final class BladeDomain {
         return player.getData(WeaponMasterRegistry.USED_WEAPONS);
     }
 
-    // A arma está na mão de quem a sacou, no espaço selecionado: qualquer outra cópia é apagada (ArsenalWeaponItem)
+    // A arma está na mão de quem a sacou, no espaço selecionado (ou em qualquer lugar com a bigorna ou a pedra de amolar
+    // aberta): qualquer outra cópia é apagada (ArsenalWeaponItem)
     public static boolean isDrawnHere(ServerPlayer player, Arsenal weapon, ItemStack stack, boolean selected) {
         Domain domain = DOMAINS.get(player.getUUID());
-        return domain != null && domain.drawn == weapon && selected && player.getMainHandItem() == stack && isWeaponMaster(player);
+        return domain != null && domain.drawn == weapon && isWeaponMaster(player)
+                && (domain.upgrading || (selected && player.getMainHandItem() == stack));
+    }
+
+    // A arma como ela está: a que saiu da bigorna ou da pedra de amolar, ou a nova
+    static ItemStack createWeapon(ServerPlayer player, Arsenal weapon) {
+        return WeaponUpgrades.create(player, WeaponMasterRegistry.UPGRADED_WEAPONS, weapon.id, weapon.item());
+    }
+
+    private static boolean isUpgrading(ServerPlayer player) {
+        Domain domain = DOMAINS.get(player.getUUID());
+        return domain != null && domain.upgrading;
     }
 
     // ===== Comandos das teclas =====
@@ -169,7 +190,7 @@ public final class BladeDomain {
     // ===== A tecla do Blade Domain: toque ou segurar =====
 
     private static void pressDomain(ServerPlayer player) {
-        if (!isWeaponMaster(player) || !freshPress(player, LAST_DOMAIN_PRESS)) {
+        if (!isWeaponMaster(player) || !freshPress(player, LAST_DOMAIN_PRESS) || isUpgrading(player)) {
             return;
         }
         // Num toque rápido a tecla já chega solta aqui (ver SkillKeyPayload)
@@ -247,7 +268,7 @@ public final class BladeDomain {
             }
             inventory.setItem(free, inHand);
         }
-        inventory.setItem(inventory.selected, new ItemStack(weapon.item()));
+        inventory.setItem(inventory.selected, createWeapon(player, weapon));
         domain.drawn = weapon;
         domain.drawnHit = false;
         domain.usedBeforeDraw = used(player);
@@ -296,6 +317,11 @@ public final class BladeDomain {
         if (domain == null || domain.drawn == null) {
             return;
         }
+        if (domain.upgrading) {
+            // Saindo da bigorna ou da pedra de amolar: a arma que estiver com ele (a que saiu de lá) vira a dele
+            domain.upgrading = false;
+            adoptFromInventory(player);
+        }
         removeCopies(player, domain.drawn);
         domain.drawn = null;
         if (sound) {
@@ -327,7 +353,7 @@ public final class BladeDomain {
     // ===== Arremessar =====
 
     private static void throwHeld(ServerPlayer player) {
-        if (!isWeaponMaster(player) || !freshPress(player, LAST_PRESS)) {
+        if (!isWeaponMaster(player) || !freshPress(player, LAST_PRESS) || isUpgrading(player)) {
             return;
         }
         if (DullEdge.isCasting(player)) {
@@ -340,10 +366,11 @@ public final class BladeDomain {
             player.displayClientMessage(Component.literal("Saque uma arma do Blade Domain para arremessar"), true);
             return;
         }
+        ItemStack stack = player.getMainHandItem().copy();
         removeCopies(player, weapon);
         domain.drawn = null;
         domain.thrown.add(weapon);
-        ThrownWeaponEntity thrown = new ThrownWeaponEntity(player.serverLevel(), player, weapon);
+        ThrownWeaponEntity thrown = new ThrownWeaponEntity(player.serverLevel(), player, weapon, stack);
         thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0f, THROW_VELOCITY, 1.0f);
         player.serverLevel().addFreshEntity(thrown);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -424,8 +451,15 @@ public final class BladeDomain {
         }
         tickHold(player);
         Domain domain = domain(player);
-        // A arma saiu da mão (outro espaço, outra mão, cursor...): volta para o Domain
-        if (domain.drawn != null && !(player.getMainHandItem().getItem() instanceof ArsenalWeaponItem item && item.weapon() == domain.drawn)) {
+        if (domain.upgrading && domain.drawn != null) {
+            if (WeaponUpgrades.isUpgradeMenu(player.containerMenu)) {
+                adoptFromInventory(player);
+            } else {
+                // O menu fechou sem o evento (desconexão do menu, por exemplo)
+                storeFromMenu(player, domain.drawn);
+            }
+        } else if (domain.drawn != null && !(player.getMainHandItem().getItem() instanceof ArsenalWeaponItem item && item.weapon() == domain.drawn)) {
+            // A arma saiu da mão (outro espaço, outra mão, cursor...): volta para o Domain
             store(player, false);
         }
         if (domain.drawn == Arsenal.ARASHI && player.tickCount % ARASHI_RENEW_TICKS == 0) {
@@ -476,12 +510,67 @@ public final class BladeDomain {
 
     // ===== O que guarda a arma =====
 
-    // Qualquer menu que não seja o inventário dele nem o próprio Blade Domain: a arma não pode ir parar num baú
+    // Qualquer menu que não seja o inventário dele nem o próprio Blade Domain: a arma não pode ir parar num baú. A bigorna
+    // e a pedra de amolar podem recebê-la
     @SubscribeEvent
     public static void onContainerOpen(PlayerContainerEvent.Open event) {
-        if (event.getEntity() instanceof ServerPlayer player && !(event.getContainer() instanceof InventoryMenu)
-                && !(event.getContainer() instanceof BladeDomainMenu)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getContainer() instanceof InventoryMenu
+                || event.getContainer() instanceof BladeDomainMenu) {
+            return;
+        }
+        Domain domain = DOMAINS.get(player.getUUID());
+        if (domain != null && domain.drawn != null && WeaponUpgrades.isUpgradeMenu(event.getContainer())) {
+            domain.upgrading = true;
+        } else {
             store(player, false);
+        }
+    }
+
+    // ===== Bigorna e pedra de amolar =====
+
+    // O menu já devolveu o que estava nele (para o inventário ou para o chão): a arma volta para o Domain
+    @SubscribeEvent
+    public static void onContainerClose(PlayerContainerEvent.Close event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Domain domain = DOMAINS.get(player.getUUID());
+            if (domain != null && domain.upgrading && domain.drawn != null) {
+                storeFromMenu(player, domain.drawn);
+            }
+        }
+    }
+
+    // O resultado da bigorna (com os livros) vira aquela arma dali em diante
+    @SubscribeEvent
+    public static void onAnvilRepair(AnvilRepairEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && isWeaponMaster(player)) {
+            saveWeapon(player, event.getOutput());
+        }
+    }
+
+    // Pegou o resultado da pedra de amolar: a arma já fica sem os encantamentos aqui, junto com o XP (ver WeaponUpgrades).
+    // LOWEST: depois dos mods que cancelam o evento
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onGrindstoneTake(GrindstoneEvent.OnTakeItem event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || !isWeaponMaster(player)) {
+            return;
+        }
+        ItemStack input = event.getTopItem().getItem() instanceof ArsenalWeaponItem ? event.getTopItem() : event.getBottomItem();
+        if (input.getItem() instanceof ArsenalWeaponItem) {
+            saveWeapon(player, WeaponUpgrades.disenchanted(input));
+        }
+    }
+
+    // Com o menu aberto e ao fechá-lo (o evento da bigorna não traz o resultado pego com shift+clique): a arma que
+    // estiver no inventário ou no cursor é a que ele quer manter
+    private static void adoptFromInventory(ServerPlayer player) {
+        if (isWeaponMaster(player)) {
+            saveWeapon(player, WeaponUpgrades.findInInventory(player, stack -> stack.getItem() instanceof ArsenalWeaponItem));
+        }
+    }
+
+    private static void saveWeapon(ServerPlayer player, ItemStack stack) {
+        if (stack.getItem() instanceof ArsenalWeaponItem item) {
+            WeaponUpgrades.save(player, WeaponMasterRegistry.UPGRADED_WEAPONS, item.weapon().id, stack);
         }
     }
 
@@ -493,6 +582,7 @@ public final class BladeDomain {
             Domain domain = DOMAINS.get(player.getUUID());
             if (domain != null) {
                 domain.drawn = null;
+                domain.upgrading = false;
             }
         }
     }

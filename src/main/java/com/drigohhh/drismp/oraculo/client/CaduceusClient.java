@@ -7,6 +7,7 @@ import com.drigohhh.drismp.oraculo.Execution;
 import com.drigohhh.drismp.oraculo.Shin;
 import com.drigohhh.drismp.registry.oraculo.OraculoRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -84,6 +85,8 @@ public final class CaduceusClient {
                             if (vanillaShield == null) {
                                 vanillaShield = new ItemStack(Items.SHIELD);
                             }
+                            // O brilho dos encantamentos
+                            vanillaShield.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, stack.hasFoil());
                             Minecraft.getInstance().getItemRenderer().getBlockEntityRenderer().renderByItem(vanillaShield,
                                     displayContext, poseStack, buffer, packedLight, packedOverlay);
                         }

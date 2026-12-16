@@ -1,8 +1,10 @@
 package com.drigohhh.drismp.item.weaponmaster;
 
+import com.drigohhh.drismp.util.WeaponUpgrades;
 import com.drigohhh.drismp.weaponmaster.Arsenal;
 import com.drigohhh.drismp.weaponmaster.BladeDomain;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -13,15 +15,18 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
 
 // Uma das cinco armas do Non-ending Arsenal (Weapon Master). Só existe na mão de quem a sacou do Blade Domain: em
 // qualquer outro lugar (outro espaço do inventário, outra mão, o chão, outro jogador) ela some e volta para o Domain
-// (BladeDomain). Não quebra e não pode ser largada.
+// (BladeDomain). Não quebra e não pode ser largada. Recebe os encantamentos de espada por livro na bigorna, e a pedra de
+// amolar os tira: só com um desses menus abertos ela pode sair da mão.
 public class ArsenalWeaponItem extends Item {
     private final Arsenal weapon;
 
@@ -62,6 +67,19 @@ public class ArsenalWeaponItem extends Item {
 
     @Override
     public boolean onDroppedByPlayer(ItemStack item, Player player) {
+        return false;
+    }
+
+    // ===== Encantamentos: os de espada, só por livro na bigorna =====
+
+    @Override
+    public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
+        return WeaponUpgrades.supportsEnchantment(stack, enchantment, Items.NETHERITE_SWORD);
+    }
+
+    // A mesa de encantamentos não aceita as armas
+    @Override
+    public boolean isPrimaryItemFor(ItemStack stack, Holder<Enchantment> enchantment) {
         return false;
     }
 

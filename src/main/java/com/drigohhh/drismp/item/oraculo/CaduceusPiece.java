@@ -28,6 +28,10 @@ public interface CaduceusPiece {
         return stack.getItem() instanceof CaduceusPiece;
     }
 
+    static boolean isNeutral(ItemStack stack) {
+        return is(stack) && weaponOf(stack) == null;
+    }
+
     @Nullable
     static CaduceusWeapon weaponOf(ItemStack stack) {
         return stack.getItem() instanceof CaduceusPiece piece ? piece.weapon() : null;

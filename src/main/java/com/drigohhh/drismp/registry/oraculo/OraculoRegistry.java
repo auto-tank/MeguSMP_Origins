@@ -19,6 +19,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
@@ -27,6 +28,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
+import java.util.Map;
 import java.util.function.Supplier;
 
 // Registros do Oráculo do Indicador (Shin: a barra dourada, o estado e o cansaço; Caduceus: o cabo e as quatro armas;
@@ -112,6 +114,16 @@ public class OraculoRegistry {
     public static final Supplier<AttachmentType<Long>> CADUCEUS_LAST_USE = ATTACHMENTS.register(
             "caduceus_last_use",
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG, used -> used != 0L).build()
+    );
+
+    // As armas do Caduceus como ficaram na bigorna ou na pedra de amolar (encantamentos, custo da próxima bigorna e nome),
+    // pelo id de cada uma; as que nunca passaram por lá não estão aqui. Mantido ao morrer
+    public static final Supplier<AttachmentType<Map<String, ItemStack>>> CADUCEUS_UPGRADED = ATTACHMENTS.register(
+            "caduceus_upgraded",
+            () -> AttachmentType.<Map<String, ItemStack>>builder(() -> Map.of())
+                    .serialize(Codec.unboundedMap(Codec.STRING, ItemStack.CODEC), weapons -> !weapons.isEmpty())
+                    .copyOnDeath()
+                    .build()
     );
 
     // ===== Execução =====

@@ -13,17 +13,26 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import com.drigohhh.drismp.util.Soulbound;
+import com.drigohhh.drismp.util.WeaponUpgrades;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.DecoratedPotBlock;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.GrindstoneEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.joml.Vector3f;
 
@@ -36,6 +45,9 @@ import org.joml.Vector3f;
 //   ele está. Recarga de 5s entre trocas.
 // - A arma volta a ser o Caduceus depois de 1 minuto sem causar dano; trocar de arma reinicia o minuto. O relógio acima
 //   da fome mostra esse minuto com a arma moldada e a recarga da troca com o Caduceus (SkillClock.CADUCEUS).
+// - Bigorna e pedra de amolar: as armas (não a forma neutra) podem ir para lá, receber livros ou perder os encantamentos
+//   (devolvendo XP). Cada arma guarda os dela (CADUCEUS_UPGRADED) e volta com eles quando o Caduceus se molda nela de novo.
+//   Com um desses menus aberto, ela não volta à forma neutra, e o minuto recomeça ao fechar.
 // - Morrer: não cai nada (keepInventory ou não); o jogador renasce com o Caduceus na forma neutra.
 // Os stacks e os efeitos dos golpes das armas ficam na Execução (Execution).
 @EventBusSubscriber(modid = DriSMP.MODID)
@@ -58,6 +70,11 @@ public final class Caduceus {
             case RAPIER -> OraculoRegistry.CADUCEUS_RAPIER.get();
             case SCYTHE -> OraculoRegistry.CADUCEUS_SCYTHE.get();
         };
+    }
+
+    // A arma como ela está: a que saiu da bigorna ou da pedra de amolar, ou a nova
+    private static ItemStack createWeapon(ServerPlayer player, CaduceusWeapon weapon) {
+        return WeaponUpgrades.create(player, OraculoRegistry.CADUCEUS_UPGRADED, weapon.id, itemOf(weapon));
     }
 
     // ===== A tecla =====
@@ -96,7 +113,7 @@ public final class Caduceus {
         long now = player.level().getGameTime();
         player.setData(OraculoRegistry.CADUCEUS_SWAP_USED, now);
         player.setData(OraculoRegistry.CADUCEUS_LAST_USE, now);
-        replace(player, slot, new ItemStack(itemOf(next)));
+        replace(player, slot, createWeapon(player, next));
         moldEffects(player);
     }
 
@@ -140,11 +157,17 @@ public final class Caduceus {
             // O relógio do mundo pode ter voltado: a troca e o último uso da arma nunca ficam no futuro
             SkillClocks.clampStoredTime(player, OraculoRegistry.CADUCEUS_SWAP_USED, 0);
             SkillClocks.clampStoredTime(player, OraculoRegistry.CADUCEUS_LAST_USE, 0);
-            Soulbound.pullBackFromMenus(player, CaduceusPiece::is);
-            if (player.tickCount % KEEP_INTERVAL == 0) {
-                Soulbound.keepOne(player, CaduceusPiece::is, () -> new ItemStack(OraculoRegistry.CADUCEUS.get()));
+            if (WeaponUpgrades.isUpgradeMenu(player.containerMenu)) {
+                // As armas podem ficar na bigorna ou na pedra de amolar; a forma neutra, não
+                Soulbound.pullBackFromMenus(player, CaduceusPiece::isNeutral);
+                adoptFromInventory(player);
+            } else {
+                Soulbound.pullBackFromMenus(player, CaduceusPiece::is);
+                if (player.tickCount % KEEP_INTERVAL == 0) {
+                    Soulbound.keepOne(player, CaduceusPiece::is, () -> new ItemStack(OraculoRegistry.CADUCEUS.get()));
+                }
+                revertIfIdle(player);
             }
-            revertIfIdle(player);
         }
         long lastUse = player.getData(OraculoRegistry.CADUCEUS_LAST_USE);
         long swapUsed = player.getData(OraculoRegistry.CADUCEUS_SWAP_USED);
@@ -168,6 +191,82 @@ public final class Caduceus {
         if (player.level().getGameTime() - player.getData(OraculoRegistry.CADUCEUS_LAST_USE) >= IDLE_TICKS) {
             replace(player, slot, new ItemStack(OraculoRegistry.CADUCEUS.get()));
             moldEffects(player);
+        }
+    }
+
+    // ===== Bigorna e pedra de amolar =====
+
+    // O resultado da bigorna (com os livros) vira aquela arma dali em diante
+    @SubscribeEvent
+    public static void onAnvilRepair(AnvilRepairEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && Shin.isOraculo(player)) {
+            saveWeapon(player, event.getOutput());
+        }
+    }
+
+    // Pegou o resultado da pedra de amolar: a arma já fica sem os encantamentos aqui, junto com o XP (ver WeaponUpgrades).
+    // LOWEST: depois dos mods que cancelam o evento
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onGrindstoneTake(GrindstoneEvent.OnTakeItem event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || !Shin.isOraculo(player)) {
+            return;
+        }
+        ItemStack input = CaduceusPiece.is(event.getTopItem()) ? event.getTopItem() : event.getBottomItem();
+        if (CaduceusPiece.weaponOf(input) != null) {
+            saveWeapon(player, WeaponUpgrades.disenchanted(input));
+        }
+    }
+
+    // O menu já devolveu o que estava nele
+    @SubscribeEvent
+    public static void onContainerClose(PlayerContainerEvent.Close event) {
+        if (event.getEntity() instanceof ServerPlayer player && WeaponUpgrades.isUpgradeMenu(event.getContainer())
+                && Shin.isOraculo(player)) {
+            adoptFromInventory(player);
+            // O minuto recomeça: sem isso, uma arma parada há tempo voltaria à forma neutra assim que o menu fechasse
+            player.setData(OraculoRegistry.CADUCEUS_LAST_USE, player.level().getGameTime());
+        }
+    }
+
+    // Com o menu aberto e ao fechá-lo (o evento da bigorna não traz o resultado pego com shift+clique): a arma que
+    // estiver no inventário ou no cursor é a que ele quer manter
+    private static void adoptFromInventory(ServerPlayer player) {
+        saveWeapon(player, WeaponUpgrades.findInInventory(player, stack -> CaduceusPiece.weaponOf(stack) != null));
+    }
+
+    private static void saveWeapon(ServerPlayer player, ItemStack stack) {
+        CaduceusWeapon weapon = CaduceusPiece.weaponOf(stack);
+        if (weapon != null) {
+            WeaponUpgrades.save(player, OraculoRegistry.CADUCEUS_UPGRADED, weapon.id, stack);
+        }
+    }
+
+    // ===== O que tiraria a arma dele =====
+
+    // Suporte de armadura, moldura e allay pegariam o item da mão: uma arma guardada assim voltaria com os encantamentos
+    // já tirados na pedra de amolar. Nos dois lados, para o cliente nem tentar
+    @SubscribeEvent
+    public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        if (CaduceusPiece.is(event.getItemStack()) && Soulbound.takesItems(event.getTarget())) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (CaduceusPiece.is(event.getItemStack()) && Soulbound.takesItems(event.getTarget())) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+        }
+    }
+
+    // O vaso decorado também guarda o item da mão
+    @SubscribeEvent
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (CaduceusPiece.is(event.getItemStack())
+                && event.getLevel().getBlockState(event.getPos()).getBlock() instanceof DecoratedPotBlock) {
+            event.setUseBlock(TriState.FALSE);
         }
     }
 
