@@ -114,7 +114,7 @@ public class DriSMP {
         WeaponMasterRegistry.register(modEventBus);
 
         // === MÓDULO: A RÉPLICA DE ÍCARUS ===
-        // IcarusFlight (Alcançar os céus?), IcarusKnowledge (O conhecimento é o seu sol), IcarusWings (sem capa e sem
+        // IcarusFlight (Alcançar os céus?), IcarusFlap (o bater de asas, com os pacotes dele), IcarusKnowledge (O conhecimento é o seu sol), IcarusWings (sem capa e sem
         // outra elytra) e os do cliente (as asas de metal e a névoa do apagão) se registram sozinhos via @EventBusSubscriber. As passivas e a fraqueza à água são
         // persistent_effect do NeoOrigins; IcarusWater só marca quando ela está molhada (efeito escondido drismp:wet).
         IcarusRegistry.register(modEventBus);

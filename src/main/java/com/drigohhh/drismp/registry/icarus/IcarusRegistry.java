@@ -61,6 +61,13 @@ public class IcarusRegistry {
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG, end -> end != 0L).build()
     );
 
+    // O bater de asas (IcarusFlap): gameTime em que as 3 cargas estarão cheias (0 ou já passado = cheias). Mantido ao
+    // morrer.
+    public static final Supplier<AttachmentType<Long>> FLAPS_FULL_AT = ATTACHMENTS.register(
+            "icarus_flaps_full_at",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG, end -> end != 0L).copyOnDeath().build()
+    );
+
     public static void register(IEventBus modBus) {
         ATTRIBUTES.register(modBus);
         EFFECTS.register(modBus);

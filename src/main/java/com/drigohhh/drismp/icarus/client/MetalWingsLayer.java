@@ -87,13 +87,18 @@ public class MetalWingsLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         Pose pose = POSES.computeIfAbsent(player, p -> new Pose());
         animate(pose, player, wings >= 2, ageInTicks);
 
-        leftWing.xRot = pose.xRot;
+        // O bater de asas (IcarusFlapClient): por cima da pose, direto, sem a suavização
+        float beat = IcarusFlapClient.beatSpread(player, ageInTicks);
+        float xRot = Mth.lerp(beat, pose.xRot, OPEN_X) + IcarusFlapClient.beatAngle(player, ageInTicks);
+        float zRot = Mth.lerp(beat, pose.zRot, -Mth.HALF_PI);
+
+        leftWing.xRot = xRot;
         leftWing.yRot = pose.yRot;
-        leftWing.zRot = pose.zRot;
+        leftWing.zRot = zRot;
         leftWing.y = pose.y;
-        rightWing.xRot = pose.xRot;
+        rightWing.xRot = xRot;
         rightWing.yRot = -pose.yRot;
-        rightWing.zRot = -pose.zRot;
+        rightWing.zRot = -zRot;
         rightWing.y = pose.y;
 
         // Mesmo encaixe nas costas da camada da elytra vanilla

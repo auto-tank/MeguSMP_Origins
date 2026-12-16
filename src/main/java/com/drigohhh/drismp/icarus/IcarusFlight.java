@@ -34,6 +34,7 @@ import java.util.UUID;
 // neoorigins:natural_glide (drismp:replica_icarus/voo_das_asas), concedido e revogado com /power grant|revoke, como o
 // Fora do Rascunho do Inacabado. O power não desenha nada: as asas de metal são sempre desenhadas pelo próprio DriSMP
 // (client/MetalWingsLayer), dobradas; enquanto a skill dura, o atributo drismp:metal_wings sobe para 2 e elas abrem.
+// - Planando, dois toques rápidos no pulo batem as asas, com o impulso de um foguete (IcarusFlap).
 // - Faltando 10s, um aviso (som e mensagem na barra de ação). Ao acabar as asas fecham e, se ele estiver no ar, cai.
 // - Morrer, sair do jogo ou perder a origem encerra o voo na hora.
 @EventBusSubscriber(modid = DriSMP.MODID)
