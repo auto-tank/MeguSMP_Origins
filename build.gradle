@@ -112,7 +112,7 @@ dependencies {
     compileOnly "com.tom5454.cpm:CustomPlayerModels-API:${cpm_api_version}"
 
     // FTB Teams, da mesma versão do modpack: só para compilar (opcional; sem ele, cada jogador é o próprio time, ver
-    // FtbTeamsCompat). Sem as dependências dele (Architectury e FTB Library), que o DriSMP não usa
+    // FtbTeamsCompat). Sem as dependências dele (Architectury e FTB Library), que o MeguSMP Origins não usa
     compileOnly("dev.ftb.mods:ftb-teams-neoforge:${ftb_teams_version}") { transitive = false }
 
     // Example optional mod dependency with JEI

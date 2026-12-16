@@ -1,0 +1,8 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "megusmp_origins:construct",
+  "amount": 1.0,
+  "operation": "add_value",
+  "name": "Construto",
+  "description": "\"Você só é uma cópia física de um humanoide, com um coração e órgãos artificiais.\" Você não fica caído ao morrer: morre de vez e deixa uma estátua de pedra sua, que vira pó em 2 segundos. Não se afoga e é imune a todo fogo (inclusive lava, fogo da alma e fogo branco). A fruta do seu Deus é a única comida que seu corpo aceita, e os efeitos dela não estendem os que você já tem."
+}

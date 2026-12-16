@@ -1,0 +1,15 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:maskeman/mascara_do_covarde",
+    "megusmp_origins:maskeman/mascara_do_psicopata",
+    "megusmp_origins:maskeman/abaixo_as_mascaras"
+  ],
+  "icon": {
+    "id": "minecraft:carved_pumpkin"
+  },
+  "order": 8,
+  "impact": 2,
+  "name": "Maskeman",
+  "description": "Um guerreiro ritualista, que troca de personalidade tão rápido quanto troca entre suas máscaras. Ninguém sabe qual é sua verdadeira face. Talvez nem ele próprio ainda se lembre."
+}

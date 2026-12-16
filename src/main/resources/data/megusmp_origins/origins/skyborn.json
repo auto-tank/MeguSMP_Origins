@@ -1,0 +1,27 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:skyborn/segundo_sol",
+    "megusmp_origins:skyborn/paradeiro_dos_sonhos",
+    "megusmp_origins:skyborn/lamento_das_nuvens",
+    "megusmp_origins:skyborn/passaro_divino",
+    "megusmp_origins:skyborn/marca"
+  ],
+  "tier_powers": [
+    {
+      "tier": 1,
+      "add": [
+        "megusmp_origins:skyborn/ultimato",
+        "megusmp_origins:skyborn/fortaleza_ambulante"
+      ],
+      "remove": []
+    }
+  ],
+  "icon": {
+    "id": "minecraft:nether_star"
+  },
+  "order": 27,
+  "impact": 3,
+  "name": "Skyborn (Anjos do Caelum)",
+  "description": "Os anjos do Caelum, nascidos nos céus: trazem o segundo sol, prendem com lanças de luz e fazem chover raios."
+}

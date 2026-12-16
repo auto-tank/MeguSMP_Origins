@@ -1,0 +1,12 @@
+{
+  "powers": [
+    "megusmp_origins:oath/gaia"
+  ],
+  "icon": {
+    "id": "megusmp_origins:divine_apple_gaia"
+  },
+  "order": 2,
+  "impact": 0,
+  "name": "Gaia",
+  "description": "Devoção à Mãe Natureza Gaia."
+}

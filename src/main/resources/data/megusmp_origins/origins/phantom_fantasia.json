@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:phantom_fantasia/poltergeist",
+    "megusmp_origins:phantom_fantasia/mindless_dungeon",
+    "megusmp_origins:phantom_fantasia/composicao_fantasmagorica",
+    "megusmp_origins:phantom_fantasia/third_eye_tango"
+  ],
+  "icon": {
+    "id": "minecraft:ghast_tear"
+  },
+  "order": 12,
+  "impact": 2,
+  "name": "Phantom Fantasia",
+  "description": "Um espírito que nunca deixou este mundo. Sem corpo, flutua intocável entre os vivos, e pode tomar o corpo de outros para si."
+}

@@ -1,0 +1,19 @@
+{
+  "type": "megusmp_origins:backrooms",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "megusmp_origins:backrooms",
+    "biome_source": {
+      "type": "minecraft:checkerboard",
+      "scale": 5,
+      "biomes": [
+        "megusmp_origins:backrooms",
+        "megusmp_origins:the_seam",
+        "megusmp_origins:the_seam",
+        "megusmp_origins:the_seam",
+        "megusmp_origins:backrooms",
+        "megusmp_origins:backrooms"
+      ]
+    }
+  }
+}

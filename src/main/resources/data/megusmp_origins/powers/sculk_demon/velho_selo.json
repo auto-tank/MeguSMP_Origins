@@ -1,0 +1,8 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "megusmp_origins:old_seal",
+  "amount": 1.0,
+  "operation": "add_value",
+  "name": "Velho Selo",
+  "description": "A até 16 blocos de um bloco de sculk você ressoa com ele e se regenera (meio coração a cada 2s). Com almas guardadas no Coração, a cura fica no ritmo de uma Regeneração V, gastando 1 alma por meio coração curado. A até 16 blocos de ametista, o selo da antiga Prisão desperta: o cristal absorve o som e você fica surdo (a Audição Aguçada para), com Lentidão III e Corta-Cura. Levar um golpe de fragmento de ametista aplica Corta-Cura por 10s."
+}

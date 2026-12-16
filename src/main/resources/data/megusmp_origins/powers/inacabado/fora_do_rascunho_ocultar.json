@@ -1,0 +1,17 @@
+{
+  "type": "neoorigins:prevent_entity_render",
+  "entity_condition": {
+    "type": "neoorigins:or",
+    "conditions": [
+      {
+        "type": "neoorigins:has_effect",
+        "effect": "megusmp_origins:out_of_draft"
+      },
+      {
+        "type": "neoorigins:has_effect",
+        "effect": "megusmp_origins:abyss_veil"
+      }
+    ]
+  },
+  "hidden": true
+}

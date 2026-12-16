@@ -1,0 +1,42 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:sugar",
+  "entity_action": {
+    "type": "neoorigins:if_else",
+    "condition": {
+      "type": "neoorigins:power_active",
+      "power": "megusmp_origins:olajones/modo_lento"
+    },
+    "if_action": {
+      "type": "neoorigins:and",
+      "actions": [
+        {
+          "type": "neoorigins:toggle",
+          "power": "megusmp_origins:olajones/modo_lento",
+          "value": false
+        },
+        {
+          "type": "neoorigins:execute_command",
+          "command": "title @s actionbar {\"translate\":\"message.megusmp_origins.olajones.movement_fast\",\"color\":\"green\"}"
+        }
+      ]
+    },
+    "else_action": {
+      "type": "neoorigins:and",
+      "actions": [
+        {
+          "type": "neoorigins:toggle",
+          "power": "megusmp_origins:olajones/modo_lento",
+          "value": true
+        },
+        {
+          "type": "neoorigins:execute_command",
+          "command": "title @s actionbar {\"translate\":\"message.megusmp_origins.olajones.movement_slow\",\"color\":\"red\"}"
+        }
+      ]
+    }
+  },
+  "name": "Movimento",
+  "description": "\"Ora corre, ora se esgueira.\" Alterna entre o Movimento Rápido (velocidade normal, mas sem subir degraus automaticamente) e o Movimento Lento (1/4 da velocidade, com queda bem mais segura). Começa no Rápido."
+}

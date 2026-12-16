@@ -1,0 +1,7 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "megusmp_origins:dark_slayer",
+  "amount": 1.0,
+  "operation": "add_value",
+  "hidden": true
+}

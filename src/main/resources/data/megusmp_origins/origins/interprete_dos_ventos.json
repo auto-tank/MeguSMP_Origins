@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:interprete_dos_ventos/ascensao",
+    "megusmp_origins:interprete_dos_ventos/intermedio",
+    "megusmp_origins:interprete_dos_ventos/queda",
+    "megusmp_origins:resenha/guano_feast"
+  ],
+  "icon": {
+    "id": "minecraft:breeze_rod"
+  },
+  "order": 19,
+  "impact": 2,
+  "name": "Intérprete dos Ventos",
+  "description": "Entende a língua do ar, e o ar responde: ele te ergue aos céus enquanto houver fôlego, endurece sob os seus pés qualquer líquido e se lança contra o chão para aparar as suas quedas."
+}

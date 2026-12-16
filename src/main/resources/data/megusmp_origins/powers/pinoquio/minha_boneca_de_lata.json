@@ -1,0 +1,27 @@
+{
+  "type": "neoorigins:multiple",
+  "body": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "megusmp_origins:rusting_body",
+    "amount": 1.0,
+    "operation": "add_value"
+  },
+  "fireproof": {
+    "type": "neoorigins:invulnerability",
+    "damage_tags": ["minecraft:is_fire"]
+  },
+  "metal_blood": {
+    "type": "neoorigins:effect_immunity",
+    "effects": ["minecraft:poison", "minecraft:wither"]
+  },
+  "no_drown": {
+    "type": "neoorigins:water_breathing"
+  },
+  "lava_eyes": {
+    "type": "neoorigins:lava_vision",
+    "start": 0.0,
+    "end": 24.0
+  },
+  "name": "Minha boneca de lata bateu o nariz no chão",
+  "description": "...levou umas duas horas pra fazer a arrumação. \"Geppetto era um incrível ferreiro e mecânico, e seu 'filho' é um reflexo disso.\" Seu corpo de metal enferruja com o tempo: a barra de lubrificação (no lugar da fome) esvazia em 30 minutos, 50 vezes mais rápido em contato com água ou chuva (em 36 segundos), e enche inteira em 1 minuto num banho de lava (dentro de um bloco de lava ou de um caldeirão com lava). Zerada, você fica enferrujado: Lentidão III e Fadiga de Mineração III até voltar à lava. Você é imune a fogo, lava, Veneno e Wither (e não fica em chamas), enxerga na lava como na água, e a água, a chuva ou a Oxidação acabam com o superaquecimento. Pesado como é, você não nada (mas também não precisa respirar, então não se afoga): na água e na lava você afunda como uma pérola do Ender, e do fundo só consegue dar um pulo lento, como se a gravidade fosse outra, de 1 bloco de altura (o bastante para subir degraus e sair pela borda; as colunas de bolhas ainda te levam). Nenhuma poção faz efeito em você (de beber, até a garrafa d'água, arremessável, persistente ou flecha com efeito): cada uma tira 20% da barra e te dá 5s de Oxidação, um veneno que ataca o metal (sem matar). A barra fica parada enquanto você está petrificado ou em forma de coração, e continua igual depois de morrer."
+}

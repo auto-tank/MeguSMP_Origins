@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:mediador_fundamental/foton",
+    "megusmp_origins:mediador_fundamental/gluon",
+    "megusmp_origins:mediador_fundamental/medidor_de_criticalidade",
+    "megusmp_origins:mediador_fundamental/graviton"
+  ],
+  "icon": {
+    "id": "minecraft:heavy_core"
+  },
+  "order": 16,
+  "impact": 3,
+  "name": "O Mediador Fundamental",
+  "description": "O mediador das forças fundamentais: acumula massa de Higgs, vira luz, implode a matéria e curva a gravidade à sua volta."
+}

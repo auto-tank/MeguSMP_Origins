@@ -1,0 +1,12 @@
+{
+  "powers": [
+    "megusmp_origins:oath/ender_goddess"
+  ],
+  "icon": {
+    "id": "megusmp_origins:divine_apple_ender_goddess"
+  },
+  "order": 5,
+  "impact": 0,
+  "name": "Ender Goddess",
+  "description": "Devoção à Presságio da Extinção..."
+}

@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:pinoquio/dar_corda",
+    "megusmp_origins:pinoquio/soltar_corda",
+    "megusmp_origins:pinoquio/posso_me_mexer",
+    "megusmp_origins:pinoquio/minha_boneca_de_lata"
+  ],
+  "icon": {
+    "id": "minecraft:armor_stand"
+  },
+  "order": 7,
+  "impact": 2,
+  "name": "Pinóquio",
+  "description": "Pinóquio é um títere construído por Geppetto após a perda de seu filho."
+}

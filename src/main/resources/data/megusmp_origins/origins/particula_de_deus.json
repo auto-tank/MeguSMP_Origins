@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:particula_de_deus/emissario_do_piche",
+    "megusmp_origins:particula_de_deus/senhor_da_praia_dos_mortos",
+    "megusmp_origins:particula_de_deus/estoque_de_piche",
+    "megusmp_origins:particula_de_deus/repatriacao"
+  ],
+  "icon": {
+    "id": "minecraft:black_dye"
+  },
+  "order": 15,
+  "impact": 2,
+  "name": "Partícula de Deus",
+  "description": "Uma partícula de Deus que controla o piche: endurece em armas, picha o chão e transforma os vivos em seres de piche."
+}

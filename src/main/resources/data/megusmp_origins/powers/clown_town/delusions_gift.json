@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:chest",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_delusions_gift"
+  },
+  "name": "Delusion's Gift",
+  "description": "\"Abre, vai! É pra você!\" Você arremessa um presente grande e pesado num arco para cima, que cai em uns 10 blocos (se acertar alguém, cai aos pés da pessoa). 1s depois ele explode, causando 2 corações em quem estiver a até 3 blocos, e dele pulam 6 presentes pequenos que se espalham em até 7 blocos. Meio segundo depois de caírem, todos abrem com a mesma surpresa sorteada, em 4 blocos em volta de cada um: uma nuvem de Veneno I que envenena enquanto se está nela (e mais uns 5s depois de sair); bolhas de sabão que prendem e levam os alvos 4 blocos para cima e estouram depois de 10s (eles não andam, mas podem atacar); explosões de 1 coração que embaralham o WASD dos jogadores por 10s; ou poções de Lentidão II, Fraqueza II (1 minuto) ou Dano Instantâneo II. Há 1% de chance de sair tudo junto e 1% de não sair nada. Cada alvo leva cada surpresa no máximo uma vez por arremesso, e elas nunca pegam você nem os seus aliados (time do FTB Teams). Os presentes somem 10s depois de abrir. Recarga: 45s."
+}

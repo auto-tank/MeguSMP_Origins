@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:egg",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_eggshell"
+  },
+  "name": "Casca de Ovo",
+  "description": "\"Vai, bate. Eu duvido.\" Você ergue os braços numa pose de deboche por 1,5s, andando mais devagar e sem poder atacar nem usar itens. O primeiro golpe corpo a corpo que um jogador ou mob te der nesse tempo não causa dano: ele cai na casca de ovo (com o som de um escudo se quebrando) e fica com Fraqueza II e Lentidão II por 5s. Projéteis, magias e explosões machucam normalmente. Recarga: 30s se alguém cair no counter, 15s se ninguém bater."
+}
