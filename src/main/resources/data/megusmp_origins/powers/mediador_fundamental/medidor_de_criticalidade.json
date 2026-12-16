@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:multiple",
+  "marker": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "megusmp_origins:mediador_fundamental",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "name": "Medidor de Criticalidade de Higgs",
+  "description": "\"Toda força que você media deixa massa para trás.\" Sua barra de massa virtual fica em cima da fome, de 0 a 100%. Só as suas forças enchem: o Fóton dá 15% e o Glúon dá 30%. Se passar 14s sem encher, ela cai 5% por segundo. Cheia, você entra em criticalidade: sua massa tende ao infinito, o Graviton liga e o Glúon fica aprimorado, mas você fica 80% mais lento, pula bem baixo, cai devagar (sem dano de queda), não consegue comer e perde 1 ponto de fome a cada 2s (a saturação primeiro). Quando a fome acaba, a criticalidade se estabiliza: a barra cai de 100% a 0 em 20s e não enche nesse tempo. A barra zera quando você morre."
+}

@@ -1,7 +1,0 @@
-{
-  "type": "neoorigins:attribute_modifier",
-  "attribute": "drismp:dark_slayer",
-  "amount": 1.0,
-  "operation": "add_value",
-  "hidden": true
-}

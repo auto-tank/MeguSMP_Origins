@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:multiple",
+  "marker": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "megusmp_origins:aversao_e_zelo",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "name": "Proteção de Corrente",
+  "description": "Se você for atacado (por uma criatura, um jogador ou um projétil deles) enquanto carrega, lança ou mantém presa qualquer uma das correntes, as duas largam o que estavam fazendo e se enrolam no seu corpo para te proteger: por 2s você fica imóvel (sem andar, pular ou ser empurrado), com Cegueira e Resistência III, que já valem para o golpe que disparou a proteção. A corrente interrompida entra em recarga. Recarga: 30s."
+}

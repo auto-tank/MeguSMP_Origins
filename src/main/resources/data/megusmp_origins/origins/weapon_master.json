@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:weapon_master/blade_domain",
+    "megusmp_origins:weapon_master/non_ending_arsenal",
+    "megusmp_origins:weapon_master/dull_edge",
+    "megusmp_origins:weapon_master/a_blades_a_poor_companion"
+  ],
+  "icon": {
+    "id": "minecraft:netherite_sword"
+  },
+  "order": 13,
+  "impact": 2,
+  "name": "Weapon Master",
+  "description": "Um mestre de armas que carrega um arsenal inteiro no seu Blade Domain, sacando e arremessando cada lâmina no momento certo."
+}

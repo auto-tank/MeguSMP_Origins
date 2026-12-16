@@ -1,0 +1,18 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:sculk_demon/audicao_agucada",
+    "megusmp_origins:sculk_demon/coracao_corrompido",
+    "megusmp_origins:sculk_demon/velho_selo",
+    "megusmp_origins:sculk_demon/forma_alongada",
+    "megusmp_origins:sculk_demon/existencia_alheia",
+    "megusmp_origins:sculk_demon/assombracao_subterranea"
+  ],
+  "icon": {
+    "id": "minecraft:sculk_shrieker"
+  },
+  "order": 5,
+  "impact": 3,
+  "name": "Sculk Demon",
+  "description": "Uma criatura que passou tempo demais isolada na escuridão das profundezas. Seus olhos atrofiaram, e agora é o som que mostra o mundo."
+}

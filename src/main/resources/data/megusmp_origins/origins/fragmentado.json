@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:fragmentado/errante",
+    "megusmp_origins:fragmentado/alem_do_limite",
+    "megusmp_origins:fragmentado/forma_espectral",
+    "megusmp_origins:fragmentado/remendo_de_alma"
+  ],
+  "icon": {
+    "id": "minecraft:phantom_membrane"
+  },
+  "order": 11,
+  "impact": 2,
+  "name": "Fragmentado",
+  "description": "Um pedaço de alma que se partiu e nunca deixou este mundo. Sem corpo, o Fragmentado vaga intocável entre os vivos, e pela Errante toma o corpo de outros para si, podendo levá-lo além do limite até ele virar pó."
+}

@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:dragon_head",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_burning_requiem"
+  },
+  "name": "Burning Requiem",
+  "description": "\"The Elder Dragon descends from its astral plane and takes control over my flesh.\" Você se torna parcialmente uma criatura dracônica por 1 minuto: ganha cauda, chifres e escamas com rachaduras de lava, Regeneração I e Força I, e leva só metade do dano de explosões. Ao acabar, o preço: Fraqueza II, Lentidão II e Fome II por 30s (sair do jogo no meio não pula o preço). Recarga: 5 min a partir do uso."
+}

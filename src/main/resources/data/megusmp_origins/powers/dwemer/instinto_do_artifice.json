@@ -1,0 +1,8 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "megusmp_origins:artificer_instinct",
+  "amount": 1.0,
+  "operation": "add_value",
+  "name": "Instinto do Artífice Dwemer",
+  "description": "\"Para ele, cada golpe da picareta é calculado: não se trata apenas de quebrar rochas, mas de compreender a estrutura que as mantém unidas.\" Com uma picareta na mão principal você minera como se ela tivesse 3 níveis a mais de Eficiência e de Fortuna: sem os encantamentos vira Eficiência III e Fortuna III, e uma com Fortuna II vira Fortuna V, rendendo mais minérios. A Fortuna não vale junto com Toque Suave, como no vanilla."
+}

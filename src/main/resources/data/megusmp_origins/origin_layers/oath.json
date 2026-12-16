@@ -1,0 +1,15 @@
+{
+  "order": 3,
+  "name": "Oath",
+  "origins": [
+    "megusmp_origins:oath_caelum",
+    "megusmp_origins:oath_gaia",
+    "megusmp_origins:oath_ebalon",
+    "megusmp_origins:oath_mephistopheles",
+    "megusmp_origins:oath_ender_goddess"
+  ],
+  "allow_random": false,
+  "auto_choose": false,
+  "hidden": true,
+  "enabled": true
+}

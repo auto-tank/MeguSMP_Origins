@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:bruxa_coracao/locomotiva_espectral",
+    "megusmp_origins:bruxa_coracao/pacto_com_familiar",
+    "megusmp_origins:bruxa_coracao/wicca_sanguinaria",
+    "megusmp_origins:bruxa_coracao/marca"
+  ],
+  "icon": {
+    "id": "megusmp_origins:witch_broom"
+  },
+  "order": 17,
+  "impact": 2,
+  "name": "Bruxa Coração",
+  "description": "Uma bruxa que voa de lado na vassoura de família, sela um pacto eterno com o seu gato familiar e se cura com o sangue dos inimigos que fere."
+}

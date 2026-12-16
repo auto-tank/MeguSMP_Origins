@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:abysswalker/riftwalk",
+    "megusmp_origins:abysswalker/abyss_veil",
+    "megusmp_origins:abysswalker/rift_anchor",
+    "megusmp_origins:abysswalker/marca_do_abismo"
+  ],
+  "icon": {
+    "id": "minecraft:ender_eye"
+  },
+  "order": 4,
+  "impact": 2,
+  "name": "Abysswalker",
+  "description": "Caminha entre realidades, abrindo fendas para um vazio que só ele conhece."
+}

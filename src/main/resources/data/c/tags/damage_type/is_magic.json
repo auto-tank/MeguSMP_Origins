@@ -1,9 +1,9 @@
 {
   "replace": false,
   "values": [
-    "drismp:blood_siphon",
-    "drismp:aversion_drain",
-    "drismp:purple_flame",
-    "drismp:dragon_siphon"
+    "megusmp_origins:blood_siphon",
+    "megusmp_origins:aversion_drain",
+    "megusmp_origins:purple_flame",
+    "megusmp_origins:dragon_siphon"
   ]
 }

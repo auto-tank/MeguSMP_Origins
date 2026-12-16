@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:dwemer/impacto_de_forja",
+    "megusmp_origins:dwemer/senhor_das_profundezas",
+    "megusmp_origins:dwemer/instinto_do_artifice",
+    "megusmp_origins:dwemer/estatura_dwemer"
+  ],
+  "icon": {
+    "id": "minecraft:anvil"
+  },
+  "order": 9,
+  "impact": 2,
+  "name": "Dwemer",
+  "description": "Descendente de uma linhagem que dedicou séculos ao domínio da pedra e do metal. Nas profundezas ele está em casa."
+}

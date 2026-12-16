@@ -1,0 +1,15 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:clown_town/delusions_gift",
+    "megusmp_origins:clown_town/casca_de_ovo",
+    "megusmp_origins:clown_town/marca"
+  ],
+  "icon": {
+    "id": "minecraft:egg"
+  },
+  "order": 22,
+  "impact": 2,
+  "name": "Clown Town",
+  "description": "Uma palhaça que transforma a luta num circo: arremessa presentes que explodem em surpresas nada engraçadas para quem está do outro lado."
+}

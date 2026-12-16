@@ -1,0 +1,26 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:tests/plasma_bite",
+    "megusmp_origins:tests/plasma_bite_cooldown",
+    "megusmp_origins:tests/sun_burn",
+    "megusmp_origins:tests/sun_burn_flag"
+  ],
+  "tier_powers": [
+    {
+      "tier": 1,
+      "add": [
+        "megusmp_origins:tests/blood_drain_circle",
+        "megusmp_origins:tests/blood_sphere"
+      ],
+      "remove": []
+    }
+  ],
+  "icon": {
+    "id": "minecraft:redstone"
+  },
+  "order": 1,
+  "impact": 2,
+  "name": "Vampiro (Teste)",
+  "description": "Classe de teste para habilidades de manipulação de sangue."
+}

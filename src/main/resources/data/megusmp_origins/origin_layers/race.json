@@ -1,0 +1,12 @@
+{
+  "order": 4,
+  "name": "Raça",
+  "origins": [
+    "megusmp_origins:race_angel",
+    "megusmp_origins:race_angel_lore"
+  ],
+  "allow_random": false,
+  "auto_choose": false,
+  "hidden": true,
+  "enabled": true
+}

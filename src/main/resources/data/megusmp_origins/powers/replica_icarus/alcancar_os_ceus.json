@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:elytra",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_icarus_flight"
+  },
+  "name": "Alcançar os céus?",
+  "description": "\"Como o conto original, você sempre quis alcançar os céus, seja de forma figurativa ou não. Você conseguiu o que sempre quis, asas que te levariam a esse sonho, porém com um certo preço: elas nunca seriam fortes o suficiente para você chegar ao sol. Você está fadado a sempre querer mais e mais chegar ao sol.\" Suas asas de metal se abrem e por 5 min você voa como com uma elytra, sem precisar dela no peito (pule no ar para planar; foguetes funcionam). Planando, aperte a tecla de pulo duas vezes bem rápido para um bater de asas potente, que te impulsiona como um foguete. São 3 cargas (as barrinhas embaixo da mira), que voltam uma de cada vez, 30s cada. Faltando 10s as asas começam a ceder, e ao acabar elas se fecham: se estiver no ar, você cai. Recarga: 10 min a partir do uso."
+}

@@ -1,0 +1,24 @@
+{
+    "blend": {
+        "func": "add",
+        "srcrgb": "one",
+        "dstrgb": "zero"
+    },
+    "vertex": "sobel",
+    "fragment": "megusmp_origins:spectral_vignette",
+    "attributes": [ "Position" ],
+    "samplers": [
+        { "name": "DiffuseSampler" }
+    ],
+    "uniforms": [
+        { "name": "ProjMat",     "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "InSize",      "type": "float",     "count": 2,  "values": [ 1.0, 1.0 ] },
+        { "name": "OutSize",     "type": "float",     "count": 2,  "values": [ 1.0, 1.0 ] },
+        { "name": "Gray",        "type": "float",     "count": 3,  "values": [ 0.3, 0.59, 0.11 ] },
+        { "name": "Inner",       "type": "float",     "count": 1,  "values": [ 0.45 ] },
+        { "name": "Outer",       "type": "float",     "count": 1,  "values": [ 1.3 ] },
+        { "name": "Saturation",  "type": "float",     "count": 1,  "values": [ 0.15 ] },
+        { "name": "ColorScale",  "type": "float",     "count": 3,  "values": [ 0.75, 0.78, 0.82 ] },
+        { "name": "Offset",      "type": "float",     "count": 3,  "values": [ 0.18, 0.18, 0.2 ] }
+    ]
+}

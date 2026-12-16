@@ -1,0 +1,99 @@
+{
+  "phantom_fantasia.insanity_laugh": {
+    "subtitle": "subtitles.megusmp_origins.phantom_fantasia.insanity_laugh",
+    "sounds": [
+      "megusmp_origins:phantom_fantasia/insanity_laugh_fredbear",
+      "megusmp_origins:phantom_fantasia/insanity_laugh_friend",
+      "megusmp_origins:phantom_fantasia/insanity_laugh_pink",
+      "megusmp_origins:phantom_fantasia/insanity_laugh_queen"
+    ]
+  },
+  "pinoquio.heart_pulse": {
+    "subtitle": "subtitles.megusmp_origins.pinoquio.heart_pulse",
+    "sounds": [
+      "megusmp_origins:pinoquio/heart_pulse"
+    ]
+  },
+  "pinoquio.heart_voice": {
+    "subtitle": "subtitles.megusmp_origins.pinoquio.heart_voice",
+    "sounds": [
+      "megusmp_origins:pinoquio/heart_voice_1",
+      "megusmp_origins:pinoquio/heart_voice_2",
+      "megusmp_origins:pinoquio/heart_voice_3"
+    ]
+  },
+  "pinoquio.heart_legs": {
+    "subtitle": "subtitles.megusmp_origins.pinoquio.heart_legs",
+    "sounds": [
+      "megusmp_origins:pinoquio/heart_legs"
+    ]
+  },
+  "pinoquio.petrified_clock": {
+    "subtitle": "subtitles.megusmp_origins.pinoquio.petrified_clock",
+    "sounds": [
+      "megusmp_origins:pinoquio/petrified_clock"
+    ]
+  },
+  "pinoquio.wind_up_pull": {
+    "subtitle": "subtitles.megusmp_origins.pinoquio.wind_up_pull",
+    "sounds": [
+      "megusmp_origins:pinoquio/wind_up_pull_1",
+      "megusmp_origins:pinoquio/wind_up_pull_2"
+    ]
+  },
+  "pinoquio.wind_up_buff": {
+    "subtitle": "subtitles.megusmp_origins.pinoquio.wind_up_buff",
+    "sounds": [
+      "megusmp_origins:pinoquio/wind_up_buff"
+    ]
+  },
+  "pinoquio.wind_up_jam": {
+    "subtitle": "subtitles.megusmp_origins.pinoquio.wind_up_jam",
+    "sounds": [
+      "megusmp_origins:pinoquio/wind_up_jam"
+    ]
+  },
+  "phantom_fantasia.poltergeist_duel": {
+    "subtitle": "subtitles.megusmp_origins.phantom_fantasia.poltergeist_duel",
+    "sounds": [
+      {
+        "name": "megusmp_origins:phantom_fantasia/poltergeist_duel",
+        "stream": true
+      }
+    ]
+  },
+  "oath.betrayal": {
+    "sounds": [
+      "minecraft:ambient/cave/cave2"
+    ]
+  },
+  "fragmentado.poltergeist_duel": {
+    "subtitle": "subtitles.megusmp_origins.phantom_fantasia.poltergeist_duel",
+    "sounds": [
+      {
+        "name": "megusmp_origins:fragmentado/poltergeist_duel",
+        "stream": true
+      }
+    ]
+  },
+  "phantom_fantasia.poltergeist_fail": {
+    "subtitle": "subtitles.megusmp_origins.phantom_fantasia.poltergeist_fail",
+    "sounds": [
+      "megusmp_origins:phantom_fantasia/poltergeist_fail"
+    ]
+  },
+  "phantom_fantasia.backrooms_ambient": {
+    "sounds": [
+      {
+        "name": "megusmp_origins:phantom_fantasia/backrooms_ambient",
+        "volume": 0.5
+      }
+    ]
+  },
+  "fragmento_do_dragao.sneeze": {
+    "subtitle": "subtitles.megusmp_origins.fragmento_do_dragao.sneeze",
+    "sounds": [
+      "megusmp_origins:fragmento_do_dragao/sneeze"
+    ]
+  }
+}
