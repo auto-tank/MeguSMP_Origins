@@ -1,7 +1,7 @@
 {
   "type": "neoorigins:multiple",
   "name": "No Topo da Cadeia Alimentar",
-  "description": "\"Nada no oceano é maior que você.\" Você tem 5 blocos de altura (o alcance, o passo, o pulo e a queda segura crescem junto) e 30 corações. Seu corpo massivo precisa de mais sustento: toda comida dá metade da fome e da saturação (os efeitos dela continuam iguais).",
+  "description": "\"Nada no oceano é maior que você.\" Você tem 5 blocos de altura (o alcance, o passo, o pulo e a queda segura crescem junto) e 30 corações. Dentro d'água você flutua sem precisar nadar: parado fica onde está, segurando o pulo sobe e agachado desce. Seu corpo massivo precisa de mais sustento: toda comida dá metade da fome e da saturação (os efeitos dela continuam iguais).",
   "health": {
     "type": "neoorigins:attribute_modifier",
     "attribute": "minecraft:generic.max_health",
@@ -40,7 +40,7 @@
   "block_reach": {
     "type": "neoorigins:attribute_modifier",
     "attribute": "minecraft:player.block_interaction_range",
-    "amount": 2.4,
+    "amount": 5.5,
     "operation": "add_value",
     "hidden": true
   },

@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.megalodon;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.compat.PlayerReviveCompat;
 import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
@@ -51,7 +52,7 @@ import java.util.UUID;
 // O relógio (SkillClock.ABYSSAL_ECHOES) mostra o feixe e depois a recarga.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class AbyssalEchoes {
-    private static final double RANGE = 20.0;
+    private static final double RANGE = 30.0;
     private static final float DAMAGE = 6.0f;
     private static final int HIT_INTERVAL = 20;
     private static final int CHANNEL_TICKS = 10 * 20;
@@ -94,7 +95,7 @@ public final class AbyssalEchoes {
 
     private static void use(ServerPlayer player) {
         if (!Megalodon.isMegalodon(player) || !SkillClocks.freshPress(player, SkillClock.ABYSSAL_ECHOES)
-                || player.isSpectator() || player.isDeadOrDying()) {
+                || player.isSpectator() || player.isDeadOrDying() || PlayerReviveCompat.isDowned(player)) {
             return;
         }
         if (CHANNELS.containsKey(player.getUUID())) {
@@ -227,7 +228,8 @@ public final class AbyssalEchoes {
                 CHANNELS.remove(entry.getKey());
                 continue;
             }
-            if (!player.isAlive() || !Megalodon.isMegalodon(player) || ++channel.ticks > CHANNEL_TICKS) {
+            if (!player.isAlive() || !Megalodon.isMegalodon(player) || PlayerReviveCompat.isDowned(player)
+                    || ++channel.ticks > CHANNEL_TICKS) {
                 stop(player);
                 continue;
             }

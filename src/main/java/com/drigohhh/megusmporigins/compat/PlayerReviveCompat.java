@@ -5,10 +5,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.level.Level;
 
+import java.lang.reflect.Method;
 import java.util.Optional;
 
 // O PlayerRevive (sem depender do mod): no lugar de morrer, o jogador fica caído esperando alguém reanimá-lo (ele cancela
@@ -19,7 +21,35 @@ public final class PlayerReviveCompat {
     public static final ResourceKey<DamageType> BLED_TO_DEATH =
             ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("playerrevive", "bled_to_death"));
 
+    // PlayerReviveServer.isBleeding(Player), achado uma vez por reflexão (null: o mod não está instalado)
+    private static Method isBleeding;
+    private static boolean lookedUp;
+
     private PlayerReviveCompat() {}
+
+    // Caído esperando alguém reanimá-lo (só no servidor; sem o PlayerRevive, nunca)
+    public static boolean isDowned(Player player) {
+        if (player.level().isClientSide) {
+            return false;
+        }
+        if (!lookedUp) {
+            lookedUp = true;
+            try {
+                isBleeding = Class.forName("team.creative.playerrevive.server.PlayerReviveServer")
+                        .getMethod("isBleeding", Player.class);
+            } catch (ReflectiveOperationException | LinkageError e) {
+                isBleeding = null;
+            }
+        }
+        if (isBleeding == null) {
+            return false;
+        }
+        try {
+            return (boolean) isBleeding.invoke(null, player);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
 
     // O tipo de dano dele, se ele estiver instalado
     public static Optional<Holder.Reference<DamageType>> bledToDeath(Level level) {

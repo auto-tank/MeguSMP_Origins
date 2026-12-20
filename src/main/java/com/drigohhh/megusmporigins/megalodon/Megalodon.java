@@ -20,6 +20,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -35,7 +36,7 @@ import java.util.WeakHashMap;
 //   Graça do Golfinho (Rei dos Mares). Os efeitos são ambiente e sem partículas, e saem quando ele seca;
 // - Peixe: só respira dentro d'água. Na terra seca o ar (as bolhas da barra) acaba em 15s, como embaixo d'água para um
 //   jogador comum, e aí ele se afoga; na chuva/neve a céu aberto a mesma barra dura 5 minutos. Na água o ar enche na
-//   hora. Corre nos dois lados (o cliente prevê o ar do próprio jogador, como o vanilla), o dano só no servidor. A poção
+//   hora. Feito no LivingBreatheEvent do NeoForge, com o afogamento do vanilla; só o servidor desconta o ar (o cliente mostra o que ele manda). A poção
 //   de Respiração Aquática, o Poder do Conduíte e o Doce Milagroso (resenha/MiracleCandy) deixam ele respirar fora
 //   d'água;
 // - toda comida dá metade da fome e da saturação (os efeitos dela não mudam); as Maçãs Divinas, que são bênçãos dos
@@ -45,7 +46,6 @@ import java.util.WeakHashMap;
 public final class Megalodon {
     // Por tick, na chuva: 1 de ar a cada RAIN_DRAIN_INTERVAL ticks (300 de ar = 5 minutos)
     private static final int RAIN_DRAIN_INTERVAL = 20;
-    private static final float DROWN_DAMAGE = 2.0f;
     private static final int EFFECT_INTERVAL = 10;
     // A Visão Noturna pisca abaixo de 10s: fica sempre acima disso
     private static final int NIGHT_VISION_TICKS = 400;
@@ -53,8 +53,8 @@ public final class Megalodon {
     private static final int SHORT_EFFECT_TICKS = 60;
     private static final int SHORT_EFFECT_REFRESH = 40;
 
-    // O ar no fim do último tick (cada lado tem os próprios objetos de jogador)
-    private static final Map<Player, Integer> LAST_AIR = new WeakHashMap<>();
+    // Só no servidor: o desconto de ar de cada jogador ({gameTime do último evento, gameTime do último ar perdido})
+    private static final Map<Player, long[]> DRAIN = new WeakHashMap<>();
     // Só no servidor: a fome e a saturação antes de terminar de comer
     private static final Map<UUID, float[]> BEFORE_EATING = new HashMap<>();
     // Só no servidor: quem deu o dash e ainda não pousou → gameTime do dash
@@ -92,10 +92,8 @@ public final class Megalodon {
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
         if (!isMegalodon(player)) {
-            LAST_AIR.remove(player);
             return;
         }
-        tickBreath(player);
         if (player instanceof ServerPlayer serverPlayer) {
             if (player.tickCount % EFFECT_INTERVAL == 0) {
                 tickEffects(serverPlayer);
@@ -109,32 +107,48 @@ public final class Megalodon {
 
     // ===== Peixe =====
 
-    private static void tickBreath(Player player) {
-        if (player.getAbilities().invulnerable || !player.isAlive()) {
-            LAST_AIR.remove(player);
+    // O NeoForge decide aqui, nos dois lados (o cliente prevê o ar do próprio jogador), se ele respira e quanto ar perde
+    // ou ganha neste tick; o afogamento (ar em -20: 1 coração e o ar volta a 0) fica com ele, como o vanilla
+    @SubscribeEvent
+    public static void onBreathe(LivingBreatheEvent event) {
+        if (!(event.getEntity() instanceof Player player) || !isMegalodon(player) || player.getAbilities().invulnerable) {
             return;
         }
-        int max = player.getMaxAirSupply();
         if (player.isUnderWater()) {
-            player.setAirSupply(max);
-        } else if (!player.hasEffect(MobEffects.WATER_BREATHING) && !player.hasEffect(MobEffects.CONDUIT_POWER)
-                && !player.hasEffect(MiracleCandyRegistry.MIRACLE_CANDY)) {
-            // O vanilla acabou de encher o ar dele (está fora d'água): parte do ar do fim do último tick
-            Integer last = LAST_AIR.get(player);
-            int air = last != null ? last : player.getAirSupply();
-            boolean rain = inRain(player);
-            if (!rain || player.tickCount % RAIN_DRAIN_INTERVAL == 0) {
-                air--;
-            }
-            if (air <= -20) {
-                air = 0;
-                if (!player.level().isClientSide) {
-                    player.hurt(player.damageSources().drown(), DROWN_DAMAGE);
-                }
-            }
-            player.setAirSupply(Math.min(air, max));
+            event.setCanBreathe(true);
+            event.setRefillAirAmount(player.getMaxAirSupply());
+        } else if (player.hasEffect(MobEffects.WATER_BREATHING) || player.hasEffect(MobEffects.CONDUIT_POWER)
+                || player.hasEffect(MiracleCandyRegistry.MIRACLE_CANDY)) {
+            event.setCanBreathe(true);
+        } else {
+            event.setCanBreathe(false);
+            event.setConsumeAirAmount(airToConsume(player));
         }
-        LAST_AIR.put(player, player.getAirSupply());
+    }
+
+    // Quanto ar ele perde agora: 1 por tick na terra seca, 1 a cada RAIN_DRAIN_INTERVAL ticks na chuva. Contado pelo
+    // relógio do mundo e no máximo uma vez por tick (se o evento vier de novo no mesmo tick, não desconta de novo).
+    // Só o servidor desconta: o cliente não prevê nada e as bolhas mostram o ar que o servidor manda (prevendo, o
+    // cliente se adiantava e as bolhas acabavam antes da hora, sem o dano)
+    private static int airToConsume(Player player) {
+        if (player.level().isClientSide) {
+            return 0;
+        }
+        long now = player.level().getGameTime();
+        long[] state = DRAIN.computeIfAbsent(player, p -> new long[]{Long.MIN_VALUE, Long.MIN_VALUE});
+        if (state[0] == now) {
+            return 0;
+        }
+        state[0] = now;
+        if (!inRain(player)) {
+            state[1] = now;
+            return 1;
+        }
+        if (now - state[1] >= RAIN_DRAIN_INTERVAL) {
+            state[1] = now;
+            return 1;
+        }
+        return 0;
     }
 
     // ===== Rei dos Mares: os efeitos de quem está molhado =====

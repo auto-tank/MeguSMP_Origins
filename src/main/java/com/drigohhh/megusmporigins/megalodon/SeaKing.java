@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.megalodon;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.compat.PlayerReviveCompat;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
@@ -54,7 +55,8 @@ public final class SeaKing {
 
     private static void use(ServerPlayer player) {
         if (!Megalodon.isMegalodon(player) || !SkillClocks.freshPress(player, SkillClock.SEA_KING)
-                || player.isSpectator() || player.isDeadOrDying() || player.isPassenger()) {
+                || player.isSpectator() || player.isDeadOrDying() || player.isPassenger()
+                || PlayerReviveCompat.isDowned(player)) {
             return;
         }
         if (!Megalodon.isWet(player)) {
