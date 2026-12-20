@@ -38,7 +38,7 @@ import java.util.UUID;
 // - 75%: também alucina vários Phantoms passando da esquerda para a direita, sem parar, ouve risadas e fica com
 //   Náusea II;
 // - 100%: ao chegar, 1s parado (no máximo 1 vez a cada 30s); tudo piora: as verticais a cada 4s, mais sons, mais horizontais e Náusea III.
-//   Enquanto a barra estiver cheia, também Fraqueza II (some logo que a barra baixa dos 100%).
+//   Enquanto a barra estiver cheia, também Fraqueza II, que dura mais 2s depois que a barra baixa dos 100%.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class ThirdEyeTango {
     // Até onde ele "olha nos olhos" (o Enderman vai até 64)
@@ -50,7 +50,7 @@ public final class ThirdEyeTango {
     private static final int BLINDNESS_TICKS = 20;
     private static final int NAUSEA_TICKS = 100;
     private static final int NAUSEA_RENEW_TICKS = 60;
-    // Fraqueza II na barra cheia: curta e renovada, para acabar logo que ela baixa
+    // Fraqueza II na barra cheia: curta e renovada; quando ela baixa, fica exatamente mais WEAKNESS_TICKS
     private static final int WEAKNESS_TICKS = 40;
     private static final int WEAKNESS_RENEW_TICKS = 20;
     private static final int WEAKNESS_AMPLIFIER = 1;
@@ -71,6 +71,8 @@ public final class ThirdEyeTango {
         @Nullable UUID starer;
         long stunUntil;
         float lastSent = -1;
+        // Esteve com a barra cheia (com a Fraqueza II) desde a última vez que ela baixou
+        boolean weakened;
     }
 
     // Só no servidor: quem está com alguma insanidade
@@ -168,12 +170,15 @@ public final class ThirdEyeTango {
         state.stage = stage;
 
         if (stage >= 4) {
+            state.weakened = true;
             MobEffectInstance weakness = player.getEffect(MobEffects.WEAKNESS);
             if (weakness == null || (weakness.getAmplifier() == WEAKNESS_AMPLIFIER && weakness.getDuration() < WEAKNESS_RENEW_TICKS)) {
                 player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, WEAKNESS_TICKS, WEAKNESS_AMPLIFIER, false, false, true));
             }
-        } else {
-            removeWeakness(player);
+        } else if (state.weakened) {
+            // A barra começou a baixar: a Fraqueza II fica mais WEAKNESS_TICKS (2s) a partir daqui e some sozinha
+            state.weakened = false;
+            player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, WEAKNESS_TICKS, WEAKNESS_AMPLIFIER, false, false, true));
         }
 
         if (stage >= 3) {

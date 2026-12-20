@@ -1,0 +1,10 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_beast_orders"
+  },
+  "name": "Comando das Bestas",
+  "description": "Dá ordens a todas as bestas que você tem em campo de uma vez (e ao que elas invocam); as que forem convocadas depois já chegam obedecendo. Toque na tecla mirando (até 32 blocos): num inimigo, todas atacam; num aliado, todas vão protegê-lo (seguem ele e atacam quem o machuca e quem ele ataca); em nada, alterna entre te seguir e chamá-las para perto. Segure a tecla para abrir o menu de ordens: Atacar/Proteger quem estava na mira, Proteger você, Passivas (só seguem), Ficar paradas/Voltar a andar e Chamar para perto (também pelas teclas 1 a 5)."
+}

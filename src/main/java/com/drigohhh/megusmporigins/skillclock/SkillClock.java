@@ -50,7 +50,7 @@ public enum SkillClock {
     // sair de um corpo. O Além do Limite do Fragmentado tem o relógio próprio (OverloadClockHud)
     ERRANTE(Items.PHANTOM_MEMBRANE, 1),
     POLTERGEIST(Items.GHAST_TEAR, 1),
-    // Inacabado (o Traço de Retorno: os 5s de imunidade e depois o resto dos 30s de recarga; o Fora do Rascunho: os 2s
+    // Inacabado (o Traço de Retorno: os 5s de imunidade e depois o resto dos 30s de recarga; o Fora do Rascunho: os 5s
     // seguros, o vermelho enquanto ele se desfaz e os 20s de recarga ao sair)
     RETURN_TRACE(Items.RECOVERY_COMPASS, 1),
     OUT_OF_DRAFT(Items.PAPER, 2),
