@@ -7,5 +7,5 @@
     "command": "megusmp_origins_out_of_draft"
   },
   "name": "Fora do Rascunho",
-  "description": "Aperte para sair do rascunho e aperte de novo para voltar. Fora dele você está numa cópia sem cor do mundo onde só você existe: anda mais rápido, ninguém te vê, nada te atinge e você não consegue ferir, quebrar, colocar nem pegar nada. A partir de 2s começa a se desfazer, perdendo 2 de vida, depois 4, 8, 16... a cada segundo, direto na vida. Recarga: 20s depois de voltar."
+  "description": "Aperte para sair do rascunho e aperte de novo para voltar. Fora dele você está numa cópia sem cor do mundo onde só você existe: anda mais rápido, ninguém te vê, nada te atinge e você não consegue ferir, quebrar, colocar nem pegar nada. A partir de 5s começa a se desfazer, perdendo 2 de vida, depois 4, 8, 16... a cada segundo, direto na vida. Recarga: 20s depois de voltar."
 }

@@ -54,7 +54,7 @@ import java.util.UUID;
 // Fora do Rascunho: o poder do NeoOrigins só roda /megusmp_origins_out_of_draft, que alterna entre entrar e sair.
 // Fora do rascunho o jogador vai para uma cópia sem cor do mundo, onde só ele existe: fica mais rápido (efeito
 // megusmp_origins:out_of_draft), ninguém o vê, nada o atinge e ele não afeta nada (sem dano, sem quebrar ou colocar blocos, sem
-// pegar itens). A partir de 2s ele começa a se desfazer: 2 de dano aos 2s, 4 aos 3s, 8 aos 4s... direto na vida.
+// pegar itens). A partir de 5s ele começa a se desfazer: 2 de dano aos 5s, 4 aos 6s, 8 aos 7s... direto na vida.
 // A recarga começa ao sair (por isso ela é controlada aqui e não pelo NeoOrigins, que bloquearia o aperto de saída).
 //
 // Quem some de vista de quem é feito pelo power neoorigins:prevent_entity_render, concedido e revogado com
@@ -64,7 +64,7 @@ public final class OutOfDraft {
     public static final ResourceKey<DamageType> UNRAVELING =
             ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "unraveling"));
 
-    public static final int SAFE_TICKS = 2 * 20;
+    public static final int SAFE_TICKS = 5 * 20;
     public static final int DAMAGE_INTERVAL_TICKS = 20;
     public static final float FIRST_DAMAGE = 2.0f;
     public static final int COOLDOWN_TICKS = 20 * 20;
@@ -354,7 +354,7 @@ public final class OutOfDraft {
         }
     }
 
-    // O relógio acima da fome: dentro, os 2s seguros em laranja e depois o vermelho do preço, cheio enquanto ele se
+    // O relógio acima da fome: dentro, os 5s seguros em laranja e depois o vermelho do preço, cheio enquanto ele se
     // desfaz (uma fase longa, de PRICE_CLOCK_TICKS, que na prática não esvazia: o dano dobra a cada segundo); fora, os
     // 20s de recarga em cinza
     private static final int PRICE_CLOCK_TICKS = 20 * 60 * 20;

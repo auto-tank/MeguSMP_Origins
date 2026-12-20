@@ -47,7 +47,7 @@ import java.util.UUID;
 
 // Mindless Dungeon (2ª habilidade do Phantom Fantasia): o poder do NeoOrigins só roda /megusmp_origins_mindless_dungeon. Em
 // qualquer forma (fantasmagórica ou num corpo), mirando num jogador a até 20 blocos:
-// - 10s de conjuração, como a de um evocador: na forma fantasmagórica ele ergue os braços (MindlessDungeonClient; num
+// - 7s de conjuração, como a de um evocador: na forma fantasmagórica ele ergue os braços (MindlessDungeonClient; num
 //   corpo não, que o corpo pode ser de um bicho) e fica tangível; em qualquer forma, com Lentidão III. O alvo ouve o
 //   coração acelerar e lê na tela "Você começa a sentir sua mente embaralhar os pensamentos...", cada vez mais
 //   embaralhado. A conjuração cai se o alvo sair dos 20 blocos, se um jogador o acertar ou se ele mudar de corpo
@@ -57,7 +57,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class MindlessDungeon {
     private static final double RANGE = 20.0;
-    private static final int CAST_TICKS = 10 * 20;
+    private static final int CAST_TICKS = 7 * 20;
     private static final int PSYCHOSIS_TICKS = 8 * 20;
     private static final int COOLDOWN_TICKS = 60 * 20;
     private static final int CANCELLED_COOLDOWN_TICKS = 10 * 20;
@@ -65,9 +65,9 @@ public final class MindlessDungeon {
     private static final int SLOWNESS_TICKS = 10;
     private static final int SLOWNESS_AMPLIFIER = 2;
     private static final int TEXT_INTERVAL_TICKS = 10;
-    // O coração do alvo: de 1,5s entre batidas no começo a meio segundo no fim
-    private static final int FIRST_BEAT_TICKS = 30;
-    private static final int LAST_BEAT_TICKS = 10;
+    // O coração do alvo: de ~1s entre batidas no começo a ~0,35s no fim (as mesmas batidas em 7s que antes em 10s)
+    private static final int FIRST_BEAT_TICKS = 21;
+    private static final int LAST_BEAT_TICKS = 7;
     private static final String WARNING = "Você começa a sentir sua mente embaralhar os pensamentos...";
     private static final String GLITCH = "abcdefghijklmnopqrstuvwxyz#%&?!";
     // A cor das partículas do feitiço (as do evocador, puxadas para o roxo)

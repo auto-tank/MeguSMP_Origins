@@ -6,7 +6,9 @@ import com.drigohhh.megusmporigins.registry.monarca.MonarcaRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
+import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -27,8 +29,16 @@ import net.minecraft.world.item.component.ItemLore;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 // Menu da Utopia Assombrada: um baú comum de 4 linhas do Minecraft (nenhuma tela nova no cliente), com os cliques
 // tratados no servidor. As 3 primeiras linhas são os orbes guardados; a última é uma linha de controle com a lixeira.
@@ -38,24 +48,38 @@ import java.util.Arrays;
 // - Clique num espaço vazio segurando um orbe, ou Shift+clique no orbe do inventário: guarda o orbe na Utopia.
 // - Soltar um orbe na lixeira: apaga o orbe para sempre.
 // - Q duas vezes seguidas no mesmo orbe: tira a besta da Utopia (o orbe cai no chão, como o Q normal).
+// - O botão ao lado do "Como usar": todas as bestas em campo voltam para a Utopia de uma vez.
 // Só orbes entram na Utopia; nada da linha de controle pode ser pego.
+// A tecla da skill 2: segurando, abre o baú; um toque convoca de novo as bestas convocadas na última vez que o baú foi
+// aberto (a última convocação, guardada na UtopiaStorage ao fechar o baú; aberturas sem convocar nada não a apagam).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public class UtopiaMenu extends ChestMenu {
     private static final Component TITLE = Component.literal("Utopia Assombrada");
     private static final int ROWS = UtopiaStorage.ROWS + 1;
     private static final int MENU_SIZE = ROWS * 9;
     private static final int HELP_SLOT = UtopiaStorage.SIZE;
+    // Logo à direita do "Como usar"
+    private static final int RECALL_SLOT = HELP_SLOT + 1;
     private static final int TRASH_SLOT = MENU_SIZE - 1;
     // Tempo máximo entre os dois toques do Q duplo e do clique direito duplo
     private static final int DOUBLE_PRESS_TICKS = 10;
+    // Segurando a skill 2 por isso, abre o baú; soltando antes, é um toque (a última convocação)
+    private static final int HOLD_TICKS = 8;
 
-    private final Container storage;
+    // Só no servidor: quem apertou e ainda segura a tecla (o tick do servidor no aperto) e a contagem de apertos no
+    // último uso (segurar a tecla não repete; ver SkillKeyPayload)
+    private static final Map<UUID, Integer> HOLDING = new HashMap<>();
+    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+
+    private final UtopiaStorage storage;
+    // As bestas convocadas nesta abertura do baú, na ordem (viram a última convocação ao fechar)
+    private final List<UUID> summonedHere = new ArrayList<>();
     private int lastThrowSlot = -1;
     private int lastThrowTick;
     private int lastDismissSlot = -1;
     private int lastDismissTick;
 
-    private UtopiaMenu(int containerId, Inventory inventory, Container storage) {
+    private UtopiaMenu(int containerId, Inventory inventory, UtopiaStorage storage) {
         super(MenuType.GENERIC_9x4, containerId, inventory, new CompoundContainer(storage, controlRow()), ROWS);
         this.storage = storage;
     }
@@ -66,14 +90,73 @@ public class UtopiaMenu extends ChestMenu {
         event.getDispatcher().register(Commands.literal("megusmp_origins_utopia")
                 .requires(source -> source.hasPermission(2))
                 .executes(ctx -> {
-                    open(ctx.getSource().getPlayerOrException());
+                    press(ctx.getSource().getPlayerOrException());
                     return 1;
                 }));
+    }
+
+    // O comando chega com a tecla ainda segura: soltando antes de HOLD_TICKS é um toque, segurando até lá abre o baú
+    private static void press(ServerPlayer player) {
+        if (!PossessionCaster.isMonarca(player) || player.isSpectator() || !freshPress(player)
+                || HOLDING.containsKey(player.getUUID())) {
+            return;
+        }
+        if (SkillKeyPayload.isHeld(player)) {
+            HOLDING.put(player.getUUID(), player.server.getTickCount());
+        } else {
+            Spectres.summonLast(player);
+        }
+    }
+
+    private static boolean freshPress(ServerPlayer player) {
+        int presses = SkillKeyPayload.presses(player);
+        Integer last = LAST_PRESS.put(player.getUUID(), presses);
+        return last == null || presses > last;
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        for (Map.Entry<UUID, Integer> item : List.copyOf(HOLDING.entrySet())) {
+            ServerPlayer player = server.getPlayerList().getPlayer(item.getKey());
+            if (player == null || !player.isAlive()) {
+                HOLDING.remove(item.getKey());
+            } else if (!SkillKeyPayload.isHeld(player)) {
+                HOLDING.remove(item.getKey());
+                Spectres.summonLast(player);
+            } else if (server.getTickCount() - item.getValue() >= HOLD_TICKS) {
+                HOLDING.remove(item.getKey());
+                open(player);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        HOLDING.remove(event.getEntity().getUUID());
+        LAST_PRESS.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        HOLDING.clear();
+        LAST_PRESS.clear();
     }
 
     public static void open(ServerPlayer player) {
         player.openMenu(new SimpleMenuProvider(
                 (id, inventory, p) -> new UtopiaMenu(id, inventory, UtopiaStorage.of(p)), TITLE));
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.ENDER_CHEST_OPEN, SoundSource.PLAYERS, 0.8f, 0.6f);
+    }
+
+    // Fechou o baú: o que foi convocado nesta abertura vira a última convocação (se nada foi, a anterior fica)
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (!player.level().isClientSide && !this.summonedHere.isEmpty()) {
+            this.storage.setLastSummon(this.summonedHere);
+        }
     }
 
     // Itens só de exibição: vidro escuro de fundo, um papel com as instruções e a lixeira
@@ -87,7 +170,13 @@ public class UtopiaMenu extends ChestMenu {
                 Component.literal("Clique direito: pega o orbe para mover"),
                 Component.literal("Clique direito 2x numa besta em campo: desfaz a invocação"),
                 Component.literal("Shift+clique no inventário: guarda o orbe"),
-                Component.literal("Q duas vezes: tira o orbe da Utopia")));
+                Component.literal("Q duas vezes: tira o orbe da Utopia"),
+                Component.literal("Toque na tecla (sem abrir): convoca de novo"),
+                Component.literal("as bestas convocadas da última vez")));
+        row.setItem(RECALL_SLOT - UtopiaStorage.SIZE, icon(Items.SOUL_LANTERN,
+                Component.literal("Recolher todas as bestas").withStyle(ChatFormatting.DARK_AQUA),
+                Component.literal("Clique para trazer todas as bestas em campo"),
+                Component.literal("de volta para a Utopia de uma vez")));
         row.setItem(TRASH_SLOT - UtopiaStorage.SIZE, icon(Items.BARRIER, Component.literal("Descartar orbe").withStyle(ChatFormatting.RED),
                 Component.literal("Solte um orbe aqui para apagá-lo para sempre")));
         return row;
@@ -114,6 +203,8 @@ public class UtopiaMenu extends ChestMenu {
         } else if (slotId >= UtopiaStorage.SIZE && slotId < MENU_SIZE) {
             if (slotId == TRASH_SLOT && clickType == ClickType.PICKUP) {
                 discardCarried(serverPlayer);
+            } else if (slotId == RECALL_SLOT && clickType == ClickType.PICKUP) {
+                recallAll(serverPlayer);
             }
             // O resto da linha de controle só exibe; nenhum clique pega ou coloca itens ali
         } else if (clickType == ClickType.QUICK_MOVE && slotId >= MENU_SIZE) {
@@ -135,7 +226,10 @@ public class UtopiaMenu extends ChestMenu {
                 playStoreSound(player);
             } else if (!orb.isEmpty() && carried.isEmpty()) {
                 if (button != 1) {
-                    Spectres.summon(player, orb);
+                    UUID beastId = SpectralOrbItem.beastId(orb);
+                    if (Spectres.summon(player, orb) && beastId != null && !this.summonedHere.contains(beastId)) {
+                        this.summonedHere.add(beastId);
+                    }
                 } else if (Spectres.isInField(SpectralOrbItem.beastId(orb))) {
                     rightClickInField(slotId, orb, player);
                 } else {
@@ -172,6 +266,18 @@ public class UtopiaMenu extends ChestMenu {
             player.displayClientMessage(Component.literal("Clique direito de novo para desfazer a invocação de ")
                     .append(orb.getHoverName()).append("."), true);
         }
+    }
+
+    // O botão ao lado do "Como usar": todas voltam de uma vez. Não mexe na convocação desta abertura: recolher e
+    // fechar o baú ainda deixa um toque na tecla trazer as mesmas de volta.
+    private void recallAll(ServerPlayer player) {
+        int recalled = Spectres.dismissAll(player);
+        if (recalled == 0) {
+            player.displayClientMessage(Component.literal("Nenhuma besta sua está em campo."), true);
+            return;
+        }
+        player.displayClientMessage(Component.literal(recalled == 1 ? "1 besta voltou para a Utopia."
+                : recalled + " bestas voltaram para a Utopia.").withStyle(ChatFormatting.DARK_AQUA), true);
     }
 
     // Lixeira: o orbe segurado some para sempre, junto com o espectro dele se estiver em campo

@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:trident",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_sea_king"
+  },
+  "name": "Rei dos Mares",
+  "description": "\"Os mares se curvam ao seu rei.\" Molhado (dentro d'água ou na chuva/neve a céu aberto), a tecla faz o giro do Riptide III na direção da mira, sem precisar de tridente, acertando quem você atravessar, e você não leva dano de queda depois dele. Molhado, você também tem Visão Noturna e Velocidade I; dentro d'água, Graça do Golfinho."
+}

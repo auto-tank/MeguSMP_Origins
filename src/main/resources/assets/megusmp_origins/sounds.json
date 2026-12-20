@@ -44,7 +44,8 @@
   "pinoquio.wind_up_buff": {
     "subtitle": "subtitles.megusmp_origins.pinoquio.wind_up_buff",
     "sounds": [
-      "megusmp_origins:pinoquio/wind_up_buff"
+      "megusmp_origins:pinoquio/wind_up_buff_1",
+      "megusmp_origins:pinoquio/wind_up_buff_2"
     ]
   },
   "pinoquio.wind_up_jam": {

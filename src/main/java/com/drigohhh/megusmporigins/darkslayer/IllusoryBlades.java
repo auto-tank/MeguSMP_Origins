@@ -15,15 +15,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -40,8 +43,9 @@ import java.util.UUID;
 //   sobre o ombro e voa na direção da mira, até 24 blocos. No máximo uma a cada 0,3s. Acertar um mob ou jogador dá 2 de
 //   dano e deixa a lâmina cravada nele por 10s: a marca (só o Dark Slayer vê o alvo brilhando em azul).
 // - Com um alvo marcado, o próximo toque teleporta o Dark Slayer para 1 bloco dele, já de frente para ele (com ou sem a
-//   Yamato na mão), e a skill entra em recarga: 1 min sem lâminas nem teleporte. A marca que vence sem o teleporte não
-//   gasta nada.
+//   Yamato na mão), com 0,5s sem levar dano nenhum (para golpear antes de ser golpeado), e o teleporte entra em
+//   recarga: 1 min. As lâminas continuam liberadas e acertando normalmente, só sem marcar: quando a recarga acaba, a
+//   próxima lâmina que acertar marca de novo. A marca que vence sem o teleporte não gasta nada.
 // - Segurar a tecla (0,4s): em vez da lâmina, um anel de 9 lâminas gira em volta dele por 8s, acertando todo mob ou
 //   jogador a até 2 blocos com 2 de dano (cada alvo no máximo a cada 0,5s). Recarga: 40s a partir da conjuração.
 // O toque e o segurar são separados pelo SkillKeyPayload: o comando chega com a tecla ainda segura; se ela for solta
@@ -55,6 +59,8 @@ public final class IllusoryBlades {
     public static final int MARK_TICKS = 10 * 20;
     public static final int TELEPORT_COOLDOWN_TICKS = 60 * 20;
     public static final double TELEPORT_MAX_DISTANCE = 64.0;
+    // Sem levar dano logo depois de chegar no alvo
+    public static final int TELEPORT_IFRAME_TICKS = 10;
     public static final int RING_TICKS = 8 * 20;
     public static final int RING_COOLDOWN_TICKS = 40 * 20;
     public static final float RING_DAMAGE = 2.0f;
@@ -78,6 +84,9 @@ public final class IllusoryBlades {
     private static final Map<UUID, Long> LAST_BLADE = new HashMap<>();
     private static final Map<UUID, Mark> MARKS = new HashMap<>();
     private static final Map<UUID, BladeRingEntity> RINGS = new HashMap<>();
+    // Até quando (gameTime) ele não leva dano depois do teleporte. Um relógio próprio, não o invulnerableTime vanilla:
+    // esse deixa passar golpes mais fortes, e outros mods do modpack o zeram ao acertar
+    private static final Map<UUID, Long> TELEPORT_IFRAME_UNTIL = new HashMap<>();
     // O alvo marcado brilha em azul só para quem marcou
     private static final PrivateGlowTracker GLOW = new PrivateGlowTracker("megusmp_origins_illusory_mark", ChatFormatting.AQUA);
 
@@ -177,11 +186,7 @@ public final class IllusoryBlades {
             teleportToMark(player, mark);
             return;
         }
-        // Depois do teleporte, a skill inteira fica em recarga
-        if (SkillClocks.refuseIfCooling(player, player.getData(DarkSlayerRegistry.BLADE_TELEPORT_USED),
-                TELEPORT_COOLDOWN_TICKS, "Lâmina Ilusória")) {
-            return;
-        }
+        // Depois do teleporte só ele fica em recarga: as lâminas seguem (sem marcar até a recarga acabar, onBladeHit)
         long now = player.level().getGameTime();
         Long last = LAST_BLADE.get(player.getUUID());
         if (last != null && now - last < FIRE_INTERVAL && now >= last) {
@@ -255,6 +260,7 @@ public final class IllusoryBlades {
         player.hurtMarked = true;
         player.resetFallDistance();
         player.setData(DarkSlayerRegistry.BLADE_TELEPORT_USED, level.getGameTime());
+        TELEPORT_IFRAME_UNTIL.put(player.getUUID(), level.getGameTime() + TELEPORT_IFRAME_TICKS);
         clearMark(player);
 
         flash(level, spot, player.getBbHeight());
@@ -328,9 +334,28 @@ public final class IllusoryBlades {
         return ring == null || ring.isRemoved() ? 0L : ring.endsAt();
     }
 
+    // Os 0,5s depois do teleporte: nada o fere (só o void e o /kill)
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return;
+        }
+        Long until = TELEPORT_IFRAME_UNTIL.get(player.getUUID());
+        if (until == null) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        if (now < until && now >= until - TELEPORT_IFRAME_TICKS) {
+            event.setCanceled(true);
+        } else {
+            TELEPORT_IFRAME_UNTIL.remove(player.getUUID());
+        }
+    }
+
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID id = event.getEntity().getUUID();
+        TELEPORT_IFRAME_UNTIL.remove(id);
         HOLDING.remove(id);
         LAST_BLADE.remove(id);
         Mark mark = MARKS.remove(id);
@@ -348,6 +373,7 @@ public final class IllusoryBlades {
     public static void onServerStopping(ServerStoppingEvent event) {
         HOLDING.clear();
         LAST_BLADE.clear();
+        TELEPORT_IFRAME_UNTIL.clear();
         MARKS.clear();
         RINGS.clear();
     }

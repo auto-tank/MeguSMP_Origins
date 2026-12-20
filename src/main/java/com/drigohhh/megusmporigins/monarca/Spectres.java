@@ -4,6 +4,7 @@ import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.compat.FtbTeamsCompat;
 import com.drigohhh.megusmporigins.compat.SummonerCompat;
 import com.drigohhh.megusmporigins.item.monarca.SpectralOrbItem;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -45,6 +46,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -60,6 +62,9 @@ import java.util.UUID;
 // o que um espectro invoca (vexes, os mortos do Necromante do Iron's Spells...) vira espectro também.
 // Espectros são temporários: não deixam drops nem XP, não se dividem, não se convertem e somem com o tempo,
 // se o dono morrer, sair do servidor ou trocar de dimensão.
+// As ordens do Comando das Bestas (BeastOrders, a skill 3) mudam essa IA: protegendo um aliado, ele toma o lugar do
+// dono como quem os espectros seguem e defendem (a âncora); passivos, não escolhem alvo sozinhos (só o mandado pelo
+// "Atacar"); parados, não andam nem lutam (StayGoal).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Spectres {
     public static final int MAX_ACTIVE = 4;
@@ -77,40 +82,127 @@ public final class Spectres {
 
     private Spectres() {}
 
-    public static void summon(ServerPlayer owner, ItemStack orb) {
+    // Convoca a besta do orbe à frente do dono. Devolve se ela entrou em campo.
+    public static boolean summon(ServerPlayer owner, ItemStack orb) {
+        return summon(owner, orb, 0.0);
+    }
+
+    // side: quantos blocos para o lado (da mira do dono) ela aparece, para várias de uma vez não nascerem umas
+    // dentro das outras
+    private static boolean summon(ServerPlayer owner, ItemStack orb, double side) {
         CompoundTag beast = SpectralOrbItem.beast(orb);
         UUID beastId = SpectralOrbItem.beastId(orb);
         if (beast == null || beastId == null) {
             owner.displayClientMessage(Component.literal("Este orbe está vazio."), true);
-            return;
+            return false;
         }
         if (findBeast(beastId) != null) {
             owner.displayClientMessage(orb.getHoverName().copy().append(" já está lutando ao seu lado."), true);
-            return;
+            return false;
         }
         if (countBeasts(owner) >= MAX_ACTIVE) {
             owner.displayClientMessage(Component.literal("Você já tem " + MAX_ACTIVE + " bestas em campo."), true);
-            return;
+            return false;
         }
 
         ServerLevel level = owner.serverLevel();
         if (!(EntityType.create(beast, level).orElse(null) instanceof Mob mob)) {
             owner.displayClientMessage(Component.literal("A besta deste orbe não pode mais ser invocada."), true);
-            return;
+            return false;
         }
 
-        Vec3 look = owner.getLookAngle().multiply(1, 0, 1).normalize().scale(1.5);
-        mob.moveTo(owner.getX() + look.x, owner.getY(), owner.getZ() + look.z, owner.getYRot(), 0);
+        Vec3 look = owner.getLookAngle().multiply(1, 0, 1).normalize();
+        Vec3 spot = look.scale(1.5).add(new Vec3(-look.z, 0, look.x).scale(side));
+        mob.moveTo(owner.getX() + spot.x, owner.getY(), owner.getZ() + spot.z, owner.getYRot(), 0);
         bind(mob, owner, beastId);
         if (!level.addFreshEntity(mob)) {
             ACTIVE.remove(mob.getUUID());
             owner.displayClientMessage(Component.literal("A besta não conseguiu atravessar para este mundo."), true);
-            return;
+            return false;
         }
 
         level.sendParticles(ParticleTypes.SOUL, mob.getX(), mob.getY() + mob.getBbHeight() / 2, mob.getZ(),
                 30, mob.getBbWidth() / 2, mob.getBbHeight() / 2, mob.getBbWidth() / 2, 0.05);
         level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.PLAYERS, 1.0f, 0.8f);
+        return true;
+    }
+
+    // Toque na skill 2: convoca de novo a última convocação (UtopiaStorage.lastSummon), as que ainda estão na Utopia e
+    // fora de campo, lado a lado
+    public static void summonLast(ServerPlayer owner) {
+        UtopiaStorage storage = UtopiaStorage.of(owner);
+        List<UUID> last = storage.lastSummon();
+        if (last.isEmpty()) {
+            owner.displayClientMessage(Component.literal("Nenhuma convocação salva: segure a tecla para abrir a Utopia.")
+                    .withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        List<ItemStack> orbs = new ArrayList<>();
+        for (UUID beastId : last) {
+            ItemStack orb = orbIn(storage, beastId);
+            if (orb != null && findBeast(beastId) == null) {
+                orbs.add(orb);
+            }
+        }
+        if (orbs.isEmpty()) {
+            owner.displayClientMessage(Component.literal("As bestas da última convocação já estão em campo ou não estão mais na Utopia.")
+                    .withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        int room = MAX_ACTIVE - countBeasts(owner);
+        if (room <= 0) {
+            owner.displayClientMessage(Component.literal("Você já tem " + MAX_ACTIVE + " bestas em campo."), true);
+            return;
+        }
+        int count = Math.min(room, orbs.size());
+        for (int i = 0; i < count; i++) {
+            summon(owner, orbs.get(i), (i - (count - 1) / 2.0) * 1.5);
+        }
+    }
+
+    @Nullable
+    private static ItemStack orbIn(UtopiaStorage storage, UUID beastId) {
+        for (int i = 0; i < UtopiaStorage.SIZE; i++) {
+            ItemStack orb = storage.getItem(i);
+            if (SpectralOrbItem.isOrb(orb) && beastId.equals(SpectralOrbItem.beastId(orb))) {
+                return orb;
+            }
+        }
+        return null;
+    }
+
+    // O botão do baú da Utopia: todos os espectros do dono voltam de uma vez (as bestas e o que elas invocaram).
+    // Devolve quantas bestas voltaram.
+    public static int dismissAll(ServerPlayer owner) {
+        int beasts = 0;
+        Iterator<Spectre> it = ACTIVE.values().iterator();
+        while (it.hasNext()) {
+            Spectre spectre = it.next();
+            if (spectre.owner() == owner) {
+                if (spectre.beastId() != null && spectre.mob().isAlive()) {
+                    beasts++;
+                }
+                vanish(spectre.mob());
+                it.remove();
+            }
+        }
+        return beasts;
+    }
+
+    // Os espectros vivos do dono (as bestas e o que elas invocaram), para as ordens (BeastOrders)
+    static List<Mob> spectresOf(ServerPlayer owner) {
+        List<Mob> mobs = new ArrayList<>();
+        for (Spectre spectre : ACTIVE.values()) {
+            if (spectre.owner() == owner && spectre.mob().isAlive() && !spectre.mob().isRemoved()) {
+                mobs.add(spectre.mob());
+            }
+        }
+        return mobs;
+    }
+
+    // O "Atacar" das ordens: as mesmas regras de quem o espectro escolheria sozinho
+    static boolean canBeOrderedToAttack(Mob mob, ServerPlayer owner, LivingEntity target) {
+        return target != mob && wantsToAttack(target, owner, mob) && mob.canAttack(target);
     }
 
     // Some com o espectro de uma besta (quando o orbe sai da Utopia)
@@ -154,6 +246,7 @@ public final class Spectres {
         mob.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(mob, owner));
         mob.targetSelector.addGoal(2, new OwnerHurtTargetGoal(mob, owner));
         mob.targetSelector.addGoal(3, new RetaliateGoal(mob, owner));
+        mob.goalSelector.addGoal(-1, new StayGoal(mob, owner));
         mob.goalSelector.addGoal(0, new FollowOwnerGoal(mob, owner));
         mob.setTarget(null);
 
@@ -170,7 +263,7 @@ public final class Spectres {
         return null;
     }
 
-    private static int countBeasts(ServerPlayer owner) {
+    static int countBeasts(ServerPlayer owner) {
         int count = 0;
         for (Spectre spectre : ACTIVE.values()) {
             if (spectre.owner() == owner && spectre.beastId() != null && spectre.mob().isAlive()) {
@@ -248,6 +341,12 @@ public final class Spectres {
 
             LivingEntity target = mob.getTarget();
             if (target != null && (!target.isAlive() || areAllies(mob, target))) {
+                if (BeastOrders.isOrderedTarget(owner, target)) {
+                    BeastOrders.forgetOrderedTarget(owner);
+                }
+                mob.setTarget(null);
+            } else if (target != null && !obeysOrders(owner, target)) {
+                // Paradas ou passivas (ver BeastOrders): só o alvo mandado pelo "Atacar" segue valendo, e paradas nem ele
                 mob.setTarget(null);
             }
             if (mob.tickCount % 4 == 0) {
@@ -312,7 +411,20 @@ public final class Spectres {
         }
         if (isSpectre(entity) && areAllies(entity, target)) {
             event.setNewAboutToBeSetTarget(null);
+            return;
         }
+        ServerPlayer owner = ownerOf(entity);
+        if (owner != null && target != null && !obeysOrders(owner, target)) {
+            event.setNewAboutToBeSetTarget(null);
+        }
+    }
+
+    // As ordens do dono deixam o espectro mirar esse alvo? Paradas, nenhum; passivas, só o mandado pelo "Atacar"
+    private static boolean obeysOrders(ServerPlayer owner, LivingEntity target) {
+        if (BeastOrders.isStaying(owner)) {
+            return false;
+        }
+        return !BeastOrders.isPassive(owner) || BeastOrders.isOrderedTarget(owner, target);
     }
 
     // Do lado do dono: ele, os jogadores do time dele e os espectros de todos eles
@@ -404,15 +516,18 @@ public final class Spectres {
                 .selector(target -> mob.canAttack(target) && !mob.isAlliedTo(target));
     }
 
-    // Prioridade 1: ataca quem atingiu o dono (OwnerHurtByTargetGoal)
+    // Prioridade 1: ataca quem atingiu a âncora (OwnerHurtByTargetGoal). A âncora é o dono ou, com a ordem de proteger
+    // alguém (BeastOrders), esse aliado. Passivas ou paradas, não escolhem alvo sozinhas.
     private static class OwnerHurtByTargetGoal extends TargetGoal {
-        private final Player owner;
-        private LivingEntity ownerLastHurtBy;
+        private final ServerPlayer owner;
+        private LivingEntity anchor;
+        private LivingEntity anchorLastHurtBy;
         private int timestamp;
 
-        OwnerHurtByTargetGoal(Mob mob, Player owner) {
+        OwnerHurtByTargetGoal(Mob mob, ServerPlayer owner) {
             super(mob, false);
             this.owner = owner;
+            this.anchor = owner;
             // Golpes de antes da invocação não contam
             this.timestamp = owner.getLastHurtByMobTimestamp();
             this.setFlags(EnumSet.of(Flag.TARGET));
@@ -420,55 +535,76 @@ public final class Spectres {
 
         @Override
         public boolean canUse() {
-            this.ownerLastHurtBy = this.owner.getLastHurtByMob();
-            return this.owner.getLastHurtByMobTimestamp() != this.timestamp
-                    && this.canAttack(this.ownerLastHurtBy, combatConditions(this.mob))
-                    && wantsToAttack(this.ownerLastHurtBy, this.owner, this.mob);
+            LivingEntity current = BeastOrders.anchor(this.owner);
+            if (current != this.anchor) {
+                // Trocou de quem protege: golpes de antes da troca não contam
+                this.anchor = current;
+                this.timestamp = current.getLastHurtByMobTimestamp();
+                return false;
+            }
+            if (BeastOrders.isPassive(this.owner) || BeastOrders.isStaying(this.owner)) {
+                return false;
+            }
+            this.anchorLastHurtBy = this.anchor.getLastHurtByMob();
+            return this.anchor.getLastHurtByMobTimestamp() != this.timestamp
+                    && this.canAttack(this.anchorLastHurtBy, combatConditions(this.mob))
+                    && wantsToAttack(this.anchorLastHurtBy, this.owner, this.mob);
         }
 
         @Override
         public void start() {
-            this.mob.setTarget(this.ownerLastHurtBy);
-            this.timestamp = this.owner.getLastHurtByMobTimestamp();
+            this.mob.setTarget(this.anchorLastHurtBy);
+            this.timestamp = this.anchor.getLastHurtByMobTimestamp();
             super.start();
         }
     }
 
-    // Prioridade 2: ataca quem o dono atingiu (OwnerHurtTargetGoal)
+    // Prioridade 2: ataca quem a âncora atingiu (OwnerHurtTargetGoal)
     private static class OwnerHurtTargetGoal extends TargetGoal {
-        private final Player owner;
-        private LivingEntity ownerLastHurt;
+        private final ServerPlayer owner;
+        private LivingEntity anchor;
+        private LivingEntity anchorLastHurt;
         private int timestamp;
 
-        OwnerHurtTargetGoal(Mob mob, Player owner) {
+        OwnerHurtTargetGoal(Mob mob, ServerPlayer owner) {
             super(mob, false);
             this.owner = owner;
+            this.anchor = owner;
             this.timestamp = owner.getLastHurtMobTimestamp();
             this.setFlags(EnumSet.of(Flag.TARGET));
         }
 
         @Override
         public boolean canUse() {
-            this.ownerLastHurt = this.owner.getLastHurtMob();
-            return this.owner.getLastHurtMobTimestamp() != this.timestamp
-                    && this.canAttack(this.ownerLastHurt, combatConditions(this.mob))
-                    && wantsToAttack(this.ownerLastHurt, this.owner, this.mob);
+            LivingEntity current = BeastOrders.anchor(this.owner);
+            if (current != this.anchor) {
+                this.anchor = current;
+                this.timestamp = current.getLastHurtMobTimestamp();
+                return false;
+            }
+            if (BeastOrders.isPassive(this.owner) || BeastOrders.isStaying(this.owner)) {
+                return false;
+            }
+            this.anchorLastHurt = this.anchor.getLastHurtMob();
+            return this.anchor.getLastHurtMobTimestamp() != this.timestamp
+                    && this.canAttack(this.anchorLastHurt, combatConditions(this.mob))
+                    && wantsToAttack(this.anchorLastHurt, this.owner, this.mob);
         }
 
         @Override
         public void start() {
-            this.mob.setTarget(this.ownerLastHurt);
-            this.timestamp = this.owner.getLastHurtMobTimestamp();
+            this.mob.setTarget(this.anchorLastHurt);
+            this.timestamp = this.anchor.getLastHurtMobTimestamp();
             super.start();
         }
     }
 
     // Prioridade 3: revida quem atingiu o próprio espectro (HurtByTargetGoal, que no vanilla só aceita PathfinderMob)
     private static class RetaliateGoal extends TargetGoal {
-        private final Player owner;
+        private final ServerPlayer owner;
         private int timestamp;
 
-        RetaliateGoal(Mob mob, Player owner) {
+        RetaliateGoal(Mob mob, ServerPlayer owner) {
             super(mob, true);
             this.owner = owner;
             this.setFlags(EnumSet.of(Flag.TARGET));
@@ -476,6 +612,9 @@ public final class Spectres {
 
         @Override
         public boolean canUse() {
+            if (BeastOrders.isPassive(this.owner) || BeastOrders.isStaying(this.owner)) {
+                return false;
+            }
             LivingEntity attacker = this.mob.getLastHurtByMob();
             return this.mob.getLastHurtByMobTimestamp() != this.timestamp
                     && this.canAttack(attacker, combatConditions(this.mob).ignoreLineOfSight().ignoreInvisibilityTesting())
@@ -492,7 +631,35 @@ public final class Spectres {
         }
     }
 
-    // Segue o dono (FollowOwnerGoal do lobo: começa a 10 blocos, para a 2, teleporta a partir de 24;
+    // A ordem de ficar parado (BeastOrders): na frente de todos os goals, segura o andar, o pulo e o olhar, então nem
+    // os goals de ataque do próprio mob nem o seguir rodam
+    private static class StayGoal extends Goal {
+        private final Mob mob;
+        private final ServerPlayer owner;
+
+        StayGoal(Mob mob, ServerPlayer owner) {
+            this.mob = mob;
+            this.owner = owner;
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return BeastOrders.isStaying(this.owner);
+        }
+
+        @Override
+        public void start() {
+            this.mob.getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            this.mob.getNavigation().stop();
+        }
+    }
+
+    // Segue a âncora (FollowOwnerGoal do lobo: começa a 10 blocos, para a 2, teleporta a partir de 24;
     // o lobo teleporta a partir de 12, mas 24 deixa o espectro andar mais antes de "pular" até o dono).
     // No lobo, o ataque tem prioridade maior que seguir; aqui os goals de ataque são os do próprio mob e cada mob usa
     // uma prioridade diferente, então o equivalente é: enquanto houver alvo vivo, o espectro luta em vez de seguir.
@@ -503,26 +670,30 @@ public final class Spectres {
         private static final double SPEED = 1.0;
 
         private final Mob mob;
-        private final Player owner;
+        private final ServerPlayer owner;
         private int timeToRecalcPath;
         private float oldWaterCost;
 
-        FollowOwnerGoal(Mob mob, Player owner) {
+        FollowOwnerGoal(Mob mob, ServerPlayer owner) {
             this.mob = mob;
             this.owner = owner;
             this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
+        private LivingEntity anchor() {
+            return BeastOrders.anchor(this.owner);
+        }
+
         @Override
         public boolean canUse() {
-            return !isFighting() && !unableToMoveToOwner()
-                    && this.mob.distanceToSqr(this.owner) >= START_DISTANCE * START_DISTANCE;
+            return !isFighting() && !unableToMove()
+                    && this.mob.distanceToSqr(anchor()) >= START_DISTANCE * START_DISTANCE;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return !this.mob.getNavigation().isDone() && !isFighting() && !unableToMoveToOwner()
-                    && this.mob.distanceToSqr(this.owner) > STOP_DISTANCE * STOP_DISTANCE;
+            return !this.mob.getNavigation().isDone() && !isFighting() && !unableToMove()
+                    && this.mob.distanceToSqr(anchor()) > STOP_DISTANCE * STOP_DISTANCE;
         }
 
         @Override
@@ -540,16 +711,17 @@ public final class Spectres {
 
         @Override
         public void tick() {
-            boolean teleport = this.mob.distanceToSqr(this.owner) >= TELEPORT_DISTANCE_SQR;
+            LivingEntity anchor = anchor();
+            boolean teleport = this.mob.distanceToSqr(anchor) >= TELEPORT_DISTANCE_SQR;
             if (!teleport) {
-                this.mob.getLookControl().setLookAt(this.owner, 10.0f, this.mob.getMaxHeadXRot());
+                this.mob.getLookControl().setLookAt(anchor, 10.0f, this.mob.getMaxHeadXRot());
             }
             if (--this.timeToRecalcPath <= 0) {
                 this.timeToRecalcPath = this.adjustedTickDelay(10);
                 if (teleport) {
-                    teleportAroundOwner();
+                    teleportNear(this.mob, anchor);
                 } else {
-                    this.mob.getNavigation().moveTo(this.owner, SPEED);
+                    this.mob.getNavigation().moveTo(anchor, SPEED);
                 }
             }
         }
@@ -559,36 +731,42 @@ public final class Spectres {
             return target != null && target.isAlive();
         }
 
-        private boolean unableToMoveToOwner() {
-            return !this.owner.isAlive() || this.owner.level() != this.mob.level() || this.owner.isSpectator()
-                    || this.mob.isPassenger() || this.mob.mayBeLeashed();
+        private boolean unableToMove() {
+            LivingEntity anchor = anchor();
+            return BeastOrders.isStaying(this.owner) || !anchor.isAlive() || anchor.level() != this.mob.level()
+                    || anchor.isSpectator() || this.mob.isPassenger() || this.mob.mayBeLeashed();
         }
+    }
 
-        // TamableAnimal.teleportToAroundBlockPos: 10 tentativas num anel de 2 a 3 blocos em volta do dono
-        private void teleportAroundOwner() {
-            BlockPos center = this.owner.blockPosition();
-            RandomSource random = this.mob.getRandom();
-            for (int i = 0; i < 10; i++) {
-                int dx = random.nextIntBetweenInclusive(-3, 3);
-                int dz = random.nextIntBetweenInclusive(-3, 3);
-                if (Math.abs(dx) >= 2 || Math.abs(dz) >= 2) {
-                    int dy = random.nextIntBetweenInclusive(-1, 1);
-                    if (maybeTeleportTo(center.offset(dx, dy, dz))) {
-                        return;
-                    }
+    // TamableAnimal.teleportToAroundBlockPos: 10 tentativas num anel de 2 a 3 blocos em volta da âncora (também o
+    // "Chamar" das ordens). Devolve se conseguiu.
+    static boolean teleportNear(Mob mob, LivingEntity anchor) {
+        if (anchor.level() != mob.level()) {
+            return false;
+        }
+        BlockPos center = anchor.blockPosition();
+        RandomSource random = mob.getRandom();
+        for (int i = 0; i < 10; i++) {
+            int dx = random.nextIntBetweenInclusive(-3, 3);
+            int dz = random.nextIntBetweenInclusive(-3, 3);
+            if (Math.abs(dx) >= 2 || Math.abs(dz) >= 2) {
+                int dy = random.nextIntBetweenInclusive(-1, 1);
+                if (maybeTeleportTo(mob, center.offset(dx, dy, dz))) {
+                    return true;
                 }
             }
         }
+        return false;
+    }
 
-        private boolean maybeTeleportTo(BlockPos pos) {
-            if (WalkNodeEvaluator.getPathTypeStatic(this.mob, pos) != PathType.WALKABLE
-                    || this.mob.level().getBlockState(pos.below()).getBlock() instanceof LeavesBlock
-                    || !this.mob.level().noCollision(this.mob, this.mob.getBoundingBox().move(pos.subtract(this.mob.blockPosition())))) {
-                return false;
-            }
-            this.mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, this.mob.getYRot(), this.mob.getXRot());
-            this.mob.getNavigation().stop();
-            return true;
+    private static boolean maybeTeleportTo(Mob mob, BlockPos pos) {
+        if (WalkNodeEvaluator.getPathTypeStatic(mob, pos) != PathType.WALKABLE
+                || mob.level().getBlockState(pos.below()).getBlock() instanceof LeavesBlock
+                || !mob.level().noCollision(mob, mob.getBoundingBox().move(pos.subtract(mob.blockPosition())))) {
+            return false;
         }
+        mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, mob.getYRot(), mob.getXRot());
+        mob.getNavigation().stop();
+        return true;
     }
 }

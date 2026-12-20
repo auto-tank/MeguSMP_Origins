@@ -1,0 +1,9 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "hidden": true,
+  "attribute": "megusmp_origins:sweet_tooth",
+  "amount": 1.0,
+  "operation": "add_value",
+  "name": "Doce Milagroso",
+  "description": "Um docinho resolve tudo, até a falta de guelras. Comer bolo, biscoito, torta de abóbora ou mel deixa você respirar na terra por 5 minutos. Cada doce tem recarga de 10 min, e comer um de cada soma o tempo (até 20 min)."
+}
