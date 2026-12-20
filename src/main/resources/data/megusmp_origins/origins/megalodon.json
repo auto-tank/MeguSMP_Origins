@@ -1,0 +1,17 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:megalodon/ecos_abissais",
+    "megusmp_origins:megalodon/rei_dos_mares",
+    "megusmp_origins:megalodon/no_topo_da_cadeia_alimentar",
+    "megusmp_origins:megalodon/peixe",
+    "megusmp_origins:megalodon/marca"
+  ],
+  "icon": {
+    "id": "minecraft:heart_of_the_sea"
+  },
+  "order": 28,
+  "impact": 3,
+  "name": "Megalodon",
+  "description": "O maior predador que os mares já viram: um corpo colossal, feito para a água, que comanda as ondas."
+}

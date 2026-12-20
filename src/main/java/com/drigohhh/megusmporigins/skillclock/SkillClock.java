@@ -87,7 +87,11 @@ public enum SkillClock {
     SECOND_SUN(Items.GLOWSTONE, 1),
     DREAM_LANCE(Items.TRIDENT, 2),
     CLOUD_LAMENT(Items.WIND_CHARGE, 3),
-    ULTIMATUM(Items.TOTEM_OF_UNDYING, 4);
+    ULTIMATUM(Items.TOTEM_OF_UNDYING, 4),
+    // Megalodon (os Ecos Abissais: o feixe e a recarga; o Rei dos Mares não tem recarga e nunca mostra o relógio, a
+    // entrada só separa os apertos de tecla dele, SkillClocks.freshPress)
+    ABYSSAL_ECHOES(Items.ECHO_SHARD, 1),
+    SEA_KING(Items.TRIDENT, 2);
 
     public final Item icon;
     public final int skill;

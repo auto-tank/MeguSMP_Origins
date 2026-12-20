@@ -30,6 +30,7 @@ import com.drigohhh.megusmporigins.registry.resenha.GuanoRegistry;
 import com.drigohhh.megusmporigins.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.megusmporigins.registry.skyborn.SkybornRegistry;
 import com.drigohhh.megusmporigins.registry.anjo.AnjoRegistry;
+import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
 import com.drigohhh.megusmporigins.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.megusmporigins.registry.tests.TestEntities;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
@@ -225,6 +226,12 @@ public class MeguSMPOrigins {
         // morte em estátua, o fogo, o ar e a comida) e AngelsClient (a estátua de pedra, StoneSkins) se registram
         // sozinhos via @EventBusSubscriber. A estátua fica em entity/anjo.
         AnjoRegistry.register(modEventBus);
+
+        // === MÓDULO: MEGALODON ===
+        // AbyssalEchoes (Ecos Abissais), SeaKing (Rei dos Mares), Megalodon (os efeitos de quem está molhado, o ar do
+        // Peixe, a metade da comida e a queda depois do dash) e MegalodonClient (os anéis azuis e as mãos para a frente)
+        // se registram sozinhos via @EventBusSubscriber.
+        MegalodonRegistry.register(modEventBus);
 
         // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete, a
         // Ecolocalização Sísmica da Encrid, as correntes e a Proteção de Corrente da Aversão e Zelo, o Delusion's Gift
