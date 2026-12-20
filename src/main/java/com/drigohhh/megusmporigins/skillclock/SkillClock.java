@@ -50,7 +50,7 @@ public enum SkillClock {
     // sair de um corpo. O Além do Limite do Fragmentado tem o relógio próprio (OverloadClockHud)
     ERRANTE(Items.PHANTOM_MEMBRANE, 1),
     POLTERGEIST(Items.GHAST_TEAR, 1),
-    // Inacabado (o Traço de Retorno: os 5s de imunidade e depois o resto dos 30s de recarga; o Fora do Rascunho: os 2s
+    // Inacabado (o Traço de Retorno: os 5s de imunidade e depois o resto dos 30s de recarga; o Fora do Rascunho: os 5s
     // seguros, o vermelho enquanto ele se desfaz e os 20s de recarga ao sair)
     RETURN_TRACE(Items.RECOVERY_COMPASS, 1),
     OUT_OF_DRAFT(Items.PAPER, 2),
@@ -87,7 +87,11 @@ public enum SkillClock {
     SECOND_SUN(Items.GLOWSTONE, 1),
     DREAM_LANCE(Items.TRIDENT, 2),
     CLOUD_LAMENT(Items.WIND_CHARGE, 3),
-    ULTIMATUM(Items.TOTEM_OF_UNDYING, 4);
+    ULTIMATUM(Items.TOTEM_OF_UNDYING, 4),
+    // Megalodon (os Ecos Abissais: o feixe e a recarga; o Rei dos Mares não tem recarga e nunca mostra o relógio, a
+    // entrada só separa os apertos de tecla dele, SkillClocks.freshPress)
+    ABYSSAL_ECHOES(Items.ECHO_SHARD, 1),
+    SEA_KING(Items.TRIDENT, 2);
 
     public final Item icon;
     public final int skill;

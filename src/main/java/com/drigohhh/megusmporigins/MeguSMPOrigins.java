@@ -27,9 +27,11 @@ import com.drigohhh.megusmporigins.registry.monarca.MonarcaRegistry;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
 import com.drigohhh.megusmporigins.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.megusmporigins.registry.resenha.GuanoRegistry;
+import com.drigohhh.megusmporigins.registry.resenha.MiracleCandyRegistry;
 import com.drigohhh.megusmporigins.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.megusmporigins.registry.skyborn.SkybornRegistry;
 import com.drigohhh.megusmporigins.registry.anjo.AnjoRegistry;
+import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
 import com.drigohhh.megusmporigins.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.megusmporigins.registry.tests.TestEntities;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
@@ -226,6 +228,12 @@ public class MeguSMPOrigins {
         // sozinhos via @EventBusSubscriber. A estátua fica em entity/anjo.
         AnjoRegistry.register(modEventBus);
 
+        // === MÓDULO: MEGALODON ===
+        // AbyssalEchoes (Ecos Abissais), SeaKing (Rei dos Mares), Megalodon (os efeitos de quem está molhado, o ar do
+        // Peixe, a metade da comida e a queda depois do dash) e MegalodonClient (os anéis azuis e as mãos para a frente)
+        // se registram sozinhos via @EventBusSubscriber.
+        MegalodonRegistry.register(modEventBus);
+
         // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete, a
         // Ecolocalização Sísmica da Encrid, as correntes e a Proteção de Corrente da Aversão e Zelo, o Delusion's Gift
         // da Clown Town, as três do Fragmento de Dragão, o Shin e o Caduceus do Oráculo do Indicador e as cinco do Dark
@@ -241,6 +249,8 @@ public class MeguSMPOrigins {
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.
         GuanoRegistry.register(modEventBus);
+        // Doce Milagroso: MiracleCandy e MiracleCandyTooltip se registram sozinhos via @EventBusSubscriber.
+        MiracleCandyRegistry.register(modEventBus);
 
         // === MÓDULO: ITENS EXCLUSIVOS (só criativo / comando) ===
         ItensRegistry.register(modEventBus);

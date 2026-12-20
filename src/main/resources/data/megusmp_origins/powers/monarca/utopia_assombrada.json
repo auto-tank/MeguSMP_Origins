@@ -1,22 +1,11 @@
 {
   "type": "neoorigins:active_ability",
   "cooldown_icon": "minecraft:soul_lantern",
-  "cooldown_ticks": 20,
+  "cooldown_ticks": 0,
   "entity_action": {
-    "type": "neoorigins:and",
-    "actions": [
-      {
-        "type": "neoorigins:execute_command",
-        "command": "megusmp_origins_utopia"
-      },
-      {
-        "type": "neoorigins:play_sound",
-        "sound": "minecraft:block.ender_chest.open",
-        "volume": 0.8,
-        "pitch": 0.6
-      }
-    ]
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_utopia"
   },
   "name": "Utopia Assombrada: Fábula do Absurdo",
-  "description": "Abre a sua Utopia Assombrada. Clique esquerdo numa besta convoca o espectro dela (até 4 ao mesmo tempo, por 60s); clique direito pega o orbe para mover ou soltar na lixeira, que o apaga para sempre, e clique direito duas vezes numa besta em campo desfaz a invocação. Shift+clique guarda Orbes Espectrais do inventário e Q duas vezes num orbe o tira da Utopia."
+  "description": "Segure a tecla para abrir a sua Utopia Assombrada. Clique esquerdo numa besta convoca o espectro dela (até 4 ao mesmo tempo, por 60s); clique direito pega o orbe para mover ou soltar na lixeira, que o apaga para sempre, e clique direito duas vezes numa besta em campo desfaz a invocação. Shift+clique guarda Orbes Espectrais do inventário e Q duas vezes num orbe o tira da Utopia. O botão ao lado do \"Como usar\" traz todas as bestas em campo de volta para a Utopia de uma vez. Um toque rápido na tecla, sem abrir a Utopia, convoca de novo as bestas que você convocou na última vez que a abriu."
 }
