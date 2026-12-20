@@ -27,6 +27,7 @@ import com.drigohhh.megusmporigins.registry.monarca.MonarcaRegistry;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
 import com.drigohhh.megusmporigins.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.megusmporigins.registry.resenha.GuanoRegistry;
+import com.drigohhh.megusmporigins.registry.resenha.MiracleCandyRegistry;
 import com.drigohhh.megusmporigins.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.megusmporigins.registry.skyborn.SkybornRegistry;
 import com.drigohhh.megusmporigins.registry.anjo.AnjoRegistry;
@@ -248,6 +249,8 @@ public class MeguSMPOrigins {
         // === MÓDULO: RESENHA (easter eggs e memes) ===
         // Banquete de Guano: GuanoEating se registra sozinho via @EventBusSubscriber.
         GuanoRegistry.register(modEventBus);
+        // Doce Milagroso: MiracleCandy e MiracleCandyTooltip se registram sozinhos via @EventBusSubscriber.
+        MiracleCandyRegistry.register(modEventBus);
 
         // === MÓDULO: ITENS EXCLUSIVOS (só criativo / comando) ===
         ItensRegistry.register(modEventBus);

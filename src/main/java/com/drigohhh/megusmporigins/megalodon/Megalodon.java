@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.megalodon;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.item.oath.DivineAppleItem;
 import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
+import com.drigohhh.megusmporigins.registry.resenha.MiracleCandyRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,7 +36,8 @@ import java.util.WeakHashMap;
 // - Peixe: só respira dentro d'água. Na terra seca o ar (as bolhas da barra) acaba em 15s, como embaixo d'água para um
 //   jogador comum, e aí ele se afoga; na chuva/neve a céu aberto a mesma barra dura 5 minutos. Na água o ar enche na
 //   hora. Corre nos dois lados (o cliente prevê o ar do próprio jogador, como o vanilla), o dano só no servidor. A poção
-//   de Respiração Aquática e o Poder do Conduíte deixam ele respirar fora d'água;
+//   de Respiração Aquática, o Poder do Conduíte e o Doce Milagroso (resenha/MiracleCandy) deixam ele respirar fora
+//   d'água;
 // - toda comida dá metade da fome e da saturação (os efeitos dela não mudam); as Maçãs Divinas, que são bênçãos dos
 //   Deuses, ficam inteiras;
 // - depois do dash do Rei dos Mares (SeaKing.markDashed), a próxima queda não dá dano.
@@ -115,7 +117,8 @@ public final class Megalodon {
         int max = player.getMaxAirSupply();
         if (player.isUnderWater()) {
             player.setAirSupply(max);
-        } else if (!player.hasEffect(MobEffects.WATER_BREATHING) && !player.hasEffect(MobEffects.CONDUIT_POWER)) {
+        } else if (!player.hasEffect(MobEffects.WATER_BREATHING) && !player.hasEffect(MobEffects.CONDUIT_POWER)
+                && !player.hasEffect(MiracleCandyRegistry.MIRACLE_CANDY)) {
             // O vanilla acabou de encher o ar dele (está fora d'água): parte do ar do fim do último tick
             Integer last = LAST_AIR.get(player);
             int air = last != null ? last : player.getAirSupply();

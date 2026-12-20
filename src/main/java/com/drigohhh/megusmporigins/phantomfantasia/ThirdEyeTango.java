@@ -29,8 +29,8 @@ import java.util.UUID;
 
 // Third Eye Tango (passiva do Phantom Fantasia, só dele, e só na forma fantasmagórica: num corpo, de jogador ou de mob,
 // ela fica desligada): olhar nos olhos de outro jogador (a cabeça, como o Enderman faz com quem olha para ele, só que
-// aqui é o Phantom quem olha) enche a Insanidade do jogador encarado (Insanity: 3s até 25%, mais 5s até 50%, mais 7s até
-// 75% e mais 10s até 100%; sem encarada, desce com a metade da velocidade). Nada disso causa dano.
+// aqui é o Phantom quem olha) enche a Insanidade do jogador encarado (Insanity: 1,5s até 25%, mais 2,5s até 50%, mais
+// 3,5s até 75% e mais 5s até 100%; sem encarada, desce com 1/4 da velocidade). Nada disso causa dano.
 // Quem está sendo encarado vê a barra abaixo da mira e sofre os efeitos do estágio em que está:
 // - 25%: alucina o Phantom passando pela tela na vertical a cada 10s (só no cliente, ThirdEyeTangoClient);
 // - 50%: ao chegar, Cegueira III por 1s e 0,5s parado (os vermes por baixo da pele; o stun no máximo 1 vez a cada
@@ -38,6 +38,7 @@ import java.util.UUID;
 // - 75%: também alucina vários Phantoms passando da esquerda para a direita, sem parar, ouve risadas e fica com
 //   Náusea II;
 // - 100%: ao chegar, 1s parado (no máximo 1 vez a cada 30s); tudo piora: as verticais a cada 4s, mais sons, mais horizontais e Náusea III.
+//   Enquanto a barra estiver cheia, também Fraqueza II (some logo que a barra baixa dos 100%).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class ThirdEyeTango {
     // Até onde ele "olha nos olhos" (o Enderman vai até 64)
@@ -49,6 +50,10 @@ public final class ThirdEyeTango {
     private static final int BLINDNESS_TICKS = 20;
     private static final int NAUSEA_TICKS = 100;
     private static final int NAUSEA_RENEW_TICKS = 60;
+    // Fraqueza II na barra cheia: curta e renovada, para acabar logo que ela baixa
+    private static final int WEAKNESS_TICKS = 40;
+    private static final int WEAKNESS_RENEW_TICKS = 20;
+    private static final int WEAKNESS_AMPLIFIER = 1;
     // Parado ao chegar aos 50% e aos 100%
     private static final int STUN_TICKS = 10;
     private static final int STUN_MAX_TICKS = 20;
@@ -162,6 +167,15 @@ public final class ThirdEyeTango {
         }
         state.stage = stage;
 
+        if (stage >= 4) {
+            MobEffectInstance weakness = player.getEffect(MobEffects.WEAKNESS);
+            if (weakness == null || (weakness.getAmplifier() == WEAKNESS_AMPLIFIER && weakness.getDuration() < WEAKNESS_RENEW_TICKS)) {
+                player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, WEAKNESS_TICKS, WEAKNESS_AMPLIFIER, false, false, true));
+            }
+        } else {
+            removeWeakness(player);
+        }
+
         if (stage >= 3) {
             int amplifier = stage >= 4 ? 2 : 1;
             MobEffectInstance nausea = player.getEffect(MobEffects.CONFUSION);
@@ -194,9 +208,18 @@ public final class ThirdEyeTango {
         Poltergeist.removeModifier(player, Attributes.JUMP_STRENGTH, STUN_JUMP_ID);
     }
 
-    // A insanidade zerou (ou ele morreu): sem stun e sem barra. A Náusea que sobrou acaba sozinha.
+    // Só a Fraqueza II que veio daqui (a curta, renovada): uma de outra fonte, mais forte ou mais longa, fica
+    private static void removeWeakness(ServerPlayer player) {
+        MobEffectInstance weakness = player.getEffect(MobEffects.WEAKNESS);
+        if (weakness != null && weakness.getAmplifier() == WEAKNESS_AMPLIFIER && weakness.getDuration() <= WEAKNESS_TICKS) {
+            player.removeEffect(MobEffects.WEAKNESS);
+        }
+    }
+
+    // A insanidade zerou (ou ele morreu): sem stun, sem Fraqueza e sem barra. A Náusea que sobrou acaba sozinha.
     private static void clear(ServerPlayer player) {
         unstun(player);
+        removeWeakness(player);
         InsanityPayload.send(player, 0, null);
     }
 

@@ -97,6 +97,8 @@ public final class GhostlyComposition {
     private static final Map<UUID, Long> LAST_SPIRIT_DAMAGE = new HashMap<>();
     // O último dano no espírito dentro da invencibilidade (o lastHurt vanilla, que é protegido)
     private static final Map<UUID, Float> LAST_SPIRIT_HIT = new HashMap<>();
+    // Quando começou a invencibilidade do espírito (gameTime do último dano que passou inteiro)
+    private static final Map<UUID, Long> SPIRIT_HIT_AT = new HashMap<>();
     private static final Map<UUID, Flight> FLIGHT = new HashMap<>();
     // Espíritos zerados neste tick (dono → quem deu o golpe): morrem no fim do tick, fora do evento de dano
     private static final Map<UUID, Entity> DYING = new HashMap<>();
@@ -161,21 +163,26 @@ public final class GhostlyComposition {
             }
             hurtSpirit(player, source, afterInvulnerability(player, source, event.getAmount()));
         } else if (smite) {
-            // Num corpo: o corpo leva o golpe normalmente e o espírito, o mesmo tanto
-            hurtSpirit(player, source, event.getAmount());
+            // Num corpo: o corpo leva o golpe normalmente e o espírito, o mesmo tanto (com a invencibilidade dele)
+            hurtSpirit(player, source, afterInvulnerability(player, source, event.getAmount()));
         }
     }
 
-    // A invencibilidade de meio segundo depois de um dano, como a vanilla. Na forma fantasmagórica o dano vanilla é
-    // cancelado, então o vanilla nunca a dava, e o que bate a cada tick (o bloco de magma, o cacto, o void) tirava do
-    // espírito a cada tick. Dentro dela, só passa a diferença de um golpe mais forte que o último; o que tem
+    // A invencibilidade de meio segundo depois de um dano no espírito, como a vanilla. Na forma fantasmagórica o dano
+    // vanilla é cancelado, então o vanilla nunca a dava, e o que bate a cada tick (o bloco de magma, o cacto, o void)
+    // tirava do espírito a cada tick. Dentro dela, só passa a diferença de um golpe mais forte que o último; o que tem
     // minecraft:bypasses_cooldown passa sempre. Devolve o quanto vai para o espírito.
+    // O relógio é só do espírito (SPIRIT_HIT_AT), não o invulnerableTime vanilla: outros mods do modpack (magias,
+    // afixos) zeram o invulnerableTime de quem acertam, e com isso o espírito ficava sem invencibilidade nenhuma. E num
+    // corpo o invulnerableTime é o do corpo, que o vanilla confere depois deste evento.
     private static float afterInvulnerability(ServerPlayer player, DamageSource source, float amount) {
         if (source.is(DamageTypeTags.BYPASSES_COOLDOWN)) {
             return amount;
         }
         UUID id = player.getUUID();
-        if (player.invulnerableTime > INVULNERABLE_TICKS / 2) {
+        long now = player.level().getGameTime();
+        Long hitAt = SPIRIT_HIT_AT.get(id);
+        if (hitAt != null && now >= hitAt && now - hitAt < INVULNERABLE_TICKS / 2) {
             float last = LAST_SPIRIT_HIT.getOrDefault(id, 0.0f);
             if (amount <= last) {
                 return 0.0f;
@@ -183,8 +190,8 @@ public final class GhostlyComposition {
             LAST_SPIRIT_HIT.put(id, amount);
             return amount - last;
         }
+        SPIRIT_HIT_AT.put(id, now);
         LAST_SPIRIT_HIT.put(id, amount);
-        player.invulnerableTime = INVULNERABLE_TICKS;
         return amount;
     }
 
@@ -466,6 +473,7 @@ public final class GhostlyComposition {
         TANGIBLE_UNTIL.clear();
         LAST_SPIRIT_DAMAGE.clear();
         LAST_SPIRIT_HIT.clear();
+        SPIRIT_HIT_AT.clear();
         FLIGHT.clear();
         DYING.clear();
     }
@@ -474,6 +482,7 @@ public final class GhostlyComposition {
         TANGIBLE_UNTIL.remove(id);
         LAST_SPIRIT_DAMAGE.remove(id);
         LAST_SPIRIT_HIT.remove(id);
+        SPIRIT_HIT_AT.remove(id);
         FLIGHT.remove(id);
         DYING.remove(id);
     }

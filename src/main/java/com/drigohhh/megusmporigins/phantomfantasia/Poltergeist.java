@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.phantomfantasia;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.fragmentado.Overload;
 import com.drigohhh.megusmporigins.fragmentado.SpectralForm;
+import com.drigohhh.megusmporigins.monarca.Spectres;
 import com.drigohhh.megusmporigins.network.DisguisePayload;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.phantomfantasia.PoltergeistDisguise.Disguise;
@@ -83,11 +84,14 @@ import java.util.function.Predicate;
 //   (no ritmo de um jogador, e nunca mais devagar que um), alcance, degrau e queda segura na mesma proporção do tamanho
 //   (a queda segura nunca menor que a de um jogador), e nenhum comportamento do mob; o dano e a repulsão das mãos
 //   continuam os de jogador. Fora da forma fantasmagórica, ele ataca, constrói e usa itens com o próprio inventário.
-//   Mobs aquáticos e os da tag megusmp_origins:poltergeist_blacklist (do datapack à parte) não servem de corpo; num mob que
+//   Mobs aquáticos, as bestas do Monarca (Spectres) e os da tag megusmp_origins:poltergeist_blacklist (do datapack à
+//   parte) não servem de corpo; num mob que
 //   voa, ele voa como na forma fantasmagórica, sem dano de queda.
 //   Pode ficar no corpo para sempre; depois de 10s nele, a mesma tecla sai: o mob volta vivo ali, com a vida que o
 //   corpo tinha. Se o corpo morrer, o mob morre de verdade (os drops dele caem, e a morte é forçada se outro mod a
-//   negar) e ele volta à forma fantasmagórica. Qualquer saída deixa 1 minuto de recarga.
+//   negar) e ele volta à forma fantasmagórica. Qualquer saída deixa 1 minuto de recarga. Sair do jogo (ou o servidor
+//   desligar ou cair) não tira ele do corpo: o corpo fica guardado nos dados do jogador e, ao entrar de novo, ele
+//   continua no mesmo mob (saveBody); só com o Além do Limite ativo o corpo vira pó, como em qualquer saída.
 // - Num jogador: a disputa espiritual e os 10s no corpo dele (SpiritDuel), com toque ou segurando.
 // Ele só morre de verdade quando o espírito zera (GhostlyComposition); aí o corpo morre junto.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
@@ -118,7 +122,13 @@ public final class Poltergeist {
     // megusmp_origins_poltergeist_blacklist, em .vscode/datapacks); sem ele, a lista é vazia
     private static final TagKey<EntityType<?>> BLACKLIST = TagKey.create(Registries.ENTITY_TYPE, id("poltergeist_blacklist"));
 
-    private record MobBody(CompoundTag data, long enteredAt) {}
+    // physical: a versão física (um toque), com a própria aparência
+    private record MobBody(CompoundTag data, long enteredAt, boolean physical) {}
+
+    // O corpo de mob guardado nos dados do jogador (ver saveBody)
+    private static final String SAVED_BODY_KEY = "megusmp_origins_saved_mob_body";
+    // Quanto tempo depois de entrar ele tem para voltar a ser Fragmentado/Phantom antes de o mob guardado voltar ao mundo
+    private static final int RESTORE_GRACE_TICKS = 5 * 20;
 
     private static final class Channel {
         final Mob target;
@@ -236,6 +246,11 @@ public final class Poltergeist {
         }
         if (target instanceof Mob mob && mob.getType().is(BLACKLIST)) {
             player.displayClientMessage(Component.literal("Esse corpo não aceita um espírito"), true);
+            return;
+        }
+        // As bestas invocadas pelo Monarca já têm dono
+        if (target instanceof Mob mob && Spectres.isSpectre(mob)) {
+            player.displayClientMessage(Component.literal("Esse corpo já pertence a outro senhor"), true);
             return;
         }
         if (target instanceof ServerPlayer victim) {
@@ -408,21 +423,33 @@ public final class Poltergeist {
         data.remove("UUID");
         data.remove("Passengers");
         data.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString());
-        EntityDimensions size = mob.getDimensions(Pose.STANDING);
-        double maxHealth = mob.getMaxHealth();
-        float health = mob.getHealth();
-        double speed = mob.getAttributeValue(Attributes.MOVEMENT_SPEED);
         Vec3 pos = mob.position();
         float yaw = mob.getYHeadRot();
         float pitch = mob.getXRot();
-        String name = mob.getName().getString();
-        ResourceLocation type = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        boolean flies = !physical && isFlyer(mob);
 
         mob.discard();
         player.resetFallDistance();
         player.teleportTo(level, pos.x, pos.y, pos.z, yaw, pitch);
-        MOB_BODIES.put(player.getUUID(), new MobBody(data, level.getGameTime()));
+        String name = enterBody(player, mob, data, physical, mob.getHealth());
+        boolean flies = inFlyingBody(player);
+        player.displayClientMessage(Component.literal("Você possuiu " + name + "!" + (flies ? " Esse corpo voa" : ""))
+                .withStyle(ChatFormatting.DARK_AQUA), true);
+    }
+
+    // Entra no corpo: o estado, a vida, os atributos e o disfarce, tirados de mob (o do mundo, ou o recriado do que
+    // ficou guardado no jogador, ver restoreSavedBody). Devolve o nome do mob, para as mensagens.
+    private static String enterBody(ServerPlayer player, Mob mob, CompoundTag data, boolean physical, float health) {
+        ServerLevel level = player.serverLevel();
+        EntityDimensions size = mob.getDimensions(Pose.STANDING);
+        double maxHealth = mob.getMaxHealth();
+        double speed = mob.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        String name = mob.getName().getString();
+        ResourceLocation type = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        boolean flies = !physical && isFlyer(mob);
+        Vec3 pos = player.position();
+
+        MOB_BODIES.put(player.getUUID(), new MobBody(data, level.getGameTime(), physical));
+        saveBody(player, health);
         setBody(player, PhantomFantasiaRegistry.BODY_MOB);
         if (physical) {
             setModifier(player, Attributes.MAX_HEALTH, HEALTH_ID, maxHealth - baseValue(player, Attributes.MAX_HEALTH),
@@ -441,8 +468,91 @@ public final class Poltergeist {
 
         level.sendParticles(ParticleTypes.SCULK_SOUL, pos.x, pos.y + size.height() * 0.5, pos.z, 25, 0.3, 0.6, 0.3, 0.05);
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.2f, 0.6f);
-        player.displayClientMessage(Component.literal("Você possuiu " + name + "!" + (flies ? " Esse corpo voa" : ""))
-                .withStyle(ChatFormatting.DARK_AQUA), true);
+        return name;
+    }
+
+    // ===== O corpo guardado no jogador (sair do jogo e voltar) =====
+
+    // O corpo fica guardado nos dados do próprio jogador (salvos com ele), desde a possessão: saindo do jogo, com o
+    // servidor desligando ou caindo, o mob não volta ao mundo; ao entrar de novo, ele já está no mesmo corpo, com a
+    // vida que o corpo tinha. A vida é regravada na saída (a do jogador volta do arquivo cortada na vida máxima normal).
+    private static void saveBody(ServerPlayer player, float health) {
+        MobBody body = MOB_BODIES.get(player.getUUID());
+        if (body == null) {
+            return;
+        }
+        CompoundTag saved = new CompoundTag();
+        saved.put("data", body.data());
+        saved.putBoolean("physical", body.physical());
+        saved.putFloat("health", health);
+        saved.putString("skill", skillName(player));
+        player.getPersistentData().put(SAVED_BODY_KEY, saved);
+    }
+
+    private static void forgetSavedBody(ServerPlayer player) {
+        player.getPersistentData().remove(SAVED_BODY_KEY);
+    }
+
+    // Saindo do jogo (ou com o servidor desligando) num corpo de mob: o corpo fica guardado e nada volta ao mundo. Só o
+    // estado em memória e o disfarce (que os outros clientes guardam pelo id de rede) são limpos. Num corpo levado além
+    // do limite (Além do Limite, do Fragmentado), a regra de sempre: qualquer saída o reduz a pó.
+    private static void stowBody(ServerPlayer player) {
+        if (!MOB_BODIES.containsKey(player.getUUID())) {
+            return;
+        }
+        if (Overload.isActive(player)) {
+            leaveMob(player, null, false);
+            return;
+        }
+        saveBody(player, player.getHealth());
+        MOB_BODIES.remove(player.getUUID());
+        PoltergeistDisguise.setServer(player, null);
+        DisguisePayload.broadcast(player, null);
+    }
+
+    // Ao entrar de novo, assim que as origens dele estiverem carregadas (os atributos do Fragmentado/Phantom vêm dos
+    // poderes do NeoOrigins): volta ao corpo guardado. Se em RESTORE_GRACE_TICKS ele não for mais Fragmentado nem Phantom
+    // (trocou de origem), o mob volta vivo ao mundo, ao lado dele.
+    @SubscribeEvent
+    public static void onSavedBodyTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 5 != 0
+                || !player.getPersistentData().contains(SAVED_BODY_KEY) || MOB_BODIES.containsKey(player.getUUID())
+                || !player.isAlive()) {
+            return;
+        }
+        CompoundTag saved = player.getPersistentData().getCompound(SAVED_BODY_KEY);
+        if (isFreeSpirit(player) && !SpiritDuel.isInvolved(player)) {
+            restoreSavedBody(player, saved);
+        } else if (player.tickCount >= RESTORE_GRACE_TICKS && !SpectralForm.isFantasma(player)) {
+            forgetSavedBody(player);
+            Entity restored = EntityType.loadEntityRecursive(saved.getCompound("data").copy(), player.serverLevel(), entity -> {
+                entity.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0);
+                return entity;
+            });
+            if (restored != null) {
+                if (restored instanceof LivingEntity living) {
+                    living.setHealth(Math.max(1.0f, saved.getFloat("health")));
+                }
+                player.serverLevel().addFreshEntity(restored);
+            }
+        }
+    }
+
+    private static void restoreSavedBody(ServerPlayer player, CompoundTag saved) {
+        CompoundTag data = saved.getCompound("data");
+        // Recriado só para ler o tamanho, a vida e a velocidade: não entra no mundo
+        Entity loaded = EntityType.loadEntityRecursive(data.copy(), player.serverLevel(), entity -> entity);
+        if (!(loaded instanceof Mob mob)) {
+            // O mob não existe mais (o mod dele saiu do modpack): não tem para onde voltar
+            forgetSavedBody(player);
+            player.displayClientMessage(Component.literal("Seu corpo não pôde ser recuperado").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        if (saved.contains("skill")) {
+            SKILL.put(player.getUUID(), saved.getString("skill"));
+        }
+        String name = enterBody(player, mob, data, saved.getBoolean("physical"), Math.max(1.0f, saved.getFloat("health")));
+        player.displayClientMessage(Component.literal("Você voltou ao corpo de " + name).withStyle(ChatFormatting.DARK_AQUA), true);
     }
 
     // Vida e velocidade do mob, e o resto na proporção do tamanho (como a forma de coração do Pinóquio). O dano e a
@@ -497,6 +607,7 @@ public final class Poltergeist {
         if (body == null) {
             return;
         }
+        forgetSavedBody(player);
         // Um corpo levado além do limite (Além do Limite, do Fragmentado) não volta vivo: qualquer saída o reduz a pó
         if (death == null && Overload.isActive(player)) {
             death = Overload.crumbleSource(player);
@@ -587,14 +698,14 @@ public final class Poltergeist {
         }
     }
 
-    // Saindo do jogo num mob, o mob volta ali (ele entra de novo como espírito)
+    // Saindo do jogo num mob, o corpo fica guardado com ele (stowBody): ao entrar de novo, ele volta ao mesmo corpo
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             CHANNELING.remove(player.getUUID());
             PENDING.remove(player.getUUID());
             LAST_PRESS.remove(player.getUUID());
-            leaveMob(player, null, false);
+            stowBody(player);
         }
     }
 
@@ -606,8 +717,9 @@ public final class Poltergeist {
         PENDING.clear();
         for (UUID uuid : List.copyOf(MOB_BODIES.keySet())) {
             ServerPlayer player = event.getServer().getPlayerList().getPlayer(uuid);
+            // Antes de o servidor salvar os jogadores: o corpo vai salvo junto
             if (player != null) {
-                leaveMob(player, null, false);
+                stowBody(player);
             }
         }
         MOB_BODIES.clear();

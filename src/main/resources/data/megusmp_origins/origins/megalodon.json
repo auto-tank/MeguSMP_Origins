@@ -5,7 +5,8 @@
     "megusmp_origins:megalodon/rei_dos_mares",
     "megusmp_origins:megalodon/no_topo_da_cadeia_alimentar",
     "megusmp_origins:megalodon/peixe",
-    "megusmp_origins:megalodon/marca"
+    "megusmp_origins:megalodon/marca",
+    "megusmp_origins:resenha/doce_milagroso"
   ],
   "icon": {
     "id": "minecraft:heart_of_the_sea"
