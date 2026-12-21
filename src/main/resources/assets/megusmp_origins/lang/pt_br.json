@@ -15,7 +15,6 @@
   "death.attack.megusmp_origins.combat_log": "%1$s saiu do jogo em combate",
   "death.attack.megusmp_origins.combat_log.player": "%1$s saiu do jogo em combate contra %2$s",
   "attribute.megusmp_origins.in_combat": "Em Combate",
-  "hud.megusmp_origins.in_combat": "IN COMBAT",
   "attribute.megusmp_origins.guano_eater": "Comedor de Guano",
   "item.megusmp_origins.guano.edible": "Comestível para você",
   "item.megusmp_origins.guano.edible.how": "Clique direito para comer",

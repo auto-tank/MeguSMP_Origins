@@ -2,12 +2,11 @@ package com.drigohhh.megusmporigins.combat.client;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.combat.InCombat;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
@@ -18,23 +17,45 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
-// O letreiro do In-Combat (InCombat): grande, na parte de cima da tela, abaixo da caixa do Jade e das barras de vida
-// dos bosses (desce junto se houver muitas), enquanto o jogador está em combate. Por enquanto é o texto na fonte do Minecraft, ampliado e pulsando; quando vier a imagem do
-// letreiro, ela entra no lugar do texto em render().
+import java.util.concurrent.ThreadLocalRandom;
+
+// O letreiro do In-Combat (InCombat): a imagem grande na parte de cima da tela, abaixo da caixa do Jade e das barras de
+// vida dos bosses (desce junto se houver muitas), pulsando enquanto o jogador está em combate. A cada vez que ele entra
+// em combate sorteia qual letreiro aparece: o raro (SE FUDEU) com 1% de chance; para o jogador Uhox, o dele (SE MATA
+// SUPER MARIO) com 5%; senão o normal (IN COMBAT). O sorteio vale até o combate acabar.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
 public final class InCombatHud {
     private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "in_combat");
-    private static final Component TEXT = Component.translatable("hud.megusmp_origins.in_combat");
-    private static final float SCALE = 3.0f;
+
+    // As imagens (textures/gui/in_combat, com blur no .mcmeta para ficarem lisas reduzidas) e o tamanho delas em pixels
+    private record Logo(ResourceLocation texture, int width, int height) {
+        Logo(String name, int width, int height) {
+            this(ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "textures/gui/in_combat/" + name + ".png"),
+                    width, height);
+        }
+    }
+
+    private static final Logo NORMAL = new Logo("normal", 870, 96);
+    private static final Logo RARE = new Logo("rare", 816, 96);
+    private static final Logo UHOX = new Logo("uhox", 1586, 96);
+    private static final double RARE_CHANCE = 0.01;
+    private static final String UHOX_NAME = "Uhox";
+    private static final double UHOX_CHANCE = 0.05;
+
+    // Altura do letreiro na tela (pixels da GUI); todas as imagens ficam com a mesma altura, então as letras têm o mesmo
+    // tamanho. Nunca mais largo que MAX_WIDTH da tela (o do Uhox é comprido)
+    private static final float HEIGHT = 20.0f;
+    private static final float MAX_WIDTH = 0.9f;
     // Onde as barras de boss começam (BossHealthOverlay) e a folga entre elas e o letreiro
     private static final int BOSS_TOP = 12;
     private static final int GAP = 4;
-    // Nunca acima de 15% da altura da tela: o topo fica para a caixa do Jade (o que se está olhando), que cobriria o texto
+    // Nunca acima de 15% da altura da tela: o topo fica para a caixa do Jade (o que se está olhando), que cobriria o letreiro
     private static final float MIN_TOP = 0.15f;
-    private static final int COLOR = 0xE02020;
 
     // Onde terminou a última barra de boss desenhada neste quadro
     private static int bossBottom = BOSS_TOP;
+    // O letreiro sorteado para o combate atual (null fora de combate)
+    private static Logo current;
 
     private InCombatHud() {}
 
@@ -54,23 +75,45 @@ public final class InCombatHud {
         bossBottom = Math.max(bossBottom, event.getY() + event.getIncrement());
     }
 
+    private static Logo roll(LocalPlayer me) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        if (UHOX_NAME.equalsIgnoreCase(me.getGameProfile().getName()) && random.nextDouble() < UHOX_CHANCE) {
+            return UHOX;
+        }
+        return random.nextDouble() < RARE_CHANCE ? RARE : NORMAL;
+    }
+
     private static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer me = minecraft.player;
-        if (me == null || minecraft.options.hideGui || !InCombat.isInCombat(me)) {
+        // O sorteio acompanha o combate mesmo com a HUD escondida (F1)
+        if (me == null || !InCombat.isInCombat(me)) {
+            current = null;
             return;
         }
-        Font font = minecraft.font;
+        if (current == null) {
+            current = roll(me);
+        }
+        if (minecraft.options.hideGui) {
+            return;
+        }
+        Logo logo = current;
         // Pulsa devagar entre 70% e 100% de opacidade
         float time = me.tickCount + deltaTracker.getGameTimeDeltaPartialTick(false);
         float alpha = 0.85f + 0.15f * Mth.sin(time * 0.15f);
-        int color = ((int) (alpha * 255) << 24) | COLOR;
+        float scale = Math.min(HEIGHT / logo.height(), graphics.guiWidth() * MAX_WIDTH / logo.width());
 
         graphics.pose().pushPose();
         float top = Math.max(bossBottom + GAP, graphics.guiHeight() * MIN_TOP);
         graphics.pose().translate(graphics.guiWidth() / 2.0f, top, 0.0f);
-        graphics.pose().scale(SCALE, SCALE, 1.0f);
-        graphics.drawString(font, TEXT, -font.width(TEXT) / 2, 0, color, true);
+        graphics.pose().scale(scale, scale, 1.0f);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        graphics.setColor(1.0f, 1.0f, 1.0f, alpha);
+        graphics.blit(logo.texture(), -logo.width() / 2, 0, 0.0f, 0.0f, logo.width(), logo.height(),
+                logo.width(), logo.height());
+        graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+        RenderSystem.disableBlend();
         graphics.pose().popPose();
     }
 }

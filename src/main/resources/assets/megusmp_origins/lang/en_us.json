@@ -15,7 +15,6 @@
   "death.attack.megusmp_origins.combat_log": "%1$s logged out in combat",
   "death.attack.megusmp_origins.combat_log.player": "%1$s logged out while fighting %2$s",
   "attribute.megusmp_origins.in_combat": "In Combat",
-  "hud.megusmp_origins.in_combat": "IN COMBAT",
   "attribute.megusmp_origins.guano_eater": "Guano Eater",
   "item.megusmp_origins.guano.edible": "Edible for you",
   "item.megusmp_origins.guano.edible.how": "Right click to eat",
