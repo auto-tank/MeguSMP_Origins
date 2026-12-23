@@ -48,6 +48,12 @@
       "megusmp_origins:pinoquio/wind_up_buff_2"
     ]
   },
+  "pinoquio.wind_up_heartbeat": {
+    "subtitle": "subtitles.megusmp_origins.pinoquio.wind_up_heartbeat",
+    "sounds": [
+      "megusmp_origins:pinoquio/wind_up_heartbeat"
+    ]
+  },
   "pinoquio.wind_up_jam": {
     "subtitle": "subtitles.megusmp_origins.pinoquio.wind_up_jam",
     "sounds": [

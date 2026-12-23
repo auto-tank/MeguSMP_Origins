@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins.phantomfantasia;
 
+import com.drigohhh.megusmporigins.ygvar.YgvarRestriction;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.phantomfantasia.PsychosisBodyEntity;
 import net.minecraft.ChatFormatting;
@@ -298,6 +299,8 @@ public final class Psychosis {
         }
 
         teleport(player, level, pos, data.getFloat("YRot"), data.getFloat("XRot"));
+        // O inventário guardado volta: não conta como chegada proibida do Cristal de Ygvar
+        YgvarRestriction.allowArrivals(player);
         inventory.load(data.getList("Inventory", Tag.TAG_COMPOUND));
         persistent.remove(DATA_TAG);
         for (ItemStack stack : kept) {

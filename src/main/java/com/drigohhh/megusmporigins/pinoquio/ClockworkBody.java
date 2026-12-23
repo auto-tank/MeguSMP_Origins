@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins.pinoquio;
 
+import com.drigohhh.megusmporigins.ygvar.YgvarRestriction;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.compat.PlayerReviveCompat;
 import com.drigohhh.megusmporigins.entity.pinoquio.DroppedHeartEntity;
@@ -409,6 +410,8 @@ public final class ClockworkBody {
         if (!data.contains(STASH_TAG)) {
             return;
         }
+        // O inventário guardado volta: não conta como chegada proibida do Cristal de Ygvar
+        YgvarRestriction.allowArrivals(player);
         Inventory inventory = player.getInventory();
         // O que ele tiver ganhado no caminho (nada, a princípio) não se perde
         List<ItemStack> gained = new ArrayList<>();

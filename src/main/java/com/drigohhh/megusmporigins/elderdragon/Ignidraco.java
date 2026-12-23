@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins.elderdragon;
 
+import com.drigohhh.megusmporigins.ygvar.YgvarRestriction;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.elderdragon.ThrownIgnidracoEntity;
 import com.drigohhh.megusmporigins.item.elderdragon.IgnidracoItem;
@@ -222,6 +223,8 @@ public final class Ignidraco {
             return;
         }
         player.setData(ElderDragonRegistry.STASH, ItemStack.EMPTY);
+        // Volta o que era dele: não conta como chegada proibida do Cristal de Ygvar
+        YgvarRestriction.allowArrivals(player);
         Inventory inventory = player.getInventory();
         if (slot >= 0 && slot < Inventory.getSelectionSize() && inventory.getItem(slot).isEmpty()) {
             inventory.setItem(slot, stash);

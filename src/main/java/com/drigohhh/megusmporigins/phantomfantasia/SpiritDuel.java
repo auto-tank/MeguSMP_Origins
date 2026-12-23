@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins.phantomfantasia;
 
+import com.drigohhh.megusmporigins.ygvar.YgvarRestriction;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.fragmentado.SpectralForm;
 import com.drigohhh.megusmporigins.maskeman.Lasso;
@@ -357,6 +358,8 @@ public final class SpiritDuel {
         Inventory own = attacker.getInventory();
         attacker.getPersistentData().put(STASH_TAG, own.save(new ListTag()));
         own.clearContent();
+        // A hotbar da vítima entra nele: não conta como chegada proibida do Cristal de Ygvar
+        YgvarRestriction.allowArrivals(attacker);
         Inventory victim = defender.getInventory();
         for (int slot = 0; slot < Inventory.getSelectionSize(); slot++) {
             own.setItem(slot, victim.removeItemNoUpdate(slot));
@@ -406,7 +409,10 @@ public final class SpiritDuel {
         Vec3 pos = attacker.position();
         float bodyHealth = attacker.getHealth();
 
-        // O que sobrou da hotbar volta para ela
+        // O que sobrou da hotbar volta para ela (não conta como chegada proibida do Cristal de Ygvar)
+        if (defender != null) {
+            YgvarRestriction.allowArrivals(defender);
+        }
         Inventory own = attacker.getInventory();
         for (int slot = 0; slot < Inventory.getSelectionSize(); slot++) {
             ItemStack stack = own.removeItemNoUpdate(slot);
@@ -460,6 +466,8 @@ public final class SpiritDuel {
         if (!data.contains(STASH_TAG)) {
             return;
         }
+        // O inventário guardado volta: não conta como chegada proibida do Cristal de Ygvar
+        YgvarRestriction.allowArrivals(attacker);
         Inventory inventory = attacker.getInventory();
         // O que ainda estiver nele (pego no caminho) não se perde
         List<ItemStack> leftovers = new ArrayList<>();

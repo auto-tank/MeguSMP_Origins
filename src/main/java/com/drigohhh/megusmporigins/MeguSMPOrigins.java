@@ -37,8 +37,11 @@ import com.drigohhh.megusmporigins.registry.tests.TestEntities;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.megusmporigins.registry.windweaver.WindweaverRegistry;
 import com.mojang.logging.LogUtils;
+import com.drigohhh.megusmporigins.ygvar.YgvarConfig;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import org.slf4j.Logger;
 
 @Mod(MeguSMPOrigins.MODID)
@@ -46,8 +49,13 @@ public class MeguSMPOrigins {
     public static final String MODID = "megusmp_origins";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public MeguSMPOrigins(IEventBus modEventBus) {
+    public MeguSMPOrigins(IEventBus modEventBus, ModContainer modContainer) {
         LOGGER.info("[MeguSMP Origins] Inicializando registros modulares...");
+
+        // === CONFIG DE SERVIDOR (megusmp_origins-server.toml) ===
+        // Por enquanto só a restrição do Cristal de Ygvar (ygvar/YgvarRestriction, que se registra sozinho via
+        // @EventBusSubscriber)
+        modContainer.registerConfig(ModConfig.Type.SERVER, YgvarConfig.SPEC);
 
         // === MÓDULO: EFEITOS COMPARTILHADOS (Corta-Cura etc.) ===
         EfeitosRegistry.register(modEventBus);
