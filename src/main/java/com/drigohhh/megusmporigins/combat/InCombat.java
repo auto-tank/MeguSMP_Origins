@@ -5,7 +5,9 @@ import com.drigohhh.megusmporigins.compat.PlayerReviveCompat;
 import com.drigohhh.megusmporigins.monarca.Spectres;
 import com.drigohhh.megusmporigins.phantomfantasia.Psychosis;
 import com.drigohhh.megusmporigins.registry.combat.CombatRegistry;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -22,6 +24,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -44,12 +47,17 @@ import java.util.UUID;
 // hora, sem ficar caído no PlayerRevive; os itens ficam no corpo do Corpse ali mesmo, que o admin pode devolver com
 // /megusmp_origins_restore (CombatLogRestore). Combate só contra mobs não mata ninguém ao sair. Quem está na psicose do Mindless
 // Dungeon não morre (o corpo dele já está paralisado no mundo).
+// "mb all" (ou "mball") no chat: quem escreve deixa de segurar em combate todos os jogadores em que bateu (só ele larga, as outras
+// fontes continuam). O combate DELE não muda: se os dois se bateram, cada um precisa escrever para soltar o outro.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class InCombat {
     public static final ResourceKey<DamageType> COMBAT_LOG =
             ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "combat_log"));
     private static final int COMBAT_TICKS = 60 * 20;
     private static final ResourceLocation STATE_ID = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "in_combat_state");
+    // "mb all" ou "mball" (sem espaço), sem diferenciar maiúsculas
+    private static final String MB_ALL = "mb all";
+    private static final String MB_ALL_JOINED = "mball";
 
     // Um golpe de uma fonte: até quando ela segura o combate e se é um jogador
     private record Hit(long until, boolean player) {}
@@ -153,6 +161,48 @@ public final class InCombat {
                 }
             }
         }
+    }
+
+    // ===== mb all =====
+
+    // A mensagem vai para o chat normalmente; a soltura roda no thread do servidor
+    @SubscribeEvent
+    public static void onChat(ServerChatEvent event) {
+        String text = event.getRawText().trim();
+        if (MB_ALL.equalsIgnoreCase(text) || MB_ALL_JOINED.equalsIgnoreCase(text)) {
+            ServerPlayer player = event.getPlayer();
+            player.server.execute(() -> forgive(player));
+        }
+    }
+
+    // Tira quem escreveu de todos os combates que ele segura; quem não tiver outra fonte sai do combate na hora
+    private static void forgive(ServerPlayer player) {
+        MinecraftServer server = player.server;
+        String name = player.getGameProfile().getName();
+        int freed = 0;
+        for (Iterator<Map.Entry<UUID, Map<UUID, Hit>>> it = COMBAT.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, Map<UUID, Hit>> entry = it.next();
+            if (entry.getValue().remove(player.getUUID()) == null) {
+                continue;
+            }
+            freed++;
+            ServerPlayer victim = server.getPlayerList().getPlayer(entry.getKey());
+            boolean out = entry.getValue().isEmpty();
+            if (out) {
+                it.remove();
+            }
+            if (victim != null) {
+                if (out) {
+                    setState(victim, false);
+                }
+                victim.displayClientMessage(Component.literal(name + " deu mb all: " + (out ? "você saiu do combate"
+                        : "ele não te segura mais em combate")).withStyle(ChatFormatting.GREEN), true);
+            }
+        }
+        player.displayClientMessage(Component.literal(freed > 0
+                ? "Você tirou " + freed + (freed == 1 ? " jogador" : " jogadores") + " do seu combate"
+                : "Ninguém está em combate por sua causa").withStyle(freed > 0 ? ChatFormatting.GREEN : ChatFormatting.GRAY),
+                true);
     }
 
     // ===== Combat log =====
