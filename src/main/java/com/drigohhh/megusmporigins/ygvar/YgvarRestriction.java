@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.ygvar;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.registry.itens.ItensRegistry;
+import com.drigohhh.megusmporigins.util.SafeSlots;
 import com.mojang.brigadier.ParseResults;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -189,7 +190,7 @@ public final class YgvarRestriction {
         Map<String, Integer> removed = new LinkedHashMap<>();
         Set<ItemStack> own = null;
         for (Slot slot : menu.slots) {
-            ItemStack stack = slot.getItem();
+            ItemStack stack = SafeSlots.item(slot);
             if (stack.isEmpty()) {
                 continue;
             }
@@ -235,7 +236,7 @@ public final class YgvarRestriction {
         int budget = -1;
         for (int index = 0; index < menu.slots.size(); index++) {
             Slot slot = menu.slots.get(index);
-            if (!isCrystal(slot.getItem()) || guard.playerSlots.contains(index)) {
+            if (!isCrystal(SafeSlots.item(slot)) || guard.playerSlots.contains(index)) {
                 continue;
             }
             if (own == null) {
@@ -332,14 +333,14 @@ public final class YgvarRestriction {
             Set<ItemStack> own = null;
             boolean temporary = isTemporary(menu);
             for (Slot slot : menu.slots) {
-                if (!isCrystal(slot.getItem()) || isResult(slot)) {
+                if (!isCrystal(SafeSlots.item(slot)) || isResult(slot)) {
                     continue;
                 }
                 if (own == null) {
                     own = ownStacks(player);
                 }
                 if (isHeldTemporary(slot, own, temporary)) {
-                    count += slot.getItem().getCount();
+                    count += SafeSlots.item(slot).getCount();
                 }
             }
         }
@@ -405,7 +406,7 @@ public final class YgvarRestriction {
                 if (left <= 0) {
                     break;
                 }
-                ItemStack stack = slot.getItem();
+                ItemStack stack = SafeSlots.item(slot);
                 if (isCrystal(stack) && !isResult(slot) && isHeldTemporary(slot, own, temporary)) {
                     left -= slot.remove(Math.min(left, stack.getCount())).getCount();
                     slot.setChanged();
@@ -475,7 +476,7 @@ public final class YgvarRestriction {
         if (slot instanceof SlotItemHandler handlerSlot && isPlayerHandler(handlerSlot.getItemHandler(), 0)) {
             return true;
         }
-        ItemStack item = slot.getItem();
+        ItemStack item = SafeSlots.item(slot);
         return !item.isEmpty() && own.contains(item);
     }
 
@@ -544,12 +545,12 @@ public final class YgvarRestriction {
 
     // Tira o stack inteiro do slot e devolve o que saiu
     private static ItemStack take(Slot slot) {
-        return take(slot, slot.getItem().getCount());
+        return take(slot, SafeSlots.item(slot).getCount());
     }
 
     // Tira até amount do slot e devolve o que saiu
     private static ItemStack take(Slot slot, int amount) {
-        ItemStack stack = slot.getItem();
+        ItemStack stack = SafeSlots.item(slot);
         int n = Math.min(amount, stack.getCount());
         if (!canSet(slot)) {
             return slot.remove(n);

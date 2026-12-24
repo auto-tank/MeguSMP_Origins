@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.pinoquio;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.util.SafeSlots;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.CompoundContainer;
@@ -221,7 +222,8 @@ public final class ClockworkRules {
                 if (extra.isEmpty()) {
                     break;
                 }
-                if (keepsItems(slot.container) && slot.mayPlace(extra)) {
+                // Slot quebrado de outro mod (ver SafeSlots) fica de fora
+                if (keepsItems(slot.container) && SafeSlots.readable(slot) && slot.mayPlace(extra)) {
                     extra = slot.safeInsert(extra);
                 }
             }

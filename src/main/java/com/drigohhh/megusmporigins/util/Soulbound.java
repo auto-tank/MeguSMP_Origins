@@ -32,10 +32,10 @@ public final class Soulbound {
             return;
         }
         for (Slot slot : menu.slots) {
-            if (slot.container == player.getInventory() || !bound.test(slot.getItem())) {
+            if (slot.container == player.getInventory() || !bound.test(SafeSlots.item(slot))) {
                 continue;
             }
-            ItemStack stack = slot.getItem();
+            ItemStack stack = SafeSlots.item(slot);
             slot.set(ItemStack.EMPTY);
             // Sem espaço ele se perde, e keepOne devolve um novo quando der
             player.getInventory().add(stack);
