@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.weaponmaster;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.weaponmaster.ThrownWeaponEntity;
 import com.drigohhh.megusmporigins.item.weaponmaster.ArsenalWeaponItem;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.megusmporigins.util.WeaponUpgrades;
@@ -424,7 +425,10 @@ public final class BladeDomain {
         DamageSource source = event.getSource();
         if (source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() instanceof ServerPlayer player
                 && player.getMainHandItem().getItem() instanceof ArsenalWeaponItem item && event.getNewDamage() > 0) {
-            applyHitEffect(item.weapon(), event.getEntity());
+            // Os aliados levam só o golpe, sem o efeito da arma
+            if (!MediadorAllies.isAlly(player, event.getEntity())) {
+                applyHitEffect(item.weapon(), event.getEntity());
+            }
             // Acertou alguém: guardar esta arma agora conta como usada
             Domain domain = DOMAINS.get(player.getUUID());
             if (domain != null && domain.drawn == item.weapon()) {

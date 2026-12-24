@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.weaponmaster;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.weaponmaster.ThrownWeaponEntity;
 import com.drigohhh.megusmporigins.item.weaponmaster.ArsenalWeaponItem;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
@@ -339,7 +340,8 @@ public final class DullEdge {
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
         DamageSource source = event.getSource();
         if (!(source.getEntity() instanceof ServerPlayer attacker) || attacker == event.getEntity()
-                || stored(attacker) <= 0 || isCasting(attacker) || !isArsenalHit(source, attacker)) {
+                || stored(attacker) <= 0 || isCasting(attacker) || !isArsenalHit(source, attacker)
+                || MediadorAllies.isAlly(attacker, event.getEntity())) {
             return;
         }
         event.setAmount(event.getAmount() + (float) stored(attacker));

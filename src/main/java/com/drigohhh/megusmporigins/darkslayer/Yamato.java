@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins.darkslayer;
 
+import com.drigohhh.megusmporigins.ygvar.YgvarRestriction;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.item.darkslayer.YamatoItem;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
@@ -206,6 +207,8 @@ public final class Yamato {
             return;
         }
         player.setData(DarkSlayerRegistry.STASH, ItemStack.EMPTY);
+        // Volta o que era dele: não conta como chegada proibida do Cristal de Ygvar
+        YgvarRestriction.allowArrivals(player);
         Inventory inventory = player.getInventory();
         if (slot >= 0 && slot < Inventory.getSelectionSize() && inventory.getItem(slot).isEmpty()) {
             inventory.setItem(slot, stash);

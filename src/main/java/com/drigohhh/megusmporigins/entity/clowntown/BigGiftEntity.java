@@ -157,7 +157,7 @@ public class BigGiftEntity extends Projectile implements GiftVisual {
     protected boolean canHitEntity(Entity target) {
         return super.canHitEntity(target) && target instanceof LivingEntity && !(target instanceof ArmorStand)
                 && this.giftThrow != null && this.level() instanceof ServerLevel level
-                && !DelusionsGift.spared(level, this.giftThrow.owner, target);
+                && !DelusionsGift.spared(this.giftThrow.owner, target);
     }
 
     // ===== Desenho =====

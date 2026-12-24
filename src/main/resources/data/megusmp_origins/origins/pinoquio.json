@@ -4,7 +4,8 @@
     "megusmp_origins:pinoquio/dar_corda",
     "megusmp_origins:pinoquio/soltar_corda",
     "megusmp_origins:pinoquio/posso_me_mexer",
-    "megusmp_origins:pinoquio/minha_boneca_de_lata"
+    "megusmp_origins:pinoquio/minha_boneca_de_lata",
+    "megusmp_origins:ygvar/espaco_do_cristal"
   ],
   "icon": {
     "id": "minecraft:armor_stand"

@@ -39,6 +39,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
+import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -97,12 +98,15 @@ public class AbysswalkerRegistry {
                     .build("rift_portal")
     );
 
-    // Para onde o portal do Ponto Zero devolve quem está no The Hollow (salvo com o jogador; só existe enquanto
-    // ele está lá dentro, e não passa para o jogador renascido). O valor padrão nunca é usado: TheHollow checa hasData.
+    // Para onde o portal do Ponto Zero devolve quem está no The Hollow: a última posição do jogador no Overworld, no
+    // Nether ou no End, e a lista das outras dimensões por onde passou desde então (salvas com o jogador e mantidas ao
+    // morrer). Chegando a uma das três, só ela fica guardada.
+    // O valor padrão nunca é usado: TheHollow checa hasData.
     public static final Supplier<AttachmentType<ReturnPoint>> RETURN_POINT = ATTACHMENTS.register(
             "hollow_return_point",
-            () -> AttachmentType.builder(() -> new ReturnPoint(Level.OVERWORLD, Vec3.ZERO, 0, 0))
+            () -> AttachmentType.builder(() -> new ReturnPoint(Level.OVERWORLD, Vec3.ZERO, 0, 0, List.of()))
                     .serialize(ReturnPoint.CODEC)
+                    .copyOnDeath()
                     .build()
     );
 

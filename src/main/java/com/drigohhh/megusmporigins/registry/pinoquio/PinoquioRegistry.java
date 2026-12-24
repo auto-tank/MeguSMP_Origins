@@ -118,18 +118,19 @@ public class PinoquioRegistry {
     );
 
     // Os arquivos de cada som estão em assets/megusmp_origins/sounds.json
-    // Órgão P longe do corpo: o pulsar em loop e as vozes (três arquivos, sorteados) a cada 20s. O pulsar também toca em
-    // loop enquanto os buffs do Dar Corda duram (WindUpClient)
+    // Órgão P longe do corpo: o pulsar em loop e as vozes (três arquivos, sorteados) a cada 20s
     public static final DeferredHolder<SoundEvent, SoundEvent> HEART_PULSE = sound("pinoquio.heart_pulse");
     public static final DeferredHolder<SoundEvent, SoundEvent> HEART_VOICE = sound("pinoquio.heart_voice");
     // O coração criando pernas (o estouro ao virar o coração) e o relógio em loop no corpo petrificado
     public static final DeferredHolder<SoundEvent, SoundEvent> HEART_LEGS = sound("pinoquio.heart_legs");
     public static final DeferredHolder<SoundEvent, SoundEvent> PETRIFIED_CLOCK = sound("pinoquio.petrified_clock");
     // Dar Corda: puxar a corda (dois arquivos, sorteados a cada puxada), soltar ou renovar os buffs e a corda travando
-    // (enquanto os buffs duram, quem toca é o pulsar do coração, HEART_PULSE)
+    // (enquanto os buffs duram, quem toca é o coração batendo, WIND_UP_HEARTBEAT)
     public static final DeferredHolder<SoundEvent, SoundEvent> WIND_UP_PULL = sound("pinoquio.wind_up_pull");
     public static final DeferredHolder<SoundEvent, SoundEvent> WIND_UP_BUFF = sound("pinoquio.wind_up_buff");
     public static final DeferredHolder<SoundEvent, SoundEvent> WIND_UP_JAM = sound("pinoquio.wind_up_jam");
+    // O coração batendo em loop enquanto os buffs do Dar Corda duram (WindUpClient)
+    public static final DeferredHolder<SoundEvent, SoundEvent> WIND_UP_HEARTBEAT = sound("pinoquio.wind_up_heartbeat");
 
     // A morte de verdade: o Órgão P caiu no vazio ou o corpo se perdeu (data/megusmp_origins/damage_type)
     public static final ResourceKey<DamageType> HEART_LOST =

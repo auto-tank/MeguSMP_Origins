@@ -224,10 +224,11 @@ public final class AversionZeal {
 
     // ===== Quem as correntes prendem =====
 
-    // A Aversão atravessa aliados (o time do FTB Teams e o que é deles), quem não pode levar dano seu (PvP desligado,
-    // criativo) e suportes de armadura
+    // A Aversão prende qualquer jogador ou criatura, inclusive os aliados (FTB Teams) e o que é deles; só atravessa quem não
+    // pode levar dano seu (PvP desligado, criativo, espectador, invulnerável), os suportes de armadura e os seus próprios
+    // bichos, invocações e espectros
     public static boolean canAversionLatch(ServerPlayer owner, LivingEntity target) {
-        return MediadorAllies.isHarmableFoe(owner, target);
+        return MediadorAllies.isHarmable(owner, target);
     }
 
     // O Zelo prende em qualquer jogador ou criatura que não seja um monstro hostil

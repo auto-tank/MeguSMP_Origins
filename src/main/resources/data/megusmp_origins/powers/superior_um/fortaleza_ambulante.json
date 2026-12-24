@@ -1,0 +1,20 @@
+{
+  "type": "neoorigins:multiple",
+  "size": {
+    "type": "neoorigins:size_scaling",
+    "scale": 1.2778,
+    "modify_reach": false,
+    "hidden": true
+  },
+  "resistance": {
+    "type": "neoorigins:status_effect",
+    "effect": "minecraft:resistance",
+    "amplifier": 0,
+    "ambient": true,
+    "show_particles": false,
+    "show_icon": true,
+    "hidden": true
+  },
+  "name": "Fortaleza Ambulante",
+  "description": "\"Uma muralha que caminha entre os mortais.\" Você é meio bloco mais alto que o normal e tem Resistência I o tempo todo."
+}

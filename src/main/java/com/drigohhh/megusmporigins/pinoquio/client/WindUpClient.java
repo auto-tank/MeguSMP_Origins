@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 // Dar Corda, lado do cliente: enquanto a corda de um Pinóquio está solta (atributo megusmp_origins:wind_up maior que 0), o coração
-// bate em loop a 70% do volume (o mesmo som do Órgão P caído no chão, pinoquio.heart_pulse), preso a ele, e para na
+// bate em loop a 70% do volume (pinoquio.wind_up_heartbeat), preso a ele, e para na
 // hora em que a corda desenrola, trava ou ele some.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
 public final class WindUpClient {
@@ -25,6 +25,6 @@ public final class WindUpClient {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
-        PlayerLoopSound.update(PLAYING, PinoquioRegistry.HEART_PULSE.get(), WindUp::isWound, HEARTBEAT_VOLUME);
+        PlayerLoopSound.update(PLAYING, PinoquioRegistry.WIND_UP_HEARTBEAT.get(), WindUp::isWound, HEARTBEAT_VOLUME);
     }
 }

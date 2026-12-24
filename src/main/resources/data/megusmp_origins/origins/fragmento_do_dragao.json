@@ -3,7 +3,8 @@
   "powers": [
     "megusmp_origins:fragmento_do_dragao/me_da_a_mao",
     "megusmp_origins:fragmento_do_dragao/halito_purpura_flamejante",
-    "megusmp_origins:fragmento_do_dragao/coisas_que_continuam_aqui"
+    "megusmp_origins:fragmento_do_dragao/coisas_que_continuam_aqui",
+    "megusmp_origins:ygvar/espaco_do_cristal"
   ],
   "icon": {
     "id": "minecraft:dragon_breath"

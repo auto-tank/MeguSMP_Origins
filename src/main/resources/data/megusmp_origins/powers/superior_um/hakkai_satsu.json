@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:compass",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_hakkai_satsu"
+  },
+  "name": "Kekkijutsu Tenkai: Hakkai Satsu",
+  "description": "\"Que a lua seja testemunha.\" Só à noite (no End é sempre noite; no Nether não funciona). Uma bússola de sangue de 8x8 blocos se abre no chão debaixo de você por 30s, com seis olhos nas pontas, ao som de uma flauta e de sangue borbulhando. Todos dentro dela, inclusive os seus aliados (time do FTB Teams), ficam com Lentidão II, que ainda dura 5s depois que saem. Você cura 4 corações na hora e, por 2 minutos, fica com Resistência IV, Resistência ao Fogo, Brilho e +3 blocos de alcance (golpes e blocos); se algo tirar esses efeitos, eles voltam. Morrer encerra a técnica. Recarga: 3 min a partir do uso."
+}

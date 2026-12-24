@@ -1,6 +1,8 @@
 package com.drigohhh.megusmporigins.pinoquio;
 
+import com.drigohhh.megusmporigins.ygvar.YgvarRestriction;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.abysswalker.TheHollow;
 import com.drigohhh.megusmporigins.compat.PlayerReviveCompat;
 import com.drigohhh.megusmporigins.entity.pinoquio.DroppedHeartEntity;
 import com.drigohhh.megusmporigins.entity.pinoquio.PinocchioStatueEntity;
@@ -317,7 +319,9 @@ public final class ClockworkBody {
         owner.setForcedPose(null);
         setState(owner, HEART_FORM);
         applyHeartForm(owner);
-        owner.teleportTo(spot.level(), spot.pos().x, spot.pos().y, spot.pos().z, owner.getYRot(), owner.getXRot());
+        // Também de dentro do The Hollow, que só deixa sair para o Overworld
+        TheHollow.leaveFreely(() -> owner.teleportTo(spot.level(), spot.pos().x, spot.pos().y, spot.pos().z,
+                owner.getYRot(), owner.getXRot()));
         CpmCompat.setHeartModel(owner);
         fireworkBurst(spot.level(), spot.pos(), false);
         spot.level().playSound(null, spot.pos().x, spot.pos().y, spot.pos().z, PinoquioRegistry.HEART_LEGS.get(),
@@ -409,6 +413,8 @@ public final class ClockworkBody {
         if (!data.contains(STASH_TAG)) {
             return;
         }
+        // O inventário guardado volta: não conta como chegada proibida do Cristal de Ygvar
+        YgvarRestriction.allowArrivals(player);
         Inventory inventory = player.getInventory();
         // O que ele tiver ganhado no caminho (nada, a princípio) não se perde
         List<ItemStack> gained = new ArrayList<>();

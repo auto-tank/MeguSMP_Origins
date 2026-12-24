@@ -7,5 +7,5 @@
     "command": "megusmp_origins_duplicate_projection"
   },
   "name": "Projeção de Duplicatas",
-  "description": "Com um estalar de dedos, uma duplicata sua surge no bloco para onde você mira (até 10 blocos; mirando no ar, nada acontece), olhando para você e segurando o mesmo item. Ela não sai do lugar nem gira, mas a cada golpe seu ela golpeia para frente, acertando o que estiver no alcance da arma dela com 1 coração de dano. Aperte de novo para trocar de lugar com ela, uma vez só. A duplicata dura 10s ou até levar 2 golpes de qualquer mob ou jogador. Recarga: 25s depois que ela se desfaz."
+  "description": "Com um estalar de dedos, uma duplicata sua surge no bloco para onde você mira (até 10 blocos; mirando no ar, nada acontece), olhando para você e segurando o mesmo item. Ela não sai do lugar nem gira, mas a cada golpe seu ela golpeia para frente, acertando o que estiver no alcance da arma dela com 1 coração de dano. Aperte de novo para trocar de lugar com ela, uma vez só. A duplicata dura 10s ou até levar 2 golpes de qualquer mob ou jogador. Ela não golpeia os seus aliados (time do FTB Teams) nem os pets deles. Recarga: 25s depois que ela se desfaz."
 }

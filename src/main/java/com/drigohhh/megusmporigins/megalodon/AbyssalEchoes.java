@@ -48,12 +48,14 @@ import java.util.UUID;
 // no máximo uma vez a cada HIT_INTERVAL.
 // - Molhado (Megalodon.isWet) ao apertar: o feixe dura CHANNEL_TICKS (10s) seguindo a mira, com ele andando devagar;
 //   continua até o fim mesmo se secar, e apertar de novo encerra antes. Recarga: COOLDOWN_TICKS (1min) desde o fim.
-// - No seco: um disparo único, como o do Warden. Recarga: DRY_COOLDOWN_TICKS (30s).
+// - No seco: um disparo único, como o do Warden, com o dobro do dano (DRY_DAMAGE, 6 corações). Recarga: DRY_COOLDOWN_TICKS (30s).
 // O relógio (SkillClock.ABYSSAL_ECHOES) mostra o feixe e depois a recarga.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class AbyssalEchoes {
     private static final double RANGE = 30.0;
     private static final float DAMAGE = 6.0f;
+    // O disparo único no seco dá o dobro: 6 corações
+    private static final float DRY_DAMAGE = 12.0f;
     private static final int HIT_INTERVAL = 20;
     private static final int CHANNEL_TICKS = 10 * 20;
     private static final int COOLDOWN_TICKS = 60 * 20;
@@ -120,7 +122,7 @@ public final class AbyssalEchoes {
         DRY_POSE.put(player.getUUID(), player.level().getGameTime() + DRY_POSE_TICKS);
         Beam beam = beam(player);
         rings(player.serverLevel(), beam, 0.0, false);
-        hit(player, beam, null, DRY_PUSH);
+        hit(player, beam, null, DRY_PUSH, DRY_DAMAGE);
         sound(player, SoundEvents.WARDEN_SONIC_BOOM, 2.0f, 1.15f);
         sound(player, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.0f, 0.8f);
         startCooldown(player, DRY_COOLDOWN_TICKS);
@@ -173,7 +175,7 @@ public final class AbyssalEchoes {
     }
 
     // Quem está no feixe leva o dano (lastHit = null: o disparo único, cada um uma vez)
-    private static void hit(ServerPlayer player, Beam beam, Map<UUID, Long> lastHit, double push) {
+    private static void hit(ServerPlayer player, Beam beam, Map<UUID, Long> lastHit, double push, float damage) {
         long now = player.level().getGameTime();
         Holder<net.minecraft.world.damagesource.DamageType> type = player.level().registryAccess()
                 .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(MegalodonRegistry.ABYSSAL_ECHO_DAMAGE);
@@ -192,7 +194,7 @@ public final class AbyssalEchoes {
                 lastHit.put(entity.getUUID(), now);
             }
             LivingEntity target = (LivingEntity) entity;
-            if (target.hurt(new DamageSource(type, player), DAMAGE)) {
+            if (target.hurt(new DamageSource(type, player), damage)) {
                 double resistance = 1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
                 target.push(beam.direction.x * push * resistance, 0.05 * resistance, beam.direction.z * push * resistance);
                 target.hurtMarked = true;
@@ -237,7 +239,7 @@ public final class AbyssalEchoes {
             if (channel.ticks % RING_INTERVAL == 0) {
                 rings(player.serverLevel(), beam, (channel.ticks / RING_INTERVAL % 2) * 0.5 + 0.5, player.isUnderWater());
             }
-            hit(player, beam, channel.lastHit, PUSH);
+            hit(player, beam, channel.lastHit, PUSH, DAMAGE);
             if (channel.ticks % SOUND_INTERVAL == 0) {
                 sound(player, SoundEvents.WARDEN_SONIC_BOOM, 1.4f, 1.25f);
                 sound(player, SoundEvents.GENERIC_SPLASH, 0.8f, 0.8f);

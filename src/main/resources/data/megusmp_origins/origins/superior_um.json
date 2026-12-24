@@ -1,0 +1,24 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:superior_um/hakkai_satsu",
+    "megusmp_origins:superior_um/velocidade_mortal",
+    "megusmp_origins:superior_um/ouroboros",
+    "megusmp_origins:superior_um/lua_crescente",
+    "megusmp_origins:superior_um/espada_da_inveja",
+    "megusmp_origins:superior_um/pressagio_da_destruicao",
+    "megusmp_origins:superior_um/seis_olhos",
+    "megusmp_origins:superior_um/anoitecer_cruel",
+    "megusmp_origins:superior_um/lua_superior",
+    "megusmp_origins:superior_um/fortaleza_ambulante",
+    "megusmp_origins:superior_um/marca",
+    "megusmp_origins:ygvar/espaco_do_cristal"
+  ],
+  "icon": {
+    "id": "megusmp_origins:envy_sword"
+  },
+  "order": 29,
+  "impact": 3,
+  "name": "Superior Um",
+  "description": "A primeira e mais forte das Luas Superiores: um demônio espadachim de seis olhos que vive no End, onde a noite nunca acaba, e desce ao mundo dos vivos para caçar. Sua katana é feita da própria carne, seus cortes enchem o céu de luas crescentes, e só o sol ainda é capaz de feri-lo."
+}

@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.particula;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.particula.ParticulaRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -163,7 +164,7 @@ public final class TarWeapons {
         }
     }
 
-    // 2º nível: o golpe corpo a corpo murcha quem é atingido
+    // 2º nível: o golpe corpo a corpo murcha quem é atingido, menos os aliados
     @SubscribeEvent
     public static void onDamage(LivingDamageEvent.Post event) {
         DamageSource source = event.getSource();
@@ -172,7 +173,8 @@ public final class TarWeapons {
             return;
         }
         TarCoat coat = activeCoat(attacker.getMainHandItem(), attacker.level().getGameTime());
-        if (coat != null && coat.level() >= 2) {
+        if (coat != null && coat.level() >= 2
+                && !(attacker instanceof ServerPlayer player && MediadorAllies.isAlly(player, event.getEntity()))) {
             event.getEntity().addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, 0), attacker);
         }
     }

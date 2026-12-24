@@ -23,6 +23,12 @@ public class YgvarCrystalItem extends Item {
         return !source.is(DamageTypeTags.IS_EXPLOSION) && super.canBeHurtBy(stack, source);
     }
 
+    // Só pode ficar no inventário do jogador (ygvar/YgvarRestriction): shulker, bundle e vários mods recusam pela regra
+    @Override
+    public boolean canFitInsideContainerItems() {
+        return false;
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.megusmp_origins.ygvar_crystal.desc")

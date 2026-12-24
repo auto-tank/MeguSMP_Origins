@@ -4,7 +4,8 @@
     "megusmp_origins:mediador_fundamental/foton",
     "megusmp_origins:mediador_fundamental/gluon",
     "megusmp_origins:mediador_fundamental/medidor_de_criticalidade",
-    "megusmp_origins:mediador_fundamental/graviton"
+    "megusmp_origins:mediador_fundamental/graviton",
+    "megusmp_origins:ygvar/espaco_do_cristal"
   ],
   "icon": {
     "id": "minecraft:heavy_core"

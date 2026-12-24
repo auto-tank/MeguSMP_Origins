@@ -3,7 +3,8 @@
   "powers": [
     "megusmp_origins:tecelao/projecao_de_duplicatas",
     "megusmp_origins:tecelao/sombra_do_trapaceiro",
-    "megusmp_origins:tecelao/presenca_escorregadia"
+    "megusmp_origins:tecelao/presenca_escorregadia",
+    "megusmp_origins:ygvar/espaco_do_cristal"
   ],
   "icon": {
     "id": "minecraft:emerald"

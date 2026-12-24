@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:feather",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_lethal_speed"
+  },
+  "name": "Velocidade Mortal",
+  "description": "\"Você nem viu de onde eu vim.\" Só à noite. Um teleporte instantâneo para onde você está olhando, no chão ou no ar, inclusive para cima e para baixo, sem rastro nem partículas: só o som de uma ventania. Mirando num bloco a até 10 blocos, você chega nele (de pé em cima, se for o chão; encostado, se for uma parede); sem bloco na mira, vai aos 10 blocos. Nunca entra em blocos, lava ou passa da borda do mundo; sem espaço para andar pelo menos 1 bloco, não gasta a recarga. A queda é zerada. Depois do teleporte: Velocidade III e Pressa II por 10s. Recarga: 12s."
+}

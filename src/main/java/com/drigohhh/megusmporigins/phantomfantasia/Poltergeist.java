@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.phantomfantasia;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.fragmentado.Overload;
 import com.drigohhh.megusmporigins.fragmentado.SpectralForm;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.monarca.Spectres;
 import com.drigohhh.megusmporigins.network.DisguisePayload;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
@@ -234,6 +235,10 @@ public final class Poltergeist {
         LivingEntity target = raycast(player);
         if (target == null) {
             player.displayClientMessage(Component.literal("Nenhum corpo ao seu alcance"), true);
+            return;
+        }
+        if (MediadorAllies.isAlly(player, target)) {
+            player.displayClientMessage(Component.literal("Esse corpo é de um aliado"), true);
             return;
         }
         if (target.getMaxHealth() > MAX_TARGET_HEALTH) {

@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.particula;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.abysswalker.TheHollow;
 import com.drigohhh.megusmporigins.compat.PlayerReviveCompat;
 import com.drigohhh.megusmporigins.entity.particula.RepatriationBodyEntity;
 import com.drigohhh.megusmporigins.phantomfantasia.Psychosis;
@@ -65,7 +66,7 @@ import java.util.UUID;
 // Lá a fome fica cheia (para nadar correndo) e, na volta, é devolvida como estava.
 // - Achou: volta para onde o corpo ficou, com o mesmo revive do Pinóquio (ReviveHealing: 1 de vida, Regeneração IV até
 //   a vida encher, Absorção II por 5s e Resistência ao Fogo por 40s), com as partículas e o som do totem, mas sem o
-//   totem girando na tela. Recarga de 5 minutos a partir daí:
+//   totem girando na tela. Recarga de 1 minuto a partir daí:
 //   nesse tempo ele morre normalmente (inclusive caindo pelo PlayerRevive).
 // - Não achou a tempo, saiu do jogo ou o servidor caiu: volta para onde o corpo ficou e morre de vez ali, sem cair pelo
 //   PlayerRevive (os itens ficam ali, no Overworld).
@@ -77,7 +78,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Repatriation {
     private static final int DURATION_TICKS = 60 * 20;
-    private static final int COOLDOWN_TICKS = 5 * 60 * 20;
+    private static final int COOLDOWN_TICKS = 60 * 20;
     // A réplica fica até 70 blocos para cada lado da chegada (em X e em Z), mas não colada nela, num chão entre a altura
     // da chegada e 15 blocos acima
     private static final int SEARCH_HALF = 70;
@@ -267,7 +268,8 @@ public final class Repatriation {
     }
 
     private static void teleport(ServerPlayer player, ServerLevel level, Vec3 pos, float yRot, float xRot) {
-        player.teleportTo(level, pos.x, pos.y, pos.z, yRot, xRot);
+        // Também de dentro do The Hollow, que só deixa sair para o Overworld
+        TheHollow.leaveFreely(() -> player.teleportTo(level, pos.x, pos.y, pos.z, yRot, xRot));
         player.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;
         player.resetFallDistance();

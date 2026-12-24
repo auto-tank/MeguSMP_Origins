@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.interprete;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.interprete.InterpreteRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
@@ -10,6 +11,7 @@ import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.SimpleExplosionDamageCalculator;
@@ -49,9 +51,15 @@ public final class WindCushion {
     private static final double MAX_FALL_SPEED = 4.5;
     private static final float BURST_RADIUS = 1.2f;
     private static final double BOUNCE = 0.42;
-    // A da wind charge do jogador, sem mexer em blocos
-    private static final ExplosionDamageCalculator WIND_BURST =
-            new SimpleExplosionDamageCalculator(false, false, Optional.of(1.22f), Optional.empty());
+    // A da wind charge do jogador, sem mexer em blocos nem empurrar os aliados dele (time do FTB Teams)
+    private static ExplosionDamageCalculator windBurst(ServerPlayer player) {
+        return new SimpleExplosionDamageCalculator(false, false, Optional.of(1.22f), Optional.empty()) {
+            @Override
+            public float getKnockbackMultiplier(Entity entity) {
+                return entity != player && MediadorAllies.isAlly(player, entity) ? 0.0f : super.getKnockbackMultiplier(entity);
+            }
+        };
+    }
 
     // Só no servidor: onde cada jogador estava no tick anterior e até quando a queda já aparada não dá dano
     private static final Map<UUID, Vec3> LAST_POS = new HashMap<>();
@@ -138,7 +146,7 @@ public final class WindCushion {
         player.resetFallDistance();
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WIND_CHARGE_THROW,
                 SoundSource.PLAYERS, 0.5f, 0.6f);
-        player.serverLevel().explode(player, null, WIND_BURST, player.getX(), player.getY(), player.getZ(), BURST_RADIUS,
+        player.serverLevel().explode(player, null, windBurst(player), player.getX(), player.getY(), player.getZ(), BURST_RADIUS,
                 false, Level.ExplosionInteraction.NONE, ParticleTypes.GUST_EMITTER_SMALL, ParticleTypes.GUST_EMITTER_LARGE,
                 SoundEvents.WIND_CHARGE_BURST);
     }
