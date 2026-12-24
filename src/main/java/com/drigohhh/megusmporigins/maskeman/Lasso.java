@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.maskeman;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.pinoquio.ClockworkBody;
 import com.drigohhh.megusmporigins.registry.maskeman.MaskemanRegistry;
 import net.minecraft.ChatFormatting;
@@ -172,6 +173,9 @@ public final class Lasso {
         }
         if (!(target instanceof Mob) && !(target instanceof Player)) {
             return "Não dá para laçar isso";
+        }
+        if (MediadorAllies.isAlly(holder, target)) {
+            return "Não dá para laçar um aliado";
         }
         if (target instanceof Player player && (player.isSpectator() || player.getAbilities().invulnerable
                 || ClockworkBody.state(player) != ClockworkBody.NORMAL)) {

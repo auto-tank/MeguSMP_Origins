@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins.entity.weaponmaster;
 
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.megusmporigins.weaponmaster.Arsenal;
 import com.drigohhh.megusmporigins.weaponmaster.BladeDomain;
@@ -140,6 +141,13 @@ public class ThrownWeaponEntity extends AbstractArrow {
         setDeltaMovement(Vec3.ZERO);
     }
 
+    // Atravessa os aliados do dono (time do FTB Teams). Só o servidor sabe quem é do time, então só ele decide os acertos
+    @Override
+    protected boolean canHitEntity(Entity target) {
+        return !level().isClientSide && super.canHitEntity(target)
+                && (ownerId == null || !MediadorAllies.isAlly(ownerId, target));
+    }
+
     // Acerta uma criatura só uma vez
     @Nullable
     @Override
@@ -153,6 +161,8 @@ public class ThrownWeaponEntity extends AbstractArrow {
         Entity owner = getOwner();
         DamageSource source = damageSources().trident(this, owner == null ? this : owner);
         dealtDamage = true;
+        // O cliente não prevê os acertos (canHitEntity): recebe a posição e a velocidade já neste tick
+        hasImpulse = true;
         float amount = (float) weapon().damage;
         if (level() instanceof ServerLevel serverLevel) {
             amount = EnchantmentHelper.modifyDamage(serverLevel, getWeaponItem(), target, source, amount);

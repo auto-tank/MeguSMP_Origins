@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins;
 
+import com.drigohhh.megusmporigins.compat.FtbQuestsCompat;
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.megusmporigins.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.megusmporigins.registry.bruxa.BruxaRegistry;
@@ -57,6 +58,9 @@ public class MeguSMPOrigins {
         // Por enquanto só a restrição do Cristal de Ygvar (ygvar/YgvarRestriction, que se registra sozinho via
         // @EventBusSubscriber)
         modContainer.registerConfig(ModConfig.Type.SERVER, YgvarConfig.SPEC);
+
+        // === QUESTS INDIVIDUAIS (FTB Quests, opcional) ===
+        FtbQuestsCompat.register();
 
         // === MÓDULO: EFEITOS COMPARTILHADOS (Corta-Cura etc.) ===
         EfeitosRegistry.register(modEventBus);

@@ -58,7 +58,7 @@ import java.util.UUID;
 // blocos, sem pegar itens). Ele continua vendo todos os mobs e jogadores, num mundo pintado de roxo (AbyssVeilView).
 // - Combustível: a barra acima da fome (VeilFuelHud), até 30s, guardada no atributo megusmp_origins:veil_fuel. Enche matando:
 //   1s por mob passivo, 2s por mob hostil e 8s por jogador, e fora do véu recarrega sozinha devagar (vazia enche em
-//   10 minutos). No véu gasta 1s por segundo, menos dentro do The Hollow,
+//   15 minutos). No véu gasta 1s por segundo, menos dentro do The Hollow,
 //   onde é infinito. Sem combustível não dá para entrar (no The Hollow dá). Ao morrer a reserva se perde.
 // - Com a barra vazia ele ainda pode ficar, mas toma 10 de dano direto na vida a cada segundo a mais.
 // - Velocidade I aos 10s no véu, II aos 20s e III aos 25s; ao sair perde tudo.
@@ -82,8 +82,8 @@ public final class AbyssVeil {
     private static final int FUEL_PER_PASSIVE = 1 * 20;
     private static final int FUEL_PER_HOSTILE = 2 * 20;
     private static final int FUEL_PER_PLAYER = 8 * 20;
-    // Recarga lenta fora do véu: 1 tick de combustível por segundo, então a barra vazia (30s) enche em 10 minutos
-    private static final int REGEN_INTERVAL_TICKS = 20;
+    // Recarga lenta fora do véu: 1 tick de combustível a cada 1,5s, então a barra vazia (30s) enche em 15 minutos
+    private static final int REGEN_INTERVAL_TICKS = 30;
     // De quanto em quanto tempo as partículas do End saem de onde ele está
     private static final int TRAIL_INTERVAL_TICKS = 4;
     // Mobs nesse raio que estavam mirando nele perdem o alvo ao entrar

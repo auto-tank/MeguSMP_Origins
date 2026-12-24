@@ -1,7 +1,6 @@
 package com.drigohhh.megusmporigins.clowntown;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
-import com.drigohhh.megusmporigins.compat.FtbTeamsCompat;
 import com.drigohhh.megusmporigins.entity.clowntown.BigGiftEntity;
 import com.drigohhh.megusmporigins.entity.clowntown.SmallGiftEntity;
 import com.drigohhh.megusmporigins.entity.clowntown.SoapBubbleEntity;
@@ -199,16 +198,9 @@ public final class DelusionsGift {
 
     // ===== Quem é atingido =====
 
-    // A palhaça e os aliados dela (com ela fora do jogo, só os jogadores do time contam)
-    public static boolean spared(ServerLevel level, UUID owner, Entity entity) {
-        if (entity.getUUID().equals(owner)) {
-            return true;
-        }
-        ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
-        if (player != null) {
-            return MediadorAllies.isAlly(player, entity);
-        }
-        return entity instanceof Player other && FtbTeamsCompat.sameTeam(owner, other.getUUID());
+    // A palhaça e os aliados dela, mesmo com ela fora do jogo
+    public static boolean spared(UUID owner, Entity entity) {
+        return MediadorAllies.isAlly(owner, entity);
     }
 
     private static List<LivingEntity> targets(ServerLevel level, UUID owner, Vec3 center, double radius, double down,
@@ -217,7 +209,7 @@ public final class DelusionsGift {
                 center.x + radius + 1, center.y + up, center.z + radius + 1);
         return level.getEntitiesOfClass(LivingEntity.class, box, entity -> entity.isAlive() && !entity.isSpectator()
                 && !(entity instanceof ArmorStand) && !(entity instanceof Player player && player.isCreative())
-                && inArea(entity, center, radius, down, up) && !spared(level, owner, entity));
+                && inArea(entity, center, radius, down, up) && !spared(owner, entity));
     }
 
     private static boolean inArea(Entity entity, Vec3 center, double radius, double down, double up) {

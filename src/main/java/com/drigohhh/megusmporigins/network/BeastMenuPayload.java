@@ -15,22 +15,22 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 // Servidor → cliente: abre o menu do Comando das Bestas (skill 3 do Monarca Espectral, ver BeastOrders).
 // - beasts: quantas bestas dele estão em campo;
-// - flags: FLAG_PASSIVE, FLAG_STAYING (paradas), FLAG_TARGET (tinha alguém na mira ao apertar), FLAG_ALLY (esse alguém
+// - stance: a postura atual (BeastOrders.Stance);
+// - flags: FLAG_TARGET (tinha alguém na mira ao apertar), FLAG_ALLY (esse alguém
 //   é aliado) e FLAG_GUARDING (estão protegendo alguém);
 // - target / guarded: os nomes de quem estava na mira e de quem estão protegendo.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
-public record BeastMenuPayload(int beasts, byte flags, Component target, Component guarded) implements CustomPacketPayload {
-    public static final byte FLAG_PASSIVE = 1;
-    public static final byte FLAG_STAYING = 2;
-    public static final byte FLAG_TARGET = 4;
-    public static final byte FLAG_ALLY = 8;
-    public static final byte FLAG_GUARDING = 16;
+public record BeastMenuPayload(int beasts, byte flags, byte stance, Component target, Component guarded) implements CustomPacketPayload {
+    public static final byte FLAG_TARGET = 1;
+    public static final byte FLAG_ALLY = 2;
+    public static final byte FLAG_GUARDING = 4;
 
     public static final Type<BeastMenuPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "beast_menu"));
     public static final StreamCodec<RegistryFriendlyByteBuf, BeastMenuPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, BeastMenuPayload::beasts,
             ByteBufCodecs.BYTE, BeastMenuPayload::flags,
+            ByteBufCodecs.BYTE, BeastMenuPayload::stance,
             ComponentSerialization.STREAM_CODEC, BeastMenuPayload::target,
             ComponentSerialization.STREAM_CODEC, BeastMenuPayload::guarded,
             BeastMenuPayload::new);
@@ -46,6 +46,6 @@ public record BeastMenuPayload(int beasts, byte flags, Component target, Compone
 
     @SubscribeEvent
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, STREAM_CODEC, (payload, context) -> BeastOrdersScreen.open(payload));
+        event.registrar("2").playToClient(TYPE, STREAM_CODEC, (payload, context) -> BeastOrdersScreen.open(payload));
     }
 }

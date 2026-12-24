@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.megalodon;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.compat.PlayerReviveCompat;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
@@ -17,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 import java.util.HashMap;
@@ -25,9 +27,9 @@ import java.util.UUID;
 
 // Rei dos Mares (tecla 2 do Megalodon; o poder do NeoOrigins só roda /megusmp_origins_sea_king): molhado (na água ou na
 // chuva/neve, Megalodon.isWet), o giro do Riptide III na direção da mira, sem tridente na mão: o mesmo impulso, o mesmo
-// giro (acerta quem ele atravessar com o dano do tridente, como o vanilla) e o mesmo som. Sem recarga: só não sai mais
-// de um a cada MIN_GAP ticks, o tempo que o vanilla pede de carga para cada Riptide. Depois dele, a próxima queda não dá
-// dano (Megalodon.markDashed). Os efeitos de quem está molhado ficam em Megalodon.
+// giro (acerta quem ele atravessar com o dano do tridente, como o vanilla, menos os aliados) e o mesmo som.
+// Sem recarga: só não sai mais de um a cada MIN_GAP ticks, o tempo que o vanilla pede de carga para cada Riptide. Depois
+// dele, a próxima queda não dá dano (Megalodon.markDashed). Os efeitos de quem está molhado ficam em Megalodon.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class SeaKing {
     // A força do Riptide III (encantamento riptide: 1,5 + 0,75 por nível acima do I)
@@ -82,6 +84,18 @@ public final class SeaKing {
         player.serverLevel().sendParticles(player.isUnderWater() ? ParticleTypes.BUBBLE : ParticleTypes.SPLASH,
                 player.getX(), player.getY() + player.getBbHeight() * 0.5, player.getZ(), 20,
                 player.getBbWidth() * 0.5, player.getBbHeight() * 0.3, player.getBbWidth() * 0.5, 0.1);
+    }
+
+    // O giro da skill não fere os aliados (time do FTB Teams): encostar num deles só encerra o giro
+    @SubscribeEvent
+    public static void onAttack(AttackEntityEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAutoSpinAttack()) {
+            return;
+        }
+        Long last = LAST_DASH.get(player.getUUID());
+        if (last != null && player.level().getGameTime() - last <= SPIN_TICKS && MediadorAllies.isAlly(player, event.getTarget())) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent

@@ -7,5 +7,5 @@
     "command": "megusmp_origins_ouroboros"
   },
   "name": "Go no Kata: Ouroboros",
-  "description": "\"A serpente morde a própria cauda.\" De dia ou de noite. Um corte horizontal em forma de meia-lua lilás, cheio de pequenas luas crescentes, sai de você e corre 15 blocos à frente num arco de 140°. Atinge quem estiver no caminho (não atravessa paredes): 8 de dano mais o dano da arma na mão (com a Espada da Inveja, 19), somando os encantamentos de dano dela, como a Afiação; a Força não conta. Quem é atingido fica com Wither por 3s e é empurrado de leve. Recarga: 7s."
+  "description": "\"A serpente morde a própria cauda.\" De dia ou de noite. Um corte horizontal em forma de meia-lua lilás, cheio de pequenas luas crescentes, sai de você e corre 15 blocos à frente num arco de 140°. Atinge quem estiver no caminho (não atravessa paredes): 8 de dano mais o dano da arma na mão (com a Espada da Inveja, 19), somando os encantamentos de dano dela, como a Afiação; a Força não conta. Quem é atingido fica com Wither por 3s e é empurrado de leve. Os seus aliados (time do FTB Teams) também são atingidos. Recarga: 7s."
 }

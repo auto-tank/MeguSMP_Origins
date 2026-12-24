@@ -4,7 +4,9 @@ import com.drigohhh.megusmporigins.util.WeaponUpgrades;
 import com.drigohhh.megusmporigins.weaponmaster.Arsenal;
 import com.drigohhh.megusmporigins.weaponmaster.BladeDomain;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -16,22 +18,26 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 
 // Uma das cinco armas do Non-ending Arsenal (Weapon Master). Só existe na mão de quem a sacou do Blade Domain: em
 // qualquer outro lugar (outro espaço do inventário, outra mão, o chão, outro jogador) ela some e volta para o Domain
-// (BladeDomain). Não quebra e não pode ser largada. Recebe os encantamentos de espada por livro na bigorna, e a pedra de
+// (BladeDomain). Corta teia como uma espada. Não quebra e não pode ser largada. Recebe os encantamentos de espada por livro na bigorna, e a pedra de
 // amolar os tira: só com um desses menus abertos ela pode sair da mão.
 public class ArsenalWeaponItem extends Item {
     private final Arsenal weapon;
 
     public ArsenalWeaponItem(Arsenal weapon, Item.Properties properties) {
-        super(properties.stacksTo(1).fireResistant().attributes(attributes(weapon)));
+        super(properties.stacksTo(1).fireResistant()
+                .component(DataComponents.TOOL, SwordItem.createToolProperties())
+                .attributes(attributes(weapon)));
         this.weapon = weapon;
     }
 
@@ -47,6 +53,12 @@ public class ArsenalWeaponItem extends Item {
                 .add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, weapon.attackSpeed - 4.0,
                         AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                 .build();
+    }
+
+    // Em bloco também é uma espada: não quebra nada no criativo (a teia e as plantas vêm do componente TOOL)
+    @Override
+    public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
+        return !player.isCreative();
     }
 
     @Override

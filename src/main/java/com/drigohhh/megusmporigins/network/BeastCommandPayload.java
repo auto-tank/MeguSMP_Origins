@@ -28,7 +28,7 @@ public record BeastCommandPayload(byte order) implements CustomPacketPayload {
 
     @SubscribeEvent
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(TYPE, STREAM_CODEC, (payload, context) -> {
+        event.registrar("2").playToServer(TYPE, STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player) {
                 BeastOrders.order(player, payload.order());
             }

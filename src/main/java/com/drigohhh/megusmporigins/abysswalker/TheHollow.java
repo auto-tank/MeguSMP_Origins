@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.abysswalker;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -42,6 +43,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.PistonEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -57,14 +59,21 @@ import java.util.UUID;
 // - world border de 21 blocos em volta (invisível no cliente), e nada fora dela;
 // - só dá para colocar blocos dentro do cubo, e o jogador é mantido dentro dele (inclusive no teto, que a border não cobre);
 // - a fenda do Riftwalk traz o jogador para cá (bringIn), na frente do Ponto Zero;
-// - no Ponto Zero (0, -7, 0), 1 bloco acima do chão, um portal que nunca fecha devolve o jogador para onde ele estava antes de entrar,
-//   gravado no instante em que ele viaja para cá (por qualquer meio: fenda, comando etc.).
-// - de dentro do cubo só se sai para o Overworld (spells, itens, portais e mods para outras dimensões são cancelados);
+// - no Ponto Zero (0, -7, 0), 1 bloco acima do chão, um portal que nunca fecha devolve o jogador à última posição dele no
+//   Overworld, no Nether ou no End (por qualquer meio que ele tenha saído de lá: fenda, comando etc.).
+//   Outras dimensões no caminho (a Pocket Dimension do Iron's Spells, por exemplo) nunca viram ponto de retorno.
+// - de dentro do cubo só se sai para o Overworld ou para a Pocket Dimension (spells, itens, portais e mods para outras
+//   dimensões são cancelados);
 //   o portal do Ponto Zero ainda devolve a quem veio do Nether ou do End, e comandos de OP continuam livres.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class TheHollow {
     public static final ResourceKey<Level> LEVEL =
             ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "the_hollow"));
+
+    // A sala da magia Pocket Dimension do Iron's Spells, achada pelo ID (sem dependência do mod): a única dimensão além
+    // do Overworld liberada de dentro do cubo. O portal de lá devolve ao cubo.
+    private static final ResourceKey<Level> POCKET_DIMENSION =
+            ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "pocket_dimension"));
 
     // Limites do cubo, em coordenadas de bloco (inclusivos)
     public static final int MIN = -10;
@@ -75,13 +84,20 @@ public final class TheHollow {
     // Sufocando num bloco por 1s no cubo: volta ao último lugar livre
     private static final int SUFFOCATION_RESCUE_TICKS = 20;
 
-    // Só no servidor: o último lugar livre (sem blocos no corpo) de cada jogador no cubo, e há quantos ticks ele
-    // sufoca num bloco
-    private static final Map<UUID, Vec3> LAST_SAFE = new HashMap<>();
-    private static final Map<UUID, Integer> STUCK_TICKS = new HashMap<>();
     // Aviso de saída bloqueada no máximo a cada 2s por jogador (um portal tenta de novo a cada tick)
     private static final int DENY_MESSAGE_INTERVAL = 40;
-    private static final Map<UUID, Long> LAST_DENY = new HashMap<>();
+
+    // Só no servidor: o que o cubo precisa lembrar de quem está nele. Some ao sair do cubo, do jogo ou ao fechar o mundo
+    private static final class Visit {
+        // O último lugar livre (sem blocos no corpo)
+        Vec3 lastSafe;
+        // Há quantos ticks ele sufoca num bloco
+        int stuckTicks;
+        // gameTime do último aviso de saída bloqueada
+        long lastDeny = -DENY_MESSAGE_INTERVAL;
+    }
+
+    private static final Map<UUID, Visit> VISITS = new HashMap<>();
     // A viagem que o próprio Hollow está fazendo (portal do Ponto Zero, fenda) e o tick em que um comando de OP rodou:
     // essas saídas não são bloqueadas
     private static boolean ownTravel;
@@ -204,7 +220,7 @@ public final class TheHollow {
         if (!(event.getEntity() instanceof ServerPlayer player) || !isHollow(player.level()) || player.isSpectator()) {
             return;
         }
-        UUID id = player.getUUID();
+        Visit visit = visit(player);
         Vec3 from = player.position();
         Vec3 inside = clampInside(player, from.x, from.y, from.z);
         if (!inside.equals(from)) {
@@ -216,17 +232,21 @@ public final class TheHollow {
             return;
         }
         if (player.isInWall()) {
-            int stuck = STUCK_TICKS.merge(id, 1, Integer::sum);
-            if (stuck >= SUFFOCATION_RESCUE_TICKS) {
-                STUCK_TICKS.remove(id);
+            if (++visit.stuckTicks >= SUFFOCATION_RESCUE_TICKS) {
+                visit.stuckTicks = 0;
                 moveTo(player, safeSpot(player));
             }
             return;
         }
-        STUCK_TICKS.remove(id);
-        if (isFree(player, from)) {
-            LAST_SAFE.put(id, from);
+        visit.stuckTicks = 0;
+        // Parado no mesmo lugar não precisa checar os blocos de novo (safeSpot confere na hora de usar)
+        if (!from.equals(visit.lastSafe) && isFree(player, from)) {
+            visit.lastSafe = from;
         }
+    }
+
+    private static Visit visit(ServerPlayer player) {
+        return VISITS.computeIfAbsent(player.getUUID(), id -> new Visit());
     }
 
     // Teleportes dentro do The Hollow (magias de teleporte, pérola, fruta do coro...) não levam para fora do cubo:
@@ -266,7 +286,7 @@ public final class TheHollow {
 
     // O último lugar livre em que ele esteve no cubo, se ainda estiver livre; senão a chegada, na frente do portal
     private static Vec3 safeSpot(ServerPlayer player) {
-        Vec3 last = LAST_SAFE.get(player.getUUID());
+        Vec3 last = visit(player).lastSafe;
         return last != null && isFree(player, last) ? last : ARRIVAL;
     }
 
@@ -277,9 +297,7 @@ public final class TheHollow {
 
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_SAFE.remove(event.getEntity().getUUID());
-        STUCK_TICKS.remove(event.getEntity().getUUID());
-        LAST_DENY.remove(event.getEntity().getUUID());
+        VISITS.remove(event.getEntity().getUUID());
     }
 
     // Só mexe no valor se ele passou do limite mais que a folga
@@ -295,31 +313,37 @@ public final class TheHollow {
 
     // === Entrada e saída ===
 
-    // Disparado antes da troca de dimensão, com o jogador ainda no lugar de onde saiu
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onTravel(EntityTravelToDimensionEvent event) {
-        if (event.isCanceled() || event.getDimension() != LEVEL || !(event.getEntity() instanceof ServerPlayer player)
-                || isHollow(player.level())) {
-            return;
-        }
-        player.setData(AbysswalkerRegistry.RETURN_POINT,
-                new ReturnPoint(player.level().dimension(), player.position(), player.getYRot(), player.getXRot()));
+    // As dimensões para onde o portal do Ponto Zero pode devolver
+    private static boolean isReturnDimension(ResourceKey<Level> dimension) {
+        return dimension == Level.OVERWORLD || dimension == Level.NETHER || dimension == Level.END;
     }
 
-    // De dentro do cubo só dá para ir ao Overworld: qualquer outra dimensão é cancelada, menos pelo portal do Ponto Zero
-    // (que devolve ao ponto de retorno, mesmo no Nether ou no End) e por comandos de OP
+    // Disparado antes da troca de dimensão, com o jogador ainda no lugar de onde saiu. Saindo do Overworld,
+    // do Nether ou do End para uma dimensão que não é uma das três, grava a posição exata da saída. Entre as três não
+    // grava nada aqui: a chegada (onChangedDimension) já troca o ponto pelo da nova.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onTravel(EntityTravelToDimensionEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)
+                || !isReturnDimension(player.level().dimension()) || isReturnDimension(event.getDimension())) {
+            return;
+        }
+        player.setData(AbysswalkerRegistry.RETURN_POINT, ReturnPoint.at(player));
+    }
+
+    // De dentro do cubo só dá para ir ao Overworld ou à Pocket Dimension: qualquer outra dimensão é cancelada, menos pelo
+    // portal do Ponto Zero (que devolve ao ponto de retorno, mesmo no Nether ou no End) e por comandos de OP
     @SubscribeEvent
     public static void onLeave(EntityTravelToDimensionEvent event) {
         if (event.isCanceled() || ownTravel || !(event.getEntity() instanceof ServerPlayer player)
                 || !isHollow(player.level()) || event.getDimension() == Level.OVERWORLD || event.getDimension() == LEVEL
-                || player.server.getTickCount() <= commandFreeUntil) {
+                || event.getDimension() == POCKET_DIMENSION || player.server.getTickCount() <= commandFreeUntil) {
             return;
         }
         event.setCanceled(true);
         long now = player.level().getGameTime();
-        Long last = LAST_DENY.get(player.getUUID());
-        if (last == null || now - last >= DENY_MESSAGE_INTERVAL) {
-            LAST_DENY.put(player.getUUID(), now);
+        Visit visit = visit(player);
+        if (now - visit.lastDeny >= DENY_MESSAGE_INTERVAL) {
+            visit.lastDeny = now;
             player.displayClientMessage(Component.literal("Do The Hollow só se sai para o Overworld.")
                     .withStyle(ChatFormatting.DARK_PURPLE), true);
         }
@@ -337,12 +361,23 @@ public final class TheHollow {
         }
     }
 
-    // Comando de OP: libera as viagens deste tick (o comando roda logo depois do evento)
+    // Comando de OP (ou do console): libera as viagens deste tick (o comando roda logo depois do evento). As skills não
+    // contam: o NeoOrigins roda os comandos delas com permissão 2 em nome de qualquer jogador
     @SubscribeEvent
     public static void onCommand(CommandEvent event) {
-        if (event.getParseResults().getContext().getSource().hasPermission(2)) {
-            commandFreeUntil = event.getParseResults().getContext().getSource().getServer().getTickCount();
+        CommandSourceStack source = event.getParseResults().getContext().getSource();
+        if (!source.hasPermission(2) || source.getEntity() instanceof ServerPlayer player && !player.hasPermissions(2)
+                || event.getParseResults().getReader().getString().startsWith(MeguSMPOrigins.MODID + "_")) {
+            return;
         }
+        commandFreeUntil = source.getServer().getTickCount();
+    }
+
+    // No singleplayer, o próximo mundo recomeça a contagem de ticks do 0: sem isto o bloqueio ficaria desligado nele
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        commandFreeUntil = Integer.MIN_VALUE;
+        VISITS.clear();
     }
 
     @SubscribeEvent
@@ -350,11 +385,18 @@ public final class TheHollow {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        if (isReturnDimension(event.getTo())) {
+            // Chegou a uma das três: só ela fica guardada, e a lista das outras é apagada
+            player.setData(AbysswalkerRegistry.RETURN_POINT, ReturnPoint.at(player));
+        } else {
+            // Em qualquer outra (o cubo também): entra na lista, e o ponto continua sendo o da última das três
+            player.getExistingData(AbysswalkerRegistry.RETURN_POINT).ifPresent(point ->
+                    player.setData(AbysswalkerRegistry.RETURN_POINT, point.visiting(event.getTo())));
+        }
         if (event.getTo() == LEVEL) {
             sendBorder(player);
         } else if (event.getFrom() == LEVEL) {
-            // Saiu (pelo portal ou por qualquer outro meio): o ponto de retorno não vale mais
-            player.removeData(AbysswalkerRegistry.RETURN_POINT);
+            VISITS.remove(player.getUUID());
         }
     }
 
@@ -367,7 +409,14 @@ public final class TheHollow {
 
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && isHollow(player.level())) {
+        // Morrer troca de dimensão sem o evento de troca: vale a mesma regra da chegada
+        VISITS.remove(event.getEntity().getUUID());
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (isReturnDimension(player.level().dimension())) {
+            player.setData(AbysswalkerRegistry.RETURN_POINT, ReturnPoint.at(player));
+        } else if (isHollow(player.level())) {
             sendBorder(player);
         }
     }
@@ -392,76 +441,100 @@ public final class TheHollow {
         }
     }
 
+    // De volta ao ponto de retorno ou, se ele não servir (ver canReturnTo), ao spawn do Overworld: sempre há uma saída
     private static void sendBack(ServerPlayer player) {
         MinecraftServer server = player.server;
-        ReturnPoint point = player.hasData(AbysswalkerRegistry.RETURN_POINT) ? player.getData(AbysswalkerRegistry.RETURN_POINT) : null;
-        ServerLevel target = point == null ? null : server.getLevel(point.dimension());
-        Vec3 position;
-        float yRot = player.getYRot();
-        float xRot = player.getXRot();
-        if (target == null) {
-            // Sem ponto de retorno (ou a dimensão de origem não existe mais): vai para o spawn do Overworld
-            target = server.overworld();
-            position = Vec3.atBottomCenterOf(target.getSharedSpawnPos());
-        } else {
-            position = point.position();
-            yRot = point.yRot();
-            xRot = point.xRot();
+        ReturnPoint point = player.getExistingData(AbysswalkerRegistry.RETURN_POINT)
+                .filter(saved -> canReturnTo(server, saved)).orElse(null);
+        if (point == null) {
+            ServerLevel overworld = server.overworld();
+            Vec3 spawn = Vec3.atBottomCenterOf(overworld.getSharedSpawnPos());
+            travel(player, overworld, findSafeSpot(overworld, player, spawn), player.getYRot(), player.getXRot());
+            return;
         }
-        travel(player, target, findSafeSpot(target, player, position), yRot, xRot);
-        player.removeData(AbysswalkerRegistry.RETURN_POINT);
+        ServerLevel target = server.getLevel(point.dimension());
+        travel(player, target, findSafeSpot(target, player, point.position()), point.yRot(), point.xRot());
     }
 
-    // Chamado pela fenda do Riftwalk: leva o jogador para a frente do Ponto Zero. O ponto de retorno é gravado
-    // pelo onTravel, com a posição em que ele estava ao atravessar a fenda.
+    // Só o Overworld, o Nether e o End (saves antigos podem ter outra dimensão gravada), dentro da border e com algum
+    // bloco naquela coluna: quem saiu caindo ou voando sobre o void voltaria só para morrer nele
+    private static boolean canReturnTo(MinecraftServer server, ReturnPoint point) {
+        ServerLevel level = isReturnDimension(point.dimension()) ? server.getLevel(point.dimension()) : null;
+        if (level == null) {
+            return false;
+        }
+        BlockPos pos = BlockPos.containing(point.position());
+        if (pos.getY() < level.getMinBuildHeight() || !level.getWorldBorder().isWithinBounds(pos)) {
+            return false;
+        }
+        return level.getChunk(pos).getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) >= level.getMinBuildHeight();
+    }
+
     // Onde quem chega aparece (a frente do Ponto Zero, ou o primeiro lugar livre acima dela): também usado pelo Portal
     // da Yamato
     public static Vec3 arrivalFor(ServerLevel hollow, ServerPlayer player) {
         return findSafeSpot(hollow, player, ARRIVAL);
     }
 
+    // Chamado pela fenda do Riftwalk: leva o jogador para a frente do Ponto Zero. O ponto de retorno é gravado
+    // pelo onTravel, se ele vem do Overworld, do Nether ou do End.
     public static void bringIn(ServerPlayer player) {
         ServerLevel hollow = player.server.getLevel(LEVEL);
         if (hollow == null || isHollow(player.level())) {
             return;
         }
-        travel(player, hollow, findSafeSpot(hollow, player, ARRIVAL), ARRIVAL_YAW, 0);
+        travel(player, hollow, arrivalFor(hollow, player), ARRIVAL_YAW, 0);
     }
 
     // Teleporte com partículas e som nas duas pontas. A recarga de portal do vanilla evita que o jogador
     // seja mandado de volta logo de cara se chegar encostado num portal.
     private static void travel(ServerPlayer player, ServerLevel target, Vec3 destination, float yRot, float xRot) {
         ServerLevel from = player.serverLevel();
-        from.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0, player.getZ(),
-                30, 0.3, 0.6, 0.3, 0.1);
-        from.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.6f);
-
+        Vec3 departure = player.position();
         leaveFreely(() -> player.teleportTo(target, destination.x, destination.y, destination.z, yRot, xRot));
+        if (player.level() != target) {
+            // Outra coisa cancelou a viagem (por exemplo, o Pinóquio petrificado): o portal tenta de novo
+            return;
+        }
         player.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;
         player.resetFallDistance();
         player.setPortalCooldown();
 
-        target.sendParticles(ParticleTypes.REVERSE_PORTAL, destination.x, destination.y + 1.0, destination.z,
-                30, 0.3, 0.6, 0.3, 0.1);
-        target.playSound(null, destination.x, destination.y, destination.z,
-                SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.8f);
+        travelEffects(from, departure, 0.6f);
+        travelEffects(target, destination, 0.8f);
+    }
+
+    private static void travelEffects(ServerLevel level, Vec3 pos, float pitch) {
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.x, pos.y + 1.0, pos.z, 30, 0.3, 0.6, 0.3, 0.1);
+        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, pitch);
     }
 
     // A posição exata, se couber; senão o bloco de cima, e o de cima, até achar onde o jogador (em pé) caiba sem
-    // ficar dentro de blocos, de lava ou de fogo. Se a coluna inteira estiver tomada, vai para o topo dela.
+    // ficar dentro de blocos, de lava ou de fogo. No Nether a busca para no teto de bedrock (a não ser que ele já
+    // estivesse em cima dele), para não o deixar preso lá em cima: aí procura para baixo, em cima de algum bloco. Se a
+    // coluna inteira estiver tomada, vai para o topo dela.
     private static Vec3 findSafeSpot(ServerLevel level, ServerPlayer player, Vec3 position) {
-        for (double y = position.y; y + player.getBbHeight() <= level.getMaxBuildHeight();
-             y = y == position.y ? Math.floor(position.y) + 1 : y + 1) {
-            AABB box = player.getDimensions(Pose.STANDING).makeBoundingBox(position.x, y, position.z);
-            loadChunks(level, box);
-            if (isSafe(level, player, box)) {
+        AABB body = player.getDimensions(Pose.STANDING).makeBoundingBox(position);
+        loadChunks(level, body);
+        int roof = level.getMinBuildHeight() + level.getLogicalHeight();
+        boolean underRoof = level.dimensionType().hasCeiling() && position.y < roof;
+        double top = (underRoof ? roof : level.getMaxBuildHeight()) - body.getYsize();
+        for (double y = position.y; y <= top; y = Math.floor(y) + 1) {
+            if (isSafe(level, player, body.move(0, y - position.y, 0))) {
                 return new Vec3(position.x, y, position.z);
             }
         }
-        BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, BlockPos.containing(position));
-        return new Vec3(position.x, top.getY(), position.z);
+        if (underRoof) {
+            for (double y = Math.floor(position.y) - 1; y > level.getMinBuildHeight(); y--) {
+                AABB box = body.move(0, y - position.y, 0);
+                if (isSafe(level, player, box) && !level.noBlockCollision(player, box.move(0, -1, 0))) {
+                    return new Vec3(position.x, y, position.z);
+                }
+            }
+        }
+        BlockPos surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, BlockPos.containing(position));
+        return new Vec3(position.x, surface.getY(), position.z);
     }
 
     private static boolean isSafe(ServerLevel level, ServerPlayer player, AABB box) {
