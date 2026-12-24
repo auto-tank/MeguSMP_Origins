@@ -38,6 +38,7 @@ import com.drigohhh.megusmporigins.registry.tests.TestEntities;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.megusmporigins.registry.windweaver.WindweaverRegistry;
 import com.mojang.logging.LogUtils;
+import com.drigohhh.megusmporigins.registry.ygvar.YgvarRegistry;
 import com.drigohhh.megusmporigins.ygvar.YgvarConfig;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -57,6 +58,10 @@ public class MeguSMPOrigins {
         // Por enquanto só a restrição do Cristal de Ygvar (ygvar/YgvarRestriction, que se registra sozinho via
         // @EventBusSubscriber)
         modContainer.registerConfig(ModConfig.Type.SERVER, YgvarConfig.SPEC);
+        // O espaço do Cristal de Ygvar (ygvar/YgvarSlot, a API para o KubeJS): o atributo que o liga e a contagem salva.
+        // YgvarSlot, os pacotes YgvarSlotSyncPayload e YgvarSlotClickPayload e o cliente (YgvarSlotClient) se registram
+        // sozinhos
+        YgvarRegistry.register(modEventBus);
 
         // === MÓDULO: EFEITOS COMPARTILHADOS (Corta-Cura etc.) ===
         EfeitosRegistry.register(modEventBus);

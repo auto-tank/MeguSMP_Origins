@@ -4,7 +4,8 @@
     "megusmp_origins:tests/plasma_bite",
     "megusmp_origins:tests/plasma_bite_cooldown",
     "megusmp_origins:tests/sun_burn",
-    "megusmp_origins:tests/sun_burn_flag"
+    "megusmp_origins:tests/sun_burn_flag",
+    "megusmp_origins:ygvar/espaco_do_cristal"
   ],
   "tier_powers": [
     {

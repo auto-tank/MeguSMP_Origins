@@ -1,6 +1,7 @@
 {
   "powers": [
-    "megusmp_origins:oath/ebalon"
+    "megusmp_origins:oath/ebalon",
+    "megusmp_origins:ygvar/espaco_do_cristal"
   ],
   "icon": {
     "id": "megusmp_origins:divine_apple_ebalon"

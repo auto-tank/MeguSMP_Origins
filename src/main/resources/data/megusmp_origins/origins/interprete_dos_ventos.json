@@ -4,7 +4,8 @@
     "megusmp_origins:interprete_dos_ventos/ascensao",
     "megusmp_origins:interprete_dos_ventos/intermedio",
     "megusmp_origins:interprete_dos_ventos/queda",
-    "megusmp_origins:resenha/guano_feast"
+    "megusmp_origins:resenha/guano_feast",
+    "megusmp_origins:ygvar/espaco_do_cristal"
   ],
   "icon": {
     "id": "minecraft:breeze_rod"

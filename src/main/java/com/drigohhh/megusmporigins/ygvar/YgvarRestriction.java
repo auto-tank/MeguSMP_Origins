@@ -92,6 +92,8 @@ import java.util.UUID;
 //   (o corpo do Corpse) ou pelas mecânicas do mod que guardam e devolvem o inventário (allowArrivals). O que entrar de
 //   outro jeito (terminal do Tom's Storage, funil, Create, qualquer automação) é apagado e registrado.
 // - Item frame, armor stand, allay e decorated pot recusam o cristal.
+// - Quem tem origin guarda os cristais no espaço do cristal (YgvarSlot), que entra na contagem da regra de chegada; logo
+//   depois dela, os soltos passam para o espaço.
 // Não são armazenamento: o inventário do jogador (inclusive embrulhado por outro mod e o Curios), as telas temporárias
 // (crafting, bigorna, encantamento, aldeão, as da config ygvarIgnoredMenus...) e as telas permitidas.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
@@ -152,6 +154,9 @@ public final class YgvarRestriction {
         if (event.getEntity() instanceof ServerPlayer player) {
             menuChecks(player);
             arrivalCheck(player);
+            // Os soltos passam para o espaço do cristal: o total não muda (só o que não couber e cair no chão sai)
+            YgvarSlot.tick(player);
+            HELD.put(player.getUUID(), held(player));
         }
     }
 
@@ -308,10 +313,11 @@ public final class YgvarRestriction {
         return now <= commandFreeUntil || now <= FREE_UNTIL.getOrDefault(player.getUUID(), Integer.MIN_VALUE);
     }
 
-    // Os cristais que o jogador tem: o inventário (com armadura e mão secundária), o cursor e as grades temporárias
-    // (a de crafting do inventário e os slots de uma tela temporária aberta, menos os de resultado, que são só a prévia)
-    private static int held(ServerPlayer player) {
-        int count = 0;
+    // Os cristais que o jogador tem: o espaço do cristal (YgvarSlot), o inventário (com armadura e mão secundária), o
+    // cursor e as grades temporárias (a de crafting do inventário e os slots de uma tela temporária aberta, menos os de
+    // resultado, que são só a prévia)
+    static int held(ServerPlayer player) {
+        int count = YgvarSlot.count(player);
         Inventory inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             count += crystals(inventory.getItem(i));
@@ -356,8 +362,9 @@ public final class YgvarRestriction {
         return isCrystal(stack) ? stack.getCount() : 0;
     }
 
-    // Apaga até amount cristais: o cursor, o inventário e, por último, as grades temporárias. Devolve quantos apagou
-    private static int deleteHeld(ServerPlayer player, int amount) {
+    // Apaga até amount cristais: o cursor, o inventário e, por último, as grades temporárias (nunca o espaço do cristal).
+    // Devolve quantos apagou. Também usado pelo YgvarSlot para passar os soltos para o espaço
+    static int deleteHeld(ServerPlayer player, int amount) {
         int left = amount;
         AbstractContainerMenu menu = player.containerMenu;
         ItemStack carried = menu.getCarried();
@@ -432,7 +439,7 @@ public final class YgvarRestriction {
         }
     }
 
-    private static void addCredit(ServerPlayer player, int amount) {
+    static void addCredit(ServerPlayer player, int amount) {
         CREDIT.merge(player.getUUID(), amount, Integer::sum);
     }
 

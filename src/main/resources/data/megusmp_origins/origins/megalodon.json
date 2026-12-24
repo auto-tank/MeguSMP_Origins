@@ -6,7 +6,8 @@
     "megusmp_origins:megalodon/no_topo_da_cadeia_alimentar",
     "megusmp_origins:megalodon/peixe",
     "megusmp_origins:megalodon/marca",
-    "megusmp_origins:resenha/doce_milagroso"
+    "megusmp_origins:resenha/doce_milagroso",
+    "megusmp_origins:ygvar/espaco_do_cristal"
   ],
   "icon": {
     "id": "minecraft:heart_of_the_sea"
