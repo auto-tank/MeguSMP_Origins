@@ -30,6 +30,7 @@ import com.drigohhh.megusmporigins.registry.resenha.GuanoRegistry;
 import com.drigohhh.megusmporigins.registry.resenha.MiracleCandyRegistry;
 import com.drigohhh.megusmporigins.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.megusmporigins.registry.skyborn.SkybornRegistry;
+import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
 import com.drigohhh.megusmporigins.registry.anjo.AnjoRegistry;
 import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
 import com.drigohhh.megusmporigins.registry.tecelao.TecelaoRegistry;
@@ -241,6 +242,16 @@ public class MeguSMPOrigins {
         // Peixe, a metade da comida e a queda depois do dash) e MegalodonClient (os anéis azuis e as mãos para a frente)
         // se registram sozinhos via @EventBusSubscriber.
         MegalodonRegistry.register(modEventBus);
+
+        // === MÓDULO: SUPERIOR UM (origin de chefão, a Lua Superior Um) ===
+        // EnvySword (a Espada da Inveja, sacada como a Yamato, que à noite ganha as lâminas cheias de olhos), HakkaiSatsu
+        // (a bússola de sangue), LethalSpeed (Velocidade Mortal), Ouroboros, CrescentMoonCalamity (Lua Crescente do Céu),
+        // OmenOfDestruction (Presságio da Destruição: o dia, o sol, a noite, a comida e a penalidade), SixEyes (Seis Olhos),
+        // CruelNightfall (Anoitecer Cruel), SunscreenCrafting (o Protetor Solar só para ela), SuperiorUmClocks e os do
+        // cliente (EnvySwordClient: o espaço da espada e os desenhos; EnvySwordHipLayer: a bainha na cintura;
+        // SixEyesOverlay: os olhos na tela da vítima) se registram sozinhos via @EventBusSubscriber. Os itens ficam em
+        // item/superiorum; as entidades (a bússola, o corte e o vórtice) em entity/superiorum.
+        SuperiorUmRegistry.register(modEventBus);
 
         // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete, a
         // Ecolocalização Sísmica da Encrid, as correntes e a Proteção de Corrente da Aversão e Zelo, o Delusion's Gift

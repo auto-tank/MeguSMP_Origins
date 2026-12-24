@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:amethyst_cluster",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_crescent_moon"
+  },
+  "name": "Go no Kata: Calamidade: Lua Crescente do Céu",
+  "description": "\"O céu inteiro vira lâmina.\" De dia ou de noite. Um vórtice de cortes e luas crescentes explode em volta de onde você está: 14 golpes em 2 segundos em todos os inimigos a até 20 blocos (de 2 abaixo a 5 acima de você). Cada golpe tira meio coração que ignora armadura e encantamentos de proteção; no primeiro, o alvo fica com Cegueira por 5s e Wither por 3s, e cada golpe o empurra para fora, até ele ser arremessado longe. Os cortes destroem madeira, vidro e pedregulho em volta, e os blocos dropam; áreas protegidas, baús e outros blocos com inventário ficam intactos. Recarga: 30s a partir do uso."
+}

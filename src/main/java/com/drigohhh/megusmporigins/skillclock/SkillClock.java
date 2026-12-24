@@ -91,7 +91,13 @@ public enum SkillClock {
     // Megalodon (os Ecos Abissais: o feixe e a recarga; o Rei dos Mares não tem recarga e nunca mostra o relógio, a
     // entrada só separa os apertos de tecla dele, SkillClocks.freshPress)
     ABYSSAL_ECHOES(Items.ECHO_SHARD, 1),
-    SEA_KING(Items.TRIDENT, 2);
+    SEA_KING(Items.TRIDENT, 2),
+    // Superior Um (o Hakkai Satsu: os 2 min da técnica e o resto da recarga de 3 min; a Velocidade Mortal e o Ouroboros:
+    // só a recarga; a Lua Crescente do Céu: os golpes e depois o resto da recarga)
+    HAKKAI_SATSU(Items.COMPASS, 1),
+    LETHAL_SPEED(Items.FEATHER, 2),
+    OUROBOROS(Items.NETHERITE_SWORD, 3),
+    CRESCENT_MOON(Items.AMETHYST_CLUSTER, 4);
 
     public final Item icon;
     public final int skill;
