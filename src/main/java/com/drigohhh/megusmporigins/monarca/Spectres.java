@@ -41,12 +41,14 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -562,6 +564,23 @@ public final class Spectres {
     // Do lado do dono: ele, os jogadores do time dele e o que é deles
     private static boolean isOnSide(ServerPlayer owner, Entity entity) {
         return MediadorAllies.isAlly(owner, entity);
+    }
+
+    // Quem um espectro mata conta como morto pelo dono, como o vanilla faz com o lobo domesticado: sem um jogador na
+    // conta, o mob não dá XP nem os itens que só caem para jogadores (vara de blaze, olho de aranha, itens raros...).
+    // Vale também se ele morrer de outra coisa (fogo, queda) logo depois do golpe do espectro: o vanilla esquece quem
+    // bateu depois de 5s. LOWEST: só a morte que ninguém impediu.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onKill(LivingDeathEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (victim.level().isClientSide || victim instanceof Player || isSpectre(victim)) {
+            return;
+        }
+        Entity killer = event.getSource().getEntity();
+        ServerPlayer owner = ownerOf(killer != null ? killer : victim.getLastHurtByMob());
+        if (owner != null) {
+            victim.setLastHurtByPlayer(owner);
+        }
     }
 
     @SubscribeEvent
