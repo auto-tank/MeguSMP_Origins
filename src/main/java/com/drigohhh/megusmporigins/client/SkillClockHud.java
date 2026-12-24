@@ -10,14 +10,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -25,7 +23,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
-// Os relógios de skill (ver SkillClocks), logo acima da barra de fome, como o do Além do Limite do Fragmentado: um anel
+// Os relógios de skill (ver SkillClocks), acima de todas as barras do lado direito (fome, bolhas de ar, vida da montaria e
+// as de outros mods), como o do Além do Limite do Fragmentado: um anel
 // cheio ao meio-dia que vai se esvaziando no sentido do relógio, com o ícone da skill no meio. Cada fase tem uma cor:
 // a skill ligada em laranja, o preço (debuffs) em vermelho-escuro e a recarga em cinza.
 // Um relógio sozinho fica centralizado na fome; com mais de um, eles se espalham lado a lado na ordem das skills (a
@@ -60,19 +59,19 @@ public final class SkillClockHud {
         }
     }
 
-    // Logo depois da fome: ela já subiu o rightHeight, então os relógios ficam acima dela (e as bolhas de ar, acima deles)
+    // Depois de todas as camadas: a fome, a vida da montaria, as bolhas de ar e as barras de outros mods do lado direito já
+    // subiram o rightHeight, então os relógios ficam acima de tudo o que está do lado direito
     @SubscribeEvent
     public static void registerGuiLayers(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, LAYER, SkillClockHud::render);
+        event.registerAboveAll(LAYER, SkillClockHud::render);
     }
 
     private static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer me = minecraft.player;
-        // Mesmas condições da fome vanilla: some no criativo, no espectador, com F1 e montado num animal com vida
+        // Some no criativo, no espectador e com F1 (montado num animal com vida, fica acima da vida dele)
         if (me == null || minecraft.level == null || minecraft.options.hideGui || minecraft.gameMode == null
-                || !minecraft.gameMode.canHurtPlayer() || SkillClocks.clientClocks().isEmpty()
-                || (me.getVehicle() instanceof LivingEntity vehicle && vehicle.showVehicleHealth())) {
+                || !minecraft.gameMode.canHurtPlayer() || SkillClocks.clientClocks().isEmpty()) {
             return;
         }
         long gameTime = minecraft.level.getGameTime();

@@ -1,0 +1,7 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "megusmp_origins:ygvar_slot",
+  "amount": 1.0,
+  "operation": "add_value",
+  "hidden": true
+}

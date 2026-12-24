@@ -5,7 +5,8 @@
     "megusmp_origins:monarca/utopia_assombrada",
     "megusmp_origins:monarca/comando_das_bestas",
     "megusmp_origins:monarca/arauto_das_almas",
-    "megusmp_origins:monarca/marca"
+    "megusmp_origins:monarca/marca",
+    "megusmp_origins:ygvar/espaco_do_cristal"
   ],
   "icon": {
     "id": "minecraft:soul_lantern"

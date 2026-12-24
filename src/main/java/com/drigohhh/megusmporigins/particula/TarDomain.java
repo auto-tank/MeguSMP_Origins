@@ -1,7 +1,7 @@
 package com.drigohhh.megusmporigins.particula;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
-import com.drigohhh.megusmporigins.compat.FtbTeamsCompat;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.monarca.Spectres;
 import com.drigohhh.megusmporigins.registry.monarca.MonarcaRegistry;
 import com.drigohhh.megusmporigins.registry.particula.ParticulaRegistry;
@@ -54,7 +54,7 @@ import java.util.UUID;
 //   acompanha ele, do Y dele até 2 blocos abaixo e 5 acima. O piche é só visual (TarClient): nenhum bloco muda.
 // - Ele: Lentidão I e sem pular (correr pode); encostado numa parede, sobe por ela como numa vinha (TarClient) e não
 //   leva dano de queda enquanto está nela.
-// - Quem não é do time dele (FTB Teams, ver FtbTeamsCompat) e está na área: lento como na areia das almas, sem pular e
+// - Quem não é do time dele (FTB Teams, ver MediadorAllies) e está na área: lento como na areia das almas, sem pular e
 //   com Fraqueza I. A 100%, também afunda um pouco no chão (só no desenho) e fica 50% mais lento.
 // - Acima de 50%: todo mob hostil que estiver ou entrar na área vira mob de piche até o fim do Domínio: fica preto,
 //   não ataca ele nem o time dele (nem é atacado por eles), cada golpe dele dá Wither I por 10s e, ao morrer, ele estoura:
@@ -338,17 +338,14 @@ public final class TarDomain {
         }
     }
 
-    // Quem é do lado de quem usou o Domínio: ele, os jogadores do time dele e os mobs de piche dele ou do time
+    // Quem é do lado de quem usou o Domínio: ele, os jogadores do time dele e o que é deles (mobs de piche, bichos,
+    // invocações e espectros)
     private static boolean isFriendly(UUID caster, Entity entity) {
-        if (entity instanceof Player player) {
-            return FtbTeamsCompat.sameTeam(caster, player.getUUID());
-        }
-        UUID owner = entity instanceof Mob mob ? TAR_MOBS.get(mob) : null;
-        return owner != null && FtbTeamsCompat.sameTeam(caster, owner);
+        return MediadorAllies.isAlly(caster, entity);
     }
 
     @Nullable
-    private static UUID tarOwner(@Nullable Entity entity) {
+    public static UUID tarOwner(@Nullable Entity entity) {
         return entity instanceof Mob mob && !entity.level().isClientSide ? TAR_MOBS.get(mob) : null;
     }
 

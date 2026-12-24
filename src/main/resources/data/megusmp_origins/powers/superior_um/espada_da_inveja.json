@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "megusmp_origins:envy_sword",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_envy_sword"
+  },
+  "name": "Espada da Inveja",
+  "description": "\"Uma lâmina feita da minha própria carne.\" Sua katana fica numa bainha rosa presa na cintura, num espaço só dela ao lado da hotbar (e à esquerda do inventário): ela nunca cai, nunca vai para baú ou mochila e nunca sai de você. Toque na tecla (ou clique no espaço, no inventário) para desembainhá-la: ela vai para a sua mão, no espaço da hotbar que está selecionado, e o item que estava ali fica guardado e volta quando ela volta para a bainha. Ela golpeia com 12 de dano, velocidade 1,6, golpe em área e +2 blocos de alcance, e todo golpe cega o alvo por 1s. De dia é uma katana vermelha de olhos amarelos; à noite, a lâmina cresce e ganha duas lâminas enormes cheias de olhos. Selecionar outro espaço da hotbar, a tecla de novo, abrir um baú, morrer ou sair do jogo a embainham. Bigorna: com a espada na mão ao abrir uma bigorna, você pode colocá-la nela e aplicar livros de encantamento de espada (menos maldições, Inquebrável e Remendo); o resultado vira a sua espada dali em diante. A pedra de amolar tira os encantamentos e devolve XP, como numa espada. A mesa de encantamentos não a aceita. Inquebrável."
+}

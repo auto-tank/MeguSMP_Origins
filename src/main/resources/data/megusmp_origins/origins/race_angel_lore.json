@@ -1,7 +1,8 @@
 {
   "powers": [
     "megusmp_origins:anjo/cordeiro_de_deus",
-    "megusmp_origins:anjo/construto"
+    "megusmp_origins:anjo/construto",
+    "megusmp_origins:ygvar/espaco_do_cristal"
   ],
   "icon": {
     "id": "minecraft:totem_of_undying"

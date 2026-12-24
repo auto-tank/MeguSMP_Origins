@@ -11,6 +11,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.food.FoodProperties;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
@@ -32,8 +34,9 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 // As passivas do Megalodon (o tamanho, a vida e o alcance vêm do power No Topo da Cadeia Alimentar, em JSON):
-// - molhado (dentro d'água ou na chuva/neve a céu aberto, ver isWet): Visão Noturna e Velocidade I; dentro d'água,
-//   Graça do Golfinho (Rei dos Mares). Os efeitos são ambiente e sem partículas, e saem quando ele seca;
+// - molhado (dentro d'água ou na chuva/neve a céu aberto, ver isWet): Visão Noturna (infinita) e Velocidade I; dentro
+//   d'água, Graça do Golfinho (Rei dos Mares). Os efeitos são ambiente e sem partículas, e saem quando ele seca;
+// - debaixo d'água ele minera na mesma velocidade que em terra (onBreakSpeed);
 // - Peixe: só respira dentro d'água. Na terra seca o ar (as bolhas da barra) acaba em 15s, como embaixo d'água para um
 //   jogador comum, e aí ele se afoga; na chuva/neve a céu aberto a mesma barra dura 5 minutos. Na água o ar enche na
 //   hora. Feito no LivingBreatheEvent do NeoForge, com o afogamento do vanilla; só o servidor desconta o ar (o cliente mostra o que ele manda). A poção
@@ -47,9 +50,6 @@ public final class Megalodon {
     // Por tick, na chuva: 1 de ar a cada RAIN_DRAIN_INTERVAL ticks (300 de ar = 5 minutos)
     private static final int RAIN_DRAIN_INTERVAL = 20;
     private static final int EFFECT_INTERVAL = 10;
-    // A Visão Noturna pisca abaixo de 10s: fica sempre acima disso
-    private static final int NIGHT_VISION_TICKS = 400;
-    private static final int NIGHT_VISION_REFRESH = 300;
     private static final int SHORT_EFFECT_TICKS = 60;
     private static final int SHORT_EFFECT_REFRESH = 40;
 
@@ -155,9 +155,28 @@ public final class Megalodon {
 
     private static void tickEffects(ServerPlayer player) {
         boolean wet = isWet(player);
-        keep(player, MobEffects.NIGHT_VISION, wet, NIGHT_VISION_TICKS, NIGHT_VISION_REFRESH);
+        keepNightVision(player, wet);
         keep(player, MobEffects.MOVEMENT_SPEED, wet, SHORT_EFFECT_TICKS, SHORT_EFFECT_REFRESH);
         keep(player, MobEffects.DOLPHINS_GRACE, player.isInWater(), SHORT_EFFECT_TICKS, SHORT_EFFECT_REFRESH);
+    }
+
+    // A Visão Noturna é infinita enquanto ele está molhado (sem contagem nem a piscada do fim) e sai assim que ele seca.
+    // Só tira a que foi dada aqui (infinita, ambiente, sem partículas, com ícone, nível I): uma poção, um sinalizador ou a
+    // do Cordeiro de Deus (sem ícone) ficam. Uma poção que ele já tenha não é trocada (senão sumiria quando ele secasse);
+    // quando ela acaba, entra a infinita. A de 20s das versões antigas (ambiente e sem partículas) vira infinita na hora
+    private static void keepNightVision(ServerPlayer player, boolean on) {
+        MobEffectInstance current = player.getEffect(MobEffects.NIGHT_VISION);
+        boolean ours = current != null && current.isInfiniteDuration() && current.isAmbient() && !current.isVisible()
+                && current.showIcon() && current.getAmplifier() == 0;
+        if (on) {
+            if (current == null || (!current.isInfiniteDuration() && current.isAmbient() && !current.isVisible()
+                    && current.getAmplifier() == 0)) {
+                player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, MobEffectInstance.INFINITE_DURATION, 0,
+                        true, false, true));
+            }
+        } else if (ours) {
+            player.removeEffect(MobEffects.NIGHT_VISION);
+        }
     }
 
     // Mantém o efeito enquanto on; sem on, tira só o que foi dado aqui (ambiente, sem partículas, nível I e no máximo
@@ -204,6 +223,31 @@ public final class Megalodon {
         FoodData food = player.getFoodData();
         food.setFoodLevel(foodLevel);
         food.setSaturation(saturation);
+    }
+
+    // ===== Peixe: minera debaixo d'água como em terra =====
+
+    // O vanilla (Player.getDigSpeed) divide a velocidade por 5 com a cabeça na água (o atributo de mineração submersa,
+    // 0.2, que a Afinidade Aquática sobe para 1) e por mais 5 fora do chão (nadando ou boiando). Aqui as duas penalidades
+    // são desfeitas: debaixo d'água ele quebra blocos na mesma velocidade que em terra firme. Roda nos dois lados, com a
+    // mesma conta
+    @SubscribeEvent
+    public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
+        Player player = event.getEntity();
+        if (!player.isInWater() || !isMegalodon(player)) {
+            return;
+        }
+        float speed = event.getNewSpeed();
+        if (player.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value())) {
+            double submerged = player.getAttributeValue(Attributes.SUBMERGED_MINING_SPEED);
+            if (submerged > 0.0 && submerged < 1.0) {
+                speed /= (float) submerged;
+            }
+        }
+        if (!player.onGround()) {
+            speed *= 5.0f;
+        }
+        event.setNewSpeed(speed);
     }
 
     // ===== Depois do dash, sem dano de queda =====

@@ -14,6 +14,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -27,7 +28,8 @@ import java.util.List;
 // - MANIFEST: se formando acima do ombro direito da dona por MANIFEST_TICKS, apontada para onde ela olha (o desenho vai
 //   aparecendo, com a luz dourada correndo da ponta ao cabo), antes do arremesso (throwFromHand);
 // - FLYING: arremessada pelo Paradeiro dos Sonhos, deixando um rastro de luz, voa reto (sem gravidade) até RANGE blocos de onde saiu; acertando uma
-//   criatura que a Skyborn pode atingir ou um bloco, avisa o DreamLance (que dá o dano, prende ou encerra);
+//   criatura que a Skyborn pode atingir ou um bloco, avisa o DreamLance (que dá o dano, prende ou encerra). Acerta quem
+//   estiver a até HIT_MARGIN blocos da linha de voo, para bastar mirar na direção geral do alvo (os blocos param antes);
 // - LATCHED: atravessada no torso do alvo, acompanhando-o (com a corrente até a mão da dona, SkybornClient). O ângulo em
 //   que ela entrou fica guardado em relação ao corpo dele (relativeYaw): o desenho gira junto com o corpo e segue a
 //   posição dele a cada quadro (a entidade em si só acompanha de tick em tick), como a Lâmina Ilusória do Dark Slayer. No
@@ -45,6 +47,8 @@ public class SkyLanceEntity extends Projectile {
     public static final double RANGE = 25.0;
     public static final int MANIFEST_TICKS = 10;
     private static final double SPEED = 2.5;
+    // Folga em volta da linha de voo: a caixa de cada criatura é aumentada nisso ao checar o acerto
+    private static final float HIT_MARGIN = 1.5f;
     private static final int TRAIL_LENGTH = 8;
 
     private static final EntityDataAccessor<Byte> DATA_STATE =
@@ -275,9 +279,17 @@ public class SkyLanceEntity extends Projectile {
             this.discard();
             return;
         }
-        HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-        if (hit instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof LivingEntity target) {
-            this.setPos(hit.getLocation());
+        // Primeiro os blocos (a lança não acerta através de parede), depois as criaturas até onde ela chega neste tick,
+        // com a folga HIT_MARGIN em volta da linha
+        Vec3 from = this.position();
+        Vec3 motion = this.getDeltaMovement();
+        HitResult hit = this.level().clip(new ClipContext(from, from.add(motion), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, this));
+        Vec3 to = hit.getType() == HitResult.Type.MISS ? from.add(motion) : hit.getLocation();
+        EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(this.level(), this, from, to,
+                this.getBoundingBox().expandTowards(motion).inflate(HIT_MARGIN + 1.0), this::canHitEntity, HIT_MARGIN);
+        if (entityHit != null && entityHit.getEntity() instanceof LivingEntity target) {
+            this.setPos(entityHit.getLocation());
             DreamLance.onHit(owner, this, target);
             return;
         }

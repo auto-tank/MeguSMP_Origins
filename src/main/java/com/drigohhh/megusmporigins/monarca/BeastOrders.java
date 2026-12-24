@@ -40,17 +40,27 @@ import java.util.UUID;
 // bestas convocadas pela Utopia e o que elas invocam). As ordens são do Monarca, não de cada besta: quem for
 // convocado depois já chega obedecendo.
 // - toque: inimigo na mira, todas atacam; aliado na mira, todas vão protegê-lo; mirando em nada, alterna entre
-//   seguir o Monarca e chamá-las para perto (teleporte);
+//   voltar a proteger o Monarca (sai das posturas de ataque) e chamá-las para perto (teleporte);
 // - segurando: abre o menu de ordens (BeastOrdersScreen) com quem estava na mira; os botões voltam como
 //   BeastCommandPayload e caem em order().
-// O que cada ordem muda na IA fica em Spectres (os goals consultam anchor, isPassive, isStaying e orderedTarget).
+// O que cada ordem muda na escolha de alvo fica em Spectres (o supervisor consulta anchor, stance e orderedTarget).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class BeastOrders {
     public static final byte ORDER_ATTACK = 0;
     public static final byte ORDER_PROTECT = 1;
-    public static final byte ORDER_PASSIVE = 2;
-    public static final byte ORDER_STAY = 3;
-    public static final byte ORDER_CALL = 4;
+    public static final byte ORDER_HUNT_MOBS = 2;
+    public static final byte ORDER_HUNT_PLAYERS = 3;
+    public static final byte ORDER_HUNT_ALL = 4;
+
+    // O que as bestas fazem sem um alvo mandado: PROTECT só reage (a quem ataca o Monarca, a quem ele ataca e a quem as
+    // atinge); as outras procuram ao redor dele mobs agressivos, jogadores ou os dois. O time e os bichos nunca entram.
+    public enum Stance {
+        PROTECT, MOBS, PLAYERS, ALL;
+
+        public static Stance byId(int id) {
+            return id >= 0 && id < values().length ? values()[id] : PROTECT;
+        }
+    }
 
     private static final double AIM_RANGE = 32.0;
     // Segurando a skill 3 por isso, abre o menu; soltando antes, é um toque
@@ -58,8 +68,7 @@ public final class BeastOrders {
 
     // As ordens em vigor de cada Monarca (só no servidor; não ficam salvas, como os próprios espectros)
     private static final class State {
-        boolean passive;
-        boolean staying;
+        Stance stance = Stance.PROTECT;
         @Nullable UUID guarded;
         @Nullable UUID ordered;
         // O próximo toque mirando em nada é "chamar" (o anterior foi "seguir")
@@ -88,20 +97,24 @@ public final class BeastOrders {
         return guarded != null ? guarded : owner;
     }
 
-    static boolean isPassive(ServerPlayer owner) {
+    static Stance stance(ServerPlayer owner) {
         State state = STATES.get(owner.getUUID());
-        return state != null && state.passive;
+        return state == null ? Stance.PROTECT : state.stance;
     }
 
-    static boolean isStaying(ServerPlayer owner) {
+    // O alvo mandado pelo "Atacar", que vale por cima da postura; esquecido quando morre, some ou se afasta demais
+    @Nullable
+    static LivingEntity orderedTarget(ServerPlayer owner) {
         State state = STATES.get(owner.getUUID());
-        return state != null && state.staying;
-    }
-
-    // O alvo mandado pelo "Atacar": vale até no modo passivo
-    static boolean isOrderedTarget(ServerPlayer owner, @Nullable Entity target) {
-        State state = STATES.get(owner.getUUID());
-        return state != null && target != null && target.getUUID().equals(state.ordered);
+        if (state == null || state.ordered == null) {
+            return null;
+        }
+        LivingEntity target = livingTarget(owner, state.ordered);
+        if (target == null || target.distanceToSqr(anchor(owner)) > Spectres.ORDER_RANGE * Spectres.ORDER_RANGE) {
+            state.ordered = null;
+            return null;
+        }
+        return target;
     }
 
     @Nullable
@@ -242,12 +255,6 @@ public final class BeastOrders {
         }
         State state = STATES.get(owner.getUUID());
         byte flags = 0;
-        if (state != null && state.passive) {
-            flags |= BeastMenuPayload.FLAG_PASSIVE;
-        }
-        if (state != null && state.staying) {
-            flags |= BeastMenuPayload.FLAG_STAYING;
-        }
         Component targetName = Component.empty();
         LivingEntity target = livingTarget(owner, targetId);
         if (target != null) {
@@ -264,7 +271,8 @@ public final class BeastOrders {
         if (guarded != null) {
             flags |= BeastMenuPayload.FLAG_GUARDING;
         }
-        PacketDistributor.sendToPlayer(owner, new BeastMenuPayload(Spectres.countBeasts(owner), flags, targetName,
+        PacketDistributor.sendToPlayer(owner, new BeastMenuPayload(Spectres.countBeasts(owner), flags,
+                (byte) stance(owner).ordinal(), targetName,
                 guarded == null ? Component.empty() : guarded.getName()));
     }
 
@@ -287,33 +295,15 @@ public final class BeastOrders {
                 }
             }
             case ORDER_PROTECT -> {
-                state.passive = false;
+                state.stance = Stance.PROTECT;
                 state.guarded = null;
-                state.staying = false;
+                calmDown(owner, state);
                 say(owner, "Suas bestas vão te seguir e te proteger.");
                 playOrderSound(owner, 1.0f);
             }
-            case ORDER_PASSIVE -> {
-                state.passive = true;
-                state.guarded = null;
-                state.staying = false;
-                calmDown(owner, state);
-                say(owner, "Suas bestas vão só te seguir, sem lutar.");
-                playOrderSound(owner, 0.8f);
-            }
-            case ORDER_STAY -> {
-                state.staying = !state.staying;
-                state.guarded = null;
-                calmDown(owner, state);
-                if (state.staying) {
-                    for (Mob mob : Spectres.spectresOf(owner)) {
-                        mob.getNavigation().stop();
-                    }
-                }
-                say(owner, state.staying ? "Suas bestas ficaram paradas." : "Suas bestas voltaram a andar.");
-                playOrderSound(owner, 1.2f);
-            }
-            case ORDER_CALL -> call(owner);
+            case ORDER_HUNT_MOBS -> hunt(owner, state, Stance.MOBS, "Suas bestas vão atacar os mobs agressivos ao redor.");
+            case ORDER_HUNT_PLAYERS -> hunt(owner, state, Stance.PLAYERS, "Suas bestas vão atacar só os jogadores ao redor.");
+            case ORDER_HUNT_ALL -> hunt(owner, state, Stance.ALL, "Suas bestas vão atacar mobs e jogadores ao redor.");
             default -> {
             }
         }
@@ -321,14 +311,21 @@ public final class BeastOrders {
 
     // ===== As ordens =====
 
+    // Posturas de ataque: largam a luta atual e passam a procurar alvos ao redor do Monarca, até outra ordem
+    private static void hunt(ServerPlayer owner, State state, Stance stance, String text) {
+        state.stance = stance;
+        state.guarded = null;
+        calmDown(owner, state);
+        say(owner, text);
+        playOrderSound(owner, 0.8f);
+    }
+
     private static void attack(ServerPlayer owner, LivingEntity target) {
         State state = state(owner);
-        state.staying = false;
         state.ordered = target.getUUID();
         int attacking = 0;
         for (Mob mob : Spectres.spectresOf(owner)) {
-            if (Spectres.canBeOrderedToAttack(mob, owner, target)) {
-                mob.setTarget(target);
+            if (Spectres.orderAttack(mob, target)) {
                 attacking++;
             }
         }
@@ -342,16 +339,15 @@ public final class BeastOrders {
         playOrderSound(owner, 0.7f);
     }
 
-    // Protege um aliado: seguem ele (no lugar do Monarca) e atacam quem o machuca e quem ele ataca. Proteger é lutar,
-    // então sai do modo passivo. Acaba se o aliado morrer, sair ou trocar de dimensão, ou com outra ordem (menos Atacar).
+    // Protege um aliado: seguem ele (no lugar do Monarca) e atacam quem o machuca e quem ele ataca. Sai das
+    // posturas de ataque. Acaba se o aliado morrer, sair ou trocar de dimensão, ou com outra ordem (menos Atacar).
     private static void guard(ServerPlayer owner, LivingEntity ally) {
         if (ally == owner) {
             follow(owner);
             return;
         }
         State state = state(owner);
-        state.passive = false;
-        state.staying = false;
+        state.stance = Stance.PROTECT;
         state.guarded = ally.getUUID();
         calmDown(owner, state);
         owner.displayClientMessage(Component.literal("Suas bestas vão proteger ").append(ally.getName())
@@ -359,11 +355,11 @@ public final class BeastOrders {
         playOrderSound(owner, 1.0f);
     }
 
-    // Voltam a seguir o Monarca (no modo em que estavam: protegendo ou passivas)
+    // Voltam a seguir e proteger o Monarca, saindo da postura de ataque
     private static void follow(ServerPlayer owner) {
         State state = state(owner);
         state.guarded = null;
-        state.staying = false;
+        state.stance = Stance.PROTECT;
         calmDown(owner, state);
         say(owner, "Suas bestas estão te seguindo.");
         playOrderSound(owner, 1.0f);
@@ -372,7 +368,6 @@ public final class BeastOrders {
     private static void call(ServerPlayer owner) {
         State state = state(owner);
         state.guarded = null;
-        state.staying = false;
         calmDown(owner, state);
         for (Mob mob : Spectres.spectresOf(owner)) {
             Spectres.teleportNear(mob, owner);
@@ -386,17 +381,7 @@ public final class BeastOrders {
     // Esquecem o alvo atual (o mandado e o que escolheram sozinhas)
     private static void calmDown(ServerPlayer owner, State state) {
         state.ordered = null;
-        for (Mob mob : Spectres.spectresOf(owner)) {
-            mob.setTarget(null);
-        }
-    }
-
-    // O alvo mandado morreu ou sumiu: esquece a ordem (chamado pelos espectros, Spectres)
-    static void forgetOrderedTarget(ServerPlayer owner) {
-        State state = STATES.get(owner.getUUID());
-        if (state != null) {
-            state.ordered = null;
-        }
+        Spectres.calmDown(owner);
     }
 
     private static void say(ServerPlayer owner, String text) {

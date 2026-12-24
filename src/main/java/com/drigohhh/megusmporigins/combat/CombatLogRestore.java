@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins.combat;
 
+import com.drigohhh.megusmporigins.ygvar.YgvarRestriction;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -191,6 +192,8 @@ public final class CombatLogRestore {
     }
 
     private static void give(ServerPlayer target, List<ItemStack> items, CommandSourceStack source) {
+        // Volta o que era dele: não conta como chegada proibida do Cristal de Ygvar
+        YgvarRestriction.allowArrivals(target);
         int count = 0;
         for (ItemStack stack : items) {
             count += stack.getCount();

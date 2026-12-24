@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.dwemer;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.dwemer.DwemerRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
@@ -17,7 +18,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,8 +34,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 // - A onda segue para onde ele está virado, sem contar a inclinação da cabeça: ela corre pelo chão.
 // - Conta a borda da criatura mais perto dele, então criaturas grandes são pegas pela beirada.
 // - Quem está colado nele (a menos de 1 bloco) é pego de qualquer lado.
-// - A onda não atravessa paredes, e não pega aliados de time, os pets dele, suportes de armadura nem quem está no
-//   criativo.
+// - A onda não atravessa paredes, e não pega aliados (time do FTB Teams ou do /team), os pets deles e os dele, suportes
+//   de armadura nem quem está no criativo.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class ForgeImpact {
     private static final double RANGE = 4.0;
@@ -119,10 +119,7 @@ public final class ForgeImpact {
         if (entity instanceof Player other && other.isCreative()) {
             return false;
         }
-        if (entity instanceof OwnableEntity owned && player.getUUID().equals(owned.getOwnerUUID())) {
-            return false;
-        }
-        return !player.isAlliedTo(entity);
+        return !MediadorAllies.isAlly(player, entity) && !player.isAlliedTo(entity);
     }
 
     private static boolean inCone(Vec3 origin, Vec3 forward, LivingEntity target) {

@@ -20,6 +20,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
@@ -31,6 +32,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
@@ -38,6 +40,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.EndPlatformFeature;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -61,7 +64,11 @@ import java.util.UUID;
 //   qualquer mod, inclusive as que forem adicionadas depois), menos a atual, e mais a praia dos mortos da Partícula de
 //   Deus (TheSeam, um lugar dentro da dimensão dos backrooms, que aparece como um destino à parte: SEAM). Fechar o menu
 //   sem escolher não gasta nada.
-// - Escolhida a dimensão, ele canaliza por 2s (lento, com o brilho azul se juntando na mão); morrer, sair do
+// - No mesmo menu dá para escolher um jogador (Destination.player: chega a até 5 blocos de onde ele estiver na hora da
+//   travessia, em qualquer dimensão) ou uma coordenada da dimensão atual (Destination.exact: chega nela, ou no lugar livre
+//   mais perto, a até 5 blocos, se ela estiver dentro de blocos, lava ou fogo). Se não der para chegar (o jogador saiu,
+//   a coordenada está soterrada), o portal se fecha e a recarga é devolvida.
+// - Escolhido o destino, ele canaliza por 2s (lento, com o brilho azul se juntando na mão); morrer, sair do
 //   jogo ou mudar de dimensão no meio cancela sem recarga.
 // - No fim, um corte da Yamato abre o portal (YamatoPortalEntity) 2 blocos à frente, aberto por 2s. Quem atravessar
 //   (ele ou qualquer jogador com ele) vai para a dimensão escolhida e sai de um corte igual do outro lado.
@@ -82,18 +89,36 @@ public final class YamatoPortal {
     private static final int SURFACE_SEARCH_RADIUS = 16;
     private static final int CAVE_SEARCH_HEIGHT = 48;
 
+    // A chegada perto de um jogador, ou em volta de uma coordenada ocupada: no máximo a esta distância
+    private static final double NEAR_RADIUS = 5.0;
+    // Perto de um jogador, a distância preferida (nem em cima dele, nem longe)
+    private static final double NEAR_PREFERRED = 2.5;
+
+    // O destino escolhido no menu: um lugar (a dimensão, ou SEAM) e, se for o caso, um jogador (o lugar é só onde ele
+    // estava na escolha: vale onde ele estiver na travessia) ou uma coordenada exata nessa dimensão
+    public record Destination(ResourceLocation place, @Nullable UUID player, @Nullable BlockPos exact) {
+        // A dimensão de chegada agora, ou null se não há mais como chegar
+        @Nullable
+        public ServerLevel level(MinecraftServer server) {
+            if (this.player == null) {
+                return server.getLevel(levelOf(this.place));
+            }
+            ServerPlayer target = reachable(server, this.player);
+            return target == null ? null : target.serverLevel();
+        }
+    }
+
     private static final class Channel {
-        // O destino escolhido no menu (a dimensão, ou SEAM) e a dimensão dele
-        final ResourceLocation place;
-        final ResourceKey<Level> destination;
-        // De onde ele partiu (a chegada é calculada a partir daqui) e a coluna de chegada, já carregando
+        final Destination destination;
+        // De onde ele partiu (a chegada é calculada a partir daqui) e a coluna de chegada, já carregando (null para um
+        // jogador: os chunks em volta dele já estão carregados)
         final Vec3 origin;
+        @Nullable
         final BlockPos column;
         int ticks;
 
-        Channel(ResourceLocation place, Vec3 origin, BlockPos column) {
-            this.place = place;
-            this.destination = levelOf(place);
+        Channel(Destination destination, Vec3 origin, @Nullable BlockPos column) {
+            this.destination = destination;
             this.origin = origin;
             this.column = column;
         }
@@ -209,16 +234,7 @@ public final class YamatoPortal {
 
     // A escolha no menu (YamatoPortalChoicePayload): confere tudo de novo e começa a canalizar
     public static void choose(ServerPlayer player, ResourceLocation dimension) {
-        if (!DarkSlayer.isDarkSlayer(player)) {
-            return;
-        }
-        String refusal = refusal(player);
-        if (refusal != null) {
-            player.displayClientMessage(Component.translatable(refusal).withStyle(ChatFormatting.GRAY), true);
-            return;
-        }
-        if (SkillClocks.refuseIfCooling(player, player.getData(DarkSlayerRegistry.PORTAL_USED), COOLDOWN_TICKS,
-                "Portal da Yamato") || !destinations(player).contains(dimension)) {
+        if (!canChoose(player) || !destinations(player).contains(dimension)) {
             return;
         }
         ServerLevel target = player.server.getLevel(levelOf(dimension));
@@ -228,9 +244,68 @@ public final class YamatoPortal {
         Vec3 origin = player.position();
         BlockPos column = arrivalColumn(dimension, player.serverLevel(), target, origin);
         preload(target, column);
-        CHANNELING.put(player.getUUID(), new Channel(dimension, origin, column));
-        player.displayClientMessage(Component.translatable("message.megusmp_origins.yamato_portal.channeling_to",
-                dimensionName(dimension)).withStyle(ChatFormatting.AQUA), true);
+        channel(player, new Channel(new Destination(dimension, null, null), origin, column), dimensionName(dimension));
+    }
+
+    // A escolha de um jogador (YamatoPortalPlayerPayload)
+    public static void choosePlayer(ServerPlayer player, UUID targetId) {
+        if (!canChoose(player) || targetId.equals(player.getUUID())) {
+            return;
+        }
+        ServerPlayer target = reachable(player.server, targetId);
+        if (target == null) {
+            refuse(player, "message.megusmp_origins.yamato_portal.player_unreachable");
+            return;
+        }
+        Destination destination = new Destination(target.level().dimension().location(), targetId, null);
+        channel(player, new Channel(destination, player.position(), null), target.getDisplayName());
+    }
+
+    // A escolha de uma coordenada da dimensão atual (YamatoPortalCoordsPayload)
+    public static void chooseCoords(ServerPlayer player, BlockPos pos) {
+        if (!canChoose(player)) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)
+                || TheHollow.isHollow(level) && !TheHollow.isInside(pos)) {
+            refuse(player, "message.megusmp_origins.yamato_portal.out_of_bounds");
+            return;
+        }
+        preload(level, pos);
+        Destination destination = new Destination(level.dimension().location(), null, pos);
+        channel(player, new Channel(destination, player.position(), pos),
+                Component.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()));
+    }
+
+    private static boolean canChoose(ServerPlayer player) {
+        if (!DarkSlayer.isDarkSlayer(player)) {
+            return false;
+        }
+        String refusal = refusal(player);
+        if (refusal != null) {
+            refuse(player, refusal);
+            return false;
+        }
+        return !SkillClocks.refuseIfCooling(player, player.getData(DarkSlayerRegistry.PORTAL_USED), COOLDOWN_TICKS,
+                "Portal da Yamato");
+    }
+
+    private static void refuse(ServerPlayer player, String message) {
+        player.displayClientMessage(Component.translatable(message).withStyle(ChatFormatting.GRAY), true);
+    }
+
+    // O jogador, se o portal pode levar até ele agora (no jogo, vivo e fora do modo espectador)
+    @Nullable
+    private static ServerPlayer reachable(MinecraftServer server, UUID id) {
+        ServerPlayer target = server.getPlayerList().getPlayer(id);
+        return target == null || !target.isAlive() || target.isSpectator() ? null : target;
+    }
+
+    private static void channel(ServerPlayer player, Channel channel, Component name) {
+        CHANNELING.put(player.getUUID(), channel);
+        player.displayClientMessage(Component.translatable("message.megusmp_origins.yamato_portal.channeling_to", name)
+                .withStyle(ChatFormatting.AQUA), true);
         DarkSlayer.sound(player.serverLevel(), player.position(), SoundEvents.PORTAL_TRIGGER, 0.35f, 1.6f);
         DarkSlayer.sound(player.serverLevel(), player.position(), SoundEvents.ARMOR_EQUIP_CHAIN.value(), 0.8f, 1.2f);
     }
@@ -304,17 +379,36 @@ public final class YamatoPortal {
 
     // O corte que abre o portal: a recarga começa aqui
     private static void open(ServerPlayer player, Channel channel) {
-        ResourceKey<Level> destination = channel.destination;
-        if (player.server.getLevel(destination) == null || !canTravel(player, channel.place)) {
+        ServerLevel target = channel.destination.level(player.server);
+        if (target == null) {
+            refuse(player, unreachableMessage(channel.destination));
+            return;
+        }
+        if (!canTravel(player, channel.destination.place())) {
             return;
         }
         player.setData(DarkSlayerRegistry.PORTAL_USED, player.level().getGameTime());
         DarkSlayer.swingYamato(player);
         DarkSlayer.sound(player.serverLevel(), player.position(), SoundEvents.TRIDENT_RETURN, 0.8f, 1.5f);
         DarkSlayer.sound(player.serverLevel(), player.position(), SoundEvents.IRON_TRAPDOOR_CLOSE, 0.4f, 2.0f);
-        ServerLevel target = player.server.getLevel(destination);
-        preload(target, channel.column);
-        YamatoPortalEntity.open(player, channel.place, channel.origin, channel.column);
+        if (channel.column != null) {
+            preload(target, channel.column);
+        }
+        YamatoPortalEntity.open(player, channel.destination, channel.origin, channel.column);
+    }
+
+    private static String unreachableMessage(Destination destination) {
+        return destination.player() != null ? "message.megusmp_origins.yamato_portal.player_unreachable"
+                : destination.exact() != null ? "message.megusmp_origins.yamato_portal.no_room"
+                : "message.megusmp_origins.yamato_portal.no_destination";
+    }
+
+    // O portal aberto não tem mais como chegar ao destino: avisa o dono e devolve a recarga
+    public static void failed(@Nullable ServerPlayer owner, Destination destination) {
+        if (owner != null) {
+            owner.setData(DarkSlayerRegistry.PORTAL_USED, 0L);
+            refuse(owner, unreachableMessage(destination));
+        }
     }
 
     // ===== A travessia =====
@@ -379,6 +473,25 @@ public final class YamatoPortal {
             // O cubo é pequeno e muda (o dono constrói nele): o lugar livre é conferido na hora
             arrival = TheHollow.arrivalFor(target, player);
         }
+        cross(player, target, arrival, yaw);
+    }
+
+    // A travessia até um jogador: para perto de onde ele está agora, olhando para ele. false se ele não está mais ao alcance
+    public static boolean travelToPlayer(ServerPlayer player, UUID targetId) {
+        ServerPlayer target = reachable(player.server, targetId);
+        if (target == null) {
+            return false;
+        }
+        Vec3 arrival = findNearPlayer(target);
+        Vec3 look = target.position().subtract(arrival);
+        float yaw = look.horizontalDistanceSqr() < 1.0E-4 ? player.getYRot()
+                : (float) (Mth.atan2(look.z, look.x) * Mth.RAD_TO_DEG) - 90.0f;
+        cross(player, target.serverLevel(), arrival, yaw);
+        return true;
+    }
+
+    // O teleporte, com o corte e os efeitos nas duas pontas (também dentro da mesma dimensão)
+    public static void cross(ServerPlayer player, ServerLevel target, Vec3 arrival, float yaw) {
         ServerLevel from = player.serverLevel();
         Vec3 departure = player.position();
         from.sendParticles(DarkSlayer.CYAN_DUST, departure.x, departure.y + 1.0, departure.z, 20, 0.3, 0.6, 0.3, 0.0);
@@ -430,6 +543,72 @@ public final class YamatoPortal {
         BlockPos platform = new BlockPos(column.getX(), y, column.getZ());
         EndPlatformFeature.createEndPlatform(target, platform, false);
         return Vec3.atBottomCenterOf(platform);
+    }
+
+    // A até NEAR_RADIUS blocos do jogador, com chão embaixo: de preferência à vista dele (não do outro lado de uma parede) e
+    // a uns 2,5 blocos. As alturas partem da dele, para servir também em lajes e tapetes. Sem lugar (voando, num túnel
+    // apertado), onde ele mesmo está, que sempre cabe um jogador.
+    private static Vec3 findNearPlayer(ServerPlayer target) {
+        ServerLevel level = target.serverLevel();
+        Vec3 center = target.position();
+        int radius = (int) NEAR_RADIUS;
+        Vec3 best = center;
+        double bestScore = Double.MAX_VALUE;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                for (int dy = -3; dy <= 3; dy++) {
+                    Vec3 spot = center.add(dx, dy, dz);
+                    double distance = spot.distanceTo(center);
+                    if (distance < 1.0 || distance > NEAR_RADIUS) {
+                        continue;
+                    }
+                    double score = Math.abs(distance - NEAR_PREFERRED) + Math.abs(dy);
+                    if (score >= bestScore || !level.getWorldBorder().isWithinBounds(BlockPos.containing(spot))
+                            || !fits(level, spot) || !hasFloor(level, spot)) {
+                        continue;
+                    }
+                    if (!inSight(target, spot)) {
+                        score += 100.0;
+                    }
+                    if (score < bestScore) {
+                        best = spot;
+                        bestScore = score;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    // Algum bloco sólido até 1 bloco abaixo dos pés (e não lava nem fogo)
+    private static boolean hasFloor(ServerLevel level, Vec3 feet) {
+        AABB below = EntityType.PLAYER.getDimensions().makeBoundingBox(feet).move(0.0, -1.0, 0.0);
+        return !level.noCollision(below) && isHarmless(level, below);
+    }
+
+    private static boolean inSight(ServerPlayer target, Vec3 feet) {
+        return target.level().clip(new ClipContext(target.getEyePosition(), feet.add(0.0, target.getEyeHeight(), 0.0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, target)).getType() == HitResult.Type.MISS;
+    }
+
+    // A coordenada exata, ou o lugar livre mais perto dela (até NEAR_RADIUS blocos) se ela estiver ocupada. null: soterrada
+    @Nullable
+    public static Vec3 findExact(ServerLevel level, BlockPos pos) {
+        int radius = (int) NEAR_RADIUS;
+        Vec3 best = null;
+        double bestDistance = NEAR_RADIUS * NEAR_RADIUS + 0.01;
+        for (BlockPos near : BlockPos.withinManhattan(pos, radius, radius, radius)) {
+            double distance = near.distSqr(pos);
+            if (distance < bestDistance && !level.isOutsideBuildHeight(near)
+                    && level.getWorldBorder().isWithinBounds(near) && fits(level, near)) {
+                best = Vec3.atBottomCenterOf(near);
+                bestDistance = distance;
+                if (distance == 0.0) {
+                    break;
+                }
+            }
+        }
+        return best;
     }
 
     // Em cima do chão, na coluna certa ou na terra firme mais perto (até 16 blocos): água só se não tiver terra
@@ -495,8 +674,16 @@ public final class YamatoPortal {
 
     // Um jogador em pé cabe ali, sem lava nem fogo
     private static boolean fits(ServerLevel level, BlockPos feet) {
-        AABB box = EntityType.PLAYER.getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(feet));
-        return level.noCollision(box) && level.getBlockStatesIfLoaded(box)
+        return fits(level, Vec3.atBottomCenterOf(feet));
+    }
+
+    private static boolean fits(ServerLevel level, Vec3 feet) {
+        AABB box = EntityType.PLAYER.getDimensions().makeBoundingBox(feet);
+        return level.noCollision(box) && isHarmless(level, box);
+    }
+
+    private static boolean isHarmless(ServerLevel level, AABB box) {
+        return level.getBlockStatesIfLoaded(box)
                 .noneMatch(state -> state.getFluidState().is(FluidTags.LAVA) || state.is(BlockTags.FIRE));
     }
 

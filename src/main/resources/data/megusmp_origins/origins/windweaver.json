@@ -2,7 +2,8 @@
   "unchoosable": true,
   "powers": [
     "megusmp_origins:windweaver/haunted_sibilant_breeze",
-    "megusmp_origins:windweaver/marca"
+    "megusmp_origins:windweaver/marca",
+    "megusmp_origins:ygvar/espaco_do_cristal"
   ],
   "icon": {
     "id": "minecraft:wind_charge"

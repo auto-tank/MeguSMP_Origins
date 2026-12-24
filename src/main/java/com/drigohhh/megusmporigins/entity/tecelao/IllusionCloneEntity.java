@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.entity.tecelao;
 
 import com.drigohhh.megusmporigins.entity.PlayerLookalike;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.megusmporigins.tecelao.DuplicateProjection;
 import net.minecraft.core.NonNullList;
@@ -194,7 +195,8 @@ public class IllusionCloneEntity extends LivingEntity implements PlayerLookalike
         Vec3 forward = Vec3.directionFromRotation(0, getYRot());
         AABB area = getBoundingBox().expandTowards(forward.scale(reach)).inflate(STRIKE_MARGIN + 0.5);
         var candidates = level().getEntitiesOfClass(LivingEntity.class, area, entity -> entity != this
-                && entity != owner && entity.isAlive() && entity.isPickable() && !entity.isSpectator());
+                && !MediadorAllies.isAlly(owner, entity) && entity.isAlive() && entity.isPickable()
+                && !entity.isSpectator());
 
         LivingEntity closest = null;
         double closestDistance = Double.MAX_VALUE;

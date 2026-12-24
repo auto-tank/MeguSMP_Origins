@@ -1,0 +1,7 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "minecraft:generic.scale",
+  "amount": -0.5,
+  "operation": "add_value",
+  "hidden": true
+}

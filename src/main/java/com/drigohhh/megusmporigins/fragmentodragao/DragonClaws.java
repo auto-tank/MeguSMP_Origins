@@ -18,7 +18,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -50,7 +49,7 @@ import java.util.UUID;
 //   ataque o arremessa até THROW_DISTANCE blocos para onde o Fragmento olha (reto para cima ele sobe 5 blocos). Depois
 //   de soltar alguém, as garras levam REGRAB_TICKS para agarrar de novo.
 // Ficam de fora do agarrão os chefes (tag megusmp_origins:uncapturable), suportes de armadura, quem está no criativo e os
-// jogadores que você não pode ferir (PvP desligado) e que não são aliados (os do time do FTB Teams podem ser agarrados).
+// jogadores que você não pode ferir (PvP desligado) nem aliados (time do FTB Teams e os bichos deles).
 // Quando as garras se retraem (o tempo acabou, a tecla de novo, a morte ou deixar de ser a origem) ouve-se o estalo de
 // um shulker, e a recarga de COOLDOWN_TICKS começa a contar. O relógio da concha de shulker acima da fome mostra as
 // garras para fora e depois a recarga (SkillClock.DRAGON_CLAWS).
@@ -187,7 +186,8 @@ public final class DragonClaws {
         Claws claws = CLAWS.get(player.getUUID());
         long now = player.level().getGameTime();
         player.resetAttackStrengthTicker();
-        if (claws == null || now < claws.nextStrike || !target.isAttackable() || target.skipAttackInteraction(player)) {
+        if (claws == null || now < claws.nextStrike || !target.isAttackable() || target.skipAttackInteraction(player)
+                || MediadorAllies.isAlly(player, target)) {
             return;
         }
         claws.nextStrike = now + STRIKE_INTERVAL;
@@ -289,17 +289,9 @@ public final class DragonClaws {
                 SoundSource.PLAYERS, 1.0f, 0.6f);
     }
 
-    // Inimigos que podem levar dano seu e os aliados (para levá-los de um lado a outro); chefes e suportes de armadura
-    // nunca
+    // Só quem pode levar dano seu e não é aliado; chefes e suportes de armadura nunca
     private static boolean canGrab(ServerPlayer player, LivingEntity target) {
-        if (target == player || !target.isAlive() || target.isSpectator() || target instanceof ArmorStand
-                || target.getType().is(MonarcaRegistry.UNCAPTURABLE)) {
-            return false;
-        }
-        if (target instanceof Player other && other.getAbilities().invulnerable) {
-            return false;
-        }
-        return MediadorAllies.isAlly(player, target) || MediadorAllies.isHarmableFoe(player, target);
+        return !target.getType().is(MonarcaRegistry.UNCAPTURABLE) && MediadorAllies.isHarmableFoe(player, target);
     }
 
     // Agachar não tira ninguém das garras

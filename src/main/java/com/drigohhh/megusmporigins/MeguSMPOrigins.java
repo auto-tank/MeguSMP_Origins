@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins;
 
+import com.drigohhh.megusmporigins.compat.FtbQuestsCompat;
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.megusmporigins.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.megusmporigins.registry.bruxa.BruxaRegistry;
@@ -30,6 +31,7 @@ import com.drigohhh.megusmporigins.registry.resenha.GuanoRegistry;
 import com.drigohhh.megusmporigins.registry.resenha.MiracleCandyRegistry;
 import com.drigohhh.megusmporigins.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.megusmporigins.registry.skyborn.SkybornRegistry;
+import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
 import com.drigohhh.megusmporigins.registry.anjo.AnjoRegistry;
 import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
 import com.drigohhh.megusmporigins.registry.tecelao.TecelaoRegistry;
@@ -37,8 +39,12 @@ import com.drigohhh.megusmporigins.registry.tests.TestEntities;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.megusmporigins.registry.windweaver.WindweaverRegistry;
 import com.mojang.logging.LogUtils;
+import com.drigohhh.megusmporigins.registry.ygvar.YgvarRegistry;
+import com.drigohhh.megusmporigins.ygvar.YgvarConfig;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import org.slf4j.Logger;
 
 @Mod(MeguSMPOrigins.MODID)
@@ -46,8 +52,20 @@ public class MeguSMPOrigins {
     public static final String MODID = "megusmp_origins";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public MeguSMPOrigins(IEventBus modEventBus) {
+    public MeguSMPOrigins(IEventBus modEventBus, ModContainer modContainer) {
         LOGGER.info("[MeguSMP Origins] Inicializando registros modulares...");
+
+        // === CONFIG DE SERVIDOR (megusmp_origins-server.toml) ===
+        // Por enquanto só a restrição do Cristal de Ygvar (ygvar/YgvarRestriction, que se registra sozinho via
+        // @EventBusSubscriber)
+        modContainer.registerConfig(ModConfig.Type.SERVER, YgvarConfig.SPEC);
+        // O espaço do Cristal de Ygvar (ygvar/YgvarSlot, a API para o KubeJS): o atributo que o liga e a contagem salva.
+        // YgvarSlot, os pacotes YgvarSlotSyncPayload e YgvarSlotClickPayload e o cliente (YgvarSlotClient) se registram
+        // sozinhos
+        YgvarRegistry.register(modEventBus);
+
+        // === QUESTS INDIVIDUAIS (FTB Quests, opcional) ===
+        FtbQuestsCompat.register();
 
         // === MÓDULO: EFEITOS COMPARTILHADOS (Corta-Cura etc.) ===
         EfeitosRegistry.register(modEventBus);
@@ -233,6 +251,16 @@ public class MeguSMPOrigins {
         // Peixe, a metade da comida e a queda depois do dash) e MegalodonClient (os anéis azuis e as mãos para a frente)
         // se registram sozinhos via @EventBusSubscriber.
         MegalodonRegistry.register(modEventBus);
+
+        // === MÓDULO: SUPERIOR UM (origin de chefão, a Lua Superior Um) ===
+        // EnvySword (a Espada da Inveja, sacada como a Yamato, que à noite ganha as lâminas cheias de olhos), HakkaiSatsu
+        // (a bússola de sangue), LethalSpeed (Velocidade Mortal), Ouroboros, CrescentMoonCalamity (Lua Crescente do Céu),
+        // OmenOfDestruction (Presságio da Destruição: o dia, o sol, a noite, a comida e a penalidade), SixEyes (Seis Olhos),
+        // CruelNightfall (Anoitecer Cruel), SunscreenCrafting (o Protetor Solar só para ela), SuperiorUmClocks e os do
+        // cliente (EnvySwordClient: o espaço da espada e os desenhos; EnvySwordHipLayer: a bainha na cintura;
+        // SixEyesOverlay: os olhos na tela da vítima) se registram sozinhos via @EventBusSubscriber. Os itens ficam em
+        // item/superiorum; as entidades (a bússola, o corte e o vórtice) em entity/superiorum.
+        SuperiorUmRegistry.register(modEventBus);
 
         // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete, a
         // Ecolocalização Sísmica da Encrid, as correntes e a Proteção de Corrente da Aversão e Zelo, o Delusion's Gift

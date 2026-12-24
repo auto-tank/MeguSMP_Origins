@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.maskeman;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.maskeman.Masks.Mask;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -165,7 +166,8 @@ public final class PsychopathMask {
 
     @SubscribeEvent
     public static void onDamage(LivingDamageEvent.Post event) {
-        if (event.getSource().getEntity() instanceof ServerPlayer player && isPsycho(player) && event.getEntity() != player) {
+        if (event.getSource().getEntity() instanceof ServerPlayer player && isPsycho(player)
+                && !MediadorAllies.isAlly(player, event.getEntity())) {
             event.getEntity().igniteForTicks(FIRE_TICKS);
         }
     }
@@ -173,7 +175,7 @@ public final class PsychopathMask {
     @SubscribeEvent
     public static void onAttack(AttackEntityEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && isPsycho(player) && event.getTarget() instanceof LivingEntity target
-                && target.isAttackable()) {
+                && target.isAttackable() && !MediadorAllies.isAlly(player, target)) {
             float strength = player.getAttackStrengthScale(0.5f);
             if (strength >= CHARGED_ATTACK) {
                 PENDING_OFFHAND.put(player.getUUID(), new OffhandHit(target.getUUID(), strength));

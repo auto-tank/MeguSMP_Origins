@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.phantomfantasia;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.InsanityPayload;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
 import net.minecraft.resources.ResourceLocation;
@@ -120,7 +121,8 @@ public final class ThirdEyeTango {
                 continue;
             }
             for (ServerPlayer target : starer.serverLevel().players()) {
-                if (target != starer && canBeStared(target) && isLookingIntoEyes(starer, target)) {
+                if (target != starer && canBeStared(target) && isLookingIntoEyes(starer, target)
+                        && !MediadorAllies.isAlly(starer, target)) {
                     staredBy.put(target.getUUID(), starer.getUUID());
                 }
             }

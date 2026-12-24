@@ -33,7 +33,7 @@ import java.util.List;
 // O sol do Amanhecer: Segundo Sol. Enquanto a Skyborn canaliza (SecondSun) ele fica parado acima da cabeça dela,
 // crescendo de MIN_RADIUS até MAX_RADIUS e soltando chamas brancas; arremessado, voa como a bola de fogo do Ghast (acelera
 // ACCELERATION por tick na direção da mira, com o mesmo arrasto) e explode no que tocar (ou some depois de MAX_FLIGHT_TICKS).
-// A explosão: do tamanho da de um creeper carregado (EXPLOSION_RADIUS), todos os blocos destruídos caem como item (a
+// A explosão: raio EXPLOSION_RADIUS (10, bem maior que a de um creeper carregado), todos os blocos destruídos caem como item (a
 // interação de TNT), o dano nas criaturas é o vanilla reduzido para no máximo MAX_DAMAGE no centro, e ela atinge todo
 // mundo, inclusive a própria Skyborn. Blocos de áreas protegidas não são destruídos (onDetonate), e um em cada três
 // espaços livres que ela abriu pega fogo branco (como o fogo do fireball do Ghast).
@@ -43,9 +43,9 @@ public class SunOrbEntity extends Projectile {
     public static final float MAX_RADIUS = 3.0f;
     // Canalizando: quanto acima dos olhos da Skyborn fica a borda de baixo do sol
     private static final double HEAD_GAP = 2.1;
-    private static final float EXPLOSION_RADIUS = 6.0f;
-    // O dano no centro de uma explosão vanilla desse tamanho (7 × 2 × 6 + 1) e o máximo desta
-    private static final float VANILLA_CENTER_DAMAGE = 85.0f;
+    private static final float EXPLOSION_RADIUS = 10.0f;
+    // O dano no centro de uma explosão vanilla desse tamanho (7 × 2 × 10 + 1) e o máximo desta
+    private static final float VANILLA_CENTER_DAMAGE = 141.0f;
     private static final float MAX_DAMAGE = 30.0f;
     private static final double ACCELERATION = 0.1;
     private static final double DRAG = 0.95;
