@@ -224,9 +224,14 @@ public final class AversionZeal {
 
     // ===== Quem as correntes prendem =====
 
-    // A Aversão atravessa aliados (o time do FTB Teams e o que é deles), quem não pode levar dano seu (PvP desligado,
-    // criativo) e suportes de armadura
+    // A Aversão prende qualquer jogador, inclusive os aliados do FTB Teams; só atravessa quem não pode levar dano seu
+    // (PvP desligado, criativo, espectador, invulnerável). Das criaturas, atravessa as dos aliados (pets, invocações,
+    // espectros) e os suportes de armadura
     public static boolean canAversionLatch(ServerPlayer owner, LivingEntity target) {
+        if (target instanceof Player other) {
+            return other != owner && other.isAlive() && !other.isSpectator() && !other.isInvulnerable()
+                    && !other.getAbilities().invulnerable && owner.canHarmPlayer(other);
+        }
         return MediadorAllies.isHarmableFoe(owner, target);
     }
 

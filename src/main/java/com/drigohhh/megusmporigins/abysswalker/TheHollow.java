@@ -33,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -41,7 +42,10 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 // The Hollow: dimensão vazia do Abysswalker (dimension, dimension_type e biome nos JSONs de data/megusmp_origins). O céu é o
 // do End ("effects": "minecraft:the_end" no dimension_type), o que também faz o Iris rodar o shader do End aqui;
@@ -63,6 +67,13 @@ public final class TheHollow {
     private static final int BORDER_SIZE = MAX - MIN + 1;
     // Folga antes de empurrar o jogador de volta, para não brigar com arredondamentos do cliente encostado na border
     private static final double CLAMP_TOLERANCE = 0.05;
+    // Sufocando num bloco por 1s no cubo: volta ao último lugar livre
+    private static final int SUFFOCATION_RESCUE_TICKS = 20;
+
+    // Só no servidor: o último lugar livre (sem blocos no corpo) de cada jogador no cubo, e há quantos ticks ele
+    // sufoca num bloco
+    private static final Map<UUID, Vec3> LAST_SAFE = new HashMap<>();
+    private static final Map<UUID, Integer> STUCK_TICKS = new HashMap<>();
 
     // Portal do Ponto Zero: centro do bloco (0, -7, 0), com a base 1 bloco acima da bedrock (em y = -8): sobra a
     // camada y = -9 livre para o jogador colocar o piso que quiser embaixo dele.
@@ -172,23 +183,90 @@ public final class TheHollow {
     }
 
     // A border segura X e Z; aqui o jogador também fica entre o chão (topo da bedrock) e o teto (topo do bloco y = 10),
-    // e volta para dentro se escapar por outro meio (pérola, voo no criativo...)
+    // e volta para dentro se escapar por outro meio (pérola, voo no criativo...). A volta nunca o põe dentro de blocos
+    // (uma parede construída na beira do cubo): se o ponto na beira estiver ocupado, ele volta ao último lugar livre em
+    // que esteve (ver safeSpot). Preso sufocando num bloco por SUFFOCATION_RESCUE_TICKS, também volta para lá: no cubo,
+    // com a border atrás, ele não teria para onde sair
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !isHollow(player.level()) || player.isSpectator()) {
             return;
         }
-        double halfWidth = player.getBbWidth() / 2;
-        double x = clamp(player.getX(), MIN + halfWidth, MAX + 1 - halfWidth);
-        double y = clamp(player.getY(), MIN + 1, MAX + 1 - player.getBbHeight());
-        double z = clamp(player.getZ(), MIN + halfWidth, MAX + 1 - halfWidth);
+        UUID id = player.getUUID();
         Vec3 from = player.position();
-        if (x != from.x || y != from.y || z != from.z) {
+        Vec3 inside = clampInside(player, from.x, from.y, from.z);
+        if (!inside.equals(from)) {
             Vec3 motion = player.getDeltaMovement();
-            player.teleportTo(player.serverLevel(), x, y, z, player.getYRot(), player.getXRot());
-            player.setDeltaMovement(x != from.x ? 0 : motion.x, y != from.y ? 0 : motion.y, z != from.z ? 0 : motion.z);
-            player.resetFallDistance();
+            Vec3 target = isFree(player, inside) ? inside : safeSpot(player);
+            moveTo(player, target);
+            player.setDeltaMovement(target.x != from.x ? 0 : motion.x, target.y != from.y ? 0 : motion.y,
+                    target.z != from.z ? 0 : motion.z);
+            return;
         }
+        if (player.isInWall()) {
+            int stuck = STUCK_TICKS.merge(id, 1, Integer::sum);
+            if (stuck >= SUFFOCATION_RESCUE_TICKS) {
+                STUCK_TICKS.remove(id);
+                moveTo(player, safeSpot(player));
+            }
+            return;
+        }
+        STUCK_TICKS.remove(id);
+        if (isFree(player, from)) {
+            LAST_SAFE.put(id, from);
+        }
+    }
+
+    // Teleportes dentro do The Hollow (magias de teleporte, pérola, fruta do coro...) não levam para fora do cubo:
+    // o destino é puxado para dentro, e se ali houver blocos o teleporte é cancelado (ele fica onde estava). Os
+    // comandos de admin (/tp, /spreadplayers) ficam de fora: podem levar para outra dimensão
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onTeleport(EntityTeleportEvent event) {
+        if (event.isCanceled() || event instanceof EntityTeleportEvent.TeleportCommand
+                || event instanceof EntityTeleportEvent.SpreadPlayersCommand
+                || !(event.getEntity() instanceof ServerPlayer player) || !isHollow(player.level())
+                || player.isSpectator()) {
+            return;
+        }
+        Vec3 target = clampInside(player, event.getTargetX(), event.getTargetY(), event.getTargetZ());
+        if (!isFree(player, target)) {
+            event.setCanceled(true);
+            return;
+        }
+        event.setTargetX(target.x);
+        event.setTargetY(target.y);
+        event.setTargetZ(target.z);
+    }
+
+    // O ponto dentro do cubo mais perto de (x, y, z), para o corpo inteiro do jogador (com a folga de CLAMP_TOLERANCE)
+    private static Vec3 clampInside(ServerPlayer player, double x, double y, double z) {
+        double halfWidth = player.getBbWidth() / 2;
+        return new Vec3(clamp(x, MIN + halfWidth, MAX + 1 - halfWidth),
+                clamp(y, MIN + 1, Math.max(MIN + 1, MAX + 1 - player.getBbHeight())),
+                clamp(z, MIN + halfWidth, MAX + 1 - halfWidth));
+    }
+
+    // O corpo do jogador caberia ali sem encostar em nenhum bloco
+    private static boolean isFree(ServerPlayer player, Vec3 pos) {
+        AABB box = player.getDimensions(player.getPose()).makeBoundingBox(pos);
+        return player.level().noBlockCollision(player, box);
+    }
+
+    // O último lugar livre em que ele esteve no cubo, se ainda estiver livre; senão a chegada, na frente do portal
+    private static Vec3 safeSpot(ServerPlayer player) {
+        Vec3 last = LAST_SAFE.get(player.getUUID());
+        return last != null && isFree(player, last) ? last : ARRIVAL;
+    }
+
+    private static void moveTo(ServerPlayer player, Vec3 target) {
+        player.teleportTo(player.serverLevel(), target.x, target.y, target.z, player.getYRot(), player.getXRot());
+        player.resetFallDistance();
+    }
+
+    @SubscribeEvent
+    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST_SAFE.remove(event.getEntity().getUUID());
+        STUCK_TICKS.remove(event.getEntity().getUUID());
     }
 
     // Só mexe no valor se ele passou do limite mais que a folga
