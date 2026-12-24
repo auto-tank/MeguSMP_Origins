@@ -5,6 +5,7 @@ import com.drigohhh.megusmporigins.item.itens.YgvarCrystalItem;
 import com.drigohhh.megusmporigins.oath.Oath;
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.megusmporigins.registry.oath.OathRegistry;
+import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -16,7 +17,8 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 // Itens exclusivos do MeguSMP Origins: sem receita nem drop, só pelo criativo (aba MeguSMP Origins) ou /give.
-// A aba MeguSMP Origins também mostra itens de outras origins (Void Key do Abysswalker), o que os põe na busca do criativo.
+// A aba MeguSMP Origins também mostra itens de outras origins (Void Key do Abysswalker, Protetor Solar do Superior Um), o
+// que os põe na busca do criativo.
 public class ItensRegistry {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MeguSMPOrigins.MODID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
@@ -36,6 +38,7 @@ public class ItensRegistry {
                     .displayItems((parameters, output) -> {
                         output.accept(YGVAR_CRYSTAL.get());
                         output.accept(AbysswalkerRegistry.VOID_KEY.get());
+                        output.accept(SuperiorUmRegistry.SUNSCREEN.get());
                         for (Oath oath : Oath.values()) {
                             output.accept(OathRegistry.apple(oath));
                         }
