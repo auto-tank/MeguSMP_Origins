@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.phantomfantasia;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
@@ -136,6 +137,10 @@ public final class MindlessDungeon {
         LivingEntity hit = Poltergeist.raycast(player, RANGE, entity -> entity instanceof Player);
         if (!(hit instanceof ServerPlayer target)) {
             player.displayClientMessage(Component.literal("Nenhuma mente ao seu alcance"), true);
+            return;
+        }
+        if (MediadorAllies.isAlly(player, target)) {
+            player.displayClientMessage(Component.literal("Essa mente é de um aliado"), true);
             return;
         }
         String refusal = isTargeted(target) ? "A mente desse jogador já está sendo embaralhada" : refusal(target);

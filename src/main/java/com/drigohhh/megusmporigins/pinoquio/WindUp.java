@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.pinoquio;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.megusmporigins.registry.pinoquio.PinoquioRegistry;
@@ -335,13 +336,14 @@ public final class WindUp {
         }
     }
 
-    // Golpe corpo a corpo (soco ou arma) do Pinóquio superaquecido que acertou: o alvo pega fogo e fica sem se curar
+    // Golpe corpo a corpo (soco ou arma) do Pinóquio superaquecido que acertou: o alvo pega fogo e fica sem se
+    // curar (os aliados levam só o golpe)
     @SubscribeEvent
     public static void onDamage(LivingDamageEvent.Post event) {
         DamageSource source = event.getSource();
         LivingEntity target = event.getEntity();
         if (!source.is(DamageTypes.PLAYER_ATTACK) || !(source.getEntity() instanceof ServerPlayer player)
-                || target == player || !isOverheated(player)
+                || !isOverheated(player) || MediadorAllies.isAlly(player, target)
                 || (event.getNewDamage() <= 0 && event.getReduction(DamageContainer.Reduction.ABSORPTION) <= 0)) {
             return;
         }

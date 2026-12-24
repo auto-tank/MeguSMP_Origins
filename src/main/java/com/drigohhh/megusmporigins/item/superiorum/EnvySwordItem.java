@@ -5,6 +5,7 @@ import com.drigohhh.megusmporigins.registry.darkslayer.DarkSlayerRegistry;
 import com.drigohhh.megusmporigins.superiorum.EnvySword;
 import com.drigohhh.megusmporigins.util.WeaponUpgrades;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -27,11 +28,13 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
 
@@ -58,6 +61,7 @@ public class EnvySwordItem extends Item {
     public EnvySwordItem(Properties properties) {
         super(properties.stacksTo(1)
                 .component(DataComponents.UNBREAKABLE, new Unbreakable(false))
+                .component(DataComponents.TOOL, SwordItem.createToolProperties())
                 .attributes(attributes()));
     }
 
@@ -77,6 +81,12 @@ public class EnvySwordItem extends Item {
 
     public static boolean isSheathed(ItemStack stack) {
         return stack.getOrDefault(DarkSlayerRegistry.SHEATHED.get(), false);
+    }
+
+    // Em bloco também é uma espada: não quebra nada no criativo (a teia e as plantas vêm do componente TOOL)
+    @Override
+    public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
+        return !player.isCreative();
     }
 
     // O golpe em área de uma espada

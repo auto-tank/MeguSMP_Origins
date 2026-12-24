@@ -31,6 +31,11 @@ repositories {
     maven { url = "https://raw.githubusercontent.com/tom5454/maven/main" }
     // FTB Teams (integração do sistema de times com as origins para modpacks que suportam)
     maven { url = "https://maven.ftb.dev/releases" }
+    // Architectury (só para compilar a integração com o FTB Quests)
+    maven {
+        url = "https://maven.architectury.dev"
+        content { includeGroup "dev.architectury" }
+    }
 }
 
 base {
@@ -115,6 +120,12 @@ dependencies {
     // FtbTeamsCompat). Sem as dependências dele (Architectury e FTB Library), que o MeguSMP Origins não usa
     compileOnly("dev.ftb.mods:ftb-teams-neoforge:${ftb_teams_version}") { transitive = false }
 
+    // FTB Quests, da mesma versão do modpack, com a FTB Library e o Architectury que as classes dele usam: só para
+    // compilar (opcional; quests individuais, ver FtbQuestsCompat)
+    compileOnly("dev.ftb.mods:ftb-quests-neoforge:${ftb_quests_version}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-library-neoforge:${ftb_library_version}") { transitive = false }
+    compileOnly("dev.architectury:architectury-neoforge:${architectury_version}") { transitive = false }
+
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
@@ -152,6 +163,7 @@ tasks.withType(ProcessResources).configureEach {
             neoorigins_version_range: neoorigins_version_range,
             cpm_version_range      : cpm_version_range,
             ftb_teams_version_range: ftb_teams_version_range,
+            ftb_quests_version_range: ftb_quests_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,

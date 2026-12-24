@@ -38,8 +38,7 @@ public class BeastOrdersScreen extends Screen {
     @Override
     protected void init() {
         boolean any = state.beasts() > 0;
-        boolean passive = state.has(BeastMenuPayload.FLAG_PASSIVE);
-        boolean staying = state.has(BeastMenuPayload.FLAG_STAYING);
+        BeastOrders.Stance stance = BeastOrders.Stance.byId(state.stance());
         boolean guarding = state.has(BeastMenuPayload.FLAG_GUARDING);
         boolean hasTarget = state.has(BeastMenuPayload.FLAG_TARGET);
 
@@ -49,14 +48,14 @@ public class BeastOrdersScreen extends Screen {
                 : state.has(BeastMenuPayload.FLAG_ALLY) ? Component.literal("1. Proteger: ").append(state.target())
                 : Component.literal("1. Atacar: ").append(state.target());
         orders[0] = add(attack, BeastOrders.ORDER_ATTACK, x, y, any && hasTarget);
-        orders[1] = add(mark(Component.literal("2. Proteger você (seguir e lutar)"), any && !passive && !staying && !guarding),
+        orders[1] = add(mark(Component.literal("2. Proteger você (seguir e lutar)"), any && stance == BeastOrders.Stance.PROTECT && !guarding),
                 BeastOrders.ORDER_PROTECT, x, y + (BUTTON_HEIGHT + GAP), any);
-        orders[2] = add(mark(Component.literal("3. Passivas (só seguir)"), any && passive && !staying),
-                BeastOrders.ORDER_PASSIVE, x, y + 2 * (BUTTON_HEIGHT + GAP), any);
-        orders[3] = add(Component.literal(staying ? "4. Voltar a andar" : "4. Ficar paradas"),
-                BeastOrders.ORDER_STAY, x, y + 3 * (BUTTON_HEIGHT + GAP), any);
-        orders[4] = add(Component.literal("5. Chamar para perto"),
-                BeastOrders.ORDER_CALL, x, y + 4 * (BUTTON_HEIGHT + GAP), any);
+        orders[2] = add(mark(Component.literal("3. Atacar mobs ao redor"), any && stance == BeastOrders.Stance.MOBS),
+                BeastOrders.ORDER_HUNT_MOBS, x, y + 2 * (BUTTON_HEIGHT + GAP), any);
+        orders[3] = add(mark(Component.literal("4. Atacar players ao redor"), any && stance == BeastOrders.Stance.PLAYERS),
+                BeastOrders.ORDER_HUNT_PLAYERS, x, y + 3 * (BUTTON_HEIGHT + GAP), any);
+        orders[4] = add(mark(Component.literal("5. Atacar todos ao redor"), any && stance == BeastOrders.Stance.ALL),
+                BeastOrders.ORDER_HUNT_ALL, x, y + 4 * (BUTTON_HEIGHT + GAP), any);
         this.addRenderableWidget(Button.builder(Component.literal("Fechar"), button -> this.onClose())
                 .bounds(x, y + 5 * (BUTTON_HEIGHT + GAP) + GAP, BUTTON_WIDTH, BUTTON_HEIGHT).build());
     }
@@ -99,13 +98,15 @@ public class BeastOrdersScreen extends Screen {
             return Component.literal("Nenhuma besta sua está em campo.");
         }
         MutableComponent text = Component.literal(state.beasts() == 1 ? "1 besta em campo" : state.beasts() + " bestas em campo");
-        if (state.has(BeastMenuPayload.FLAG_STAYING)) {
-            return text.append(" · Paradas");
-        }
         if (state.has(BeastMenuPayload.FLAG_GUARDING)) {
             return text.append(" · Protegendo ").append(state.guarded());
         }
-        return text.append(state.has(BeastMenuPayload.FLAG_PASSIVE) ? " · Passivas" : " · Protegendo você");
+        return text.append(switch (BeastOrders.Stance.byId(state.stance())) {
+            case PROTECT -> " · Protegendo você";
+            case MOBS -> " · Atacando mobs";
+            case PLAYERS -> " · Atacando players";
+            case ALL -> " · Atacando todos";
+        });
     }
 
     @Override

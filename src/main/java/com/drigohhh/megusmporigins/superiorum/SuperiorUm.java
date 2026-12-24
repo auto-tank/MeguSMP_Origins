@@ -108,10 +108,10 @@ public final class SuperiorUm {
         return !player.isSpectator() && player.isAlive() && !PlayerReviveCompat.isDowned(player);
     }
 
-    // Um inimigo que as skills de dano dela podem acertar (nem ela, nem o time, nem suportes de armadura, nem quem não pode
-    // levar dano dela)
+    // Quem as skills de dano dela podem acertar: os aliados (FTB Teams) também. Ficam de fora ela, os bichos e invocações
+    // dela, os suportes de armadura e quem não pode levar dano dela
     public static boolean isFoe(ServerPlayer player, Entity entity) {
-        return entity instanceof LivingEntity living && MediadorAllies.isHarmableFoe(player, living);
+        return entity instanceof LivingEntity living && MediadorAllies.isHarmable(player, living);
     }
 
     public static DamageSource damage(ServerPlayer player, ResourceKey<DamageType> type) {

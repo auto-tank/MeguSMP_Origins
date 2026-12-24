@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.monarca;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.monarca.PossessionSpellEntity;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.PossessionHudPayload;
 import com.drigohhh.megusmporigins.registry.monarca.MonarcaRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
@@ -84,7 +85,7 @@ public final class PossessionCaster {
     }
 
     // Mesmo alcance do antigo raycast do NeoOrigins: 32 blocos, parando no primeiro bloco sólido.
-    // Os próprios espectros são atravessados (a magia não faria nada neles).
+    // Os aliados (time do FTB Teams), os bichos deles e os espectros são atravessados.
     @Nullable
     private static LivingEntity raycast(ServerPlayer player) {
         Vec3 eye = player.getEyePosition();
@@ -98,7 +99,7 @@ public final class PossessionCaster {
         AABB area = player.getBoundingBox().expandTowards(look.scale(RANGE)).inflate(1.0);
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, area,
                 entity -> entity instanceof LivingEntity && entity.isPickable() && !entity.isSpectator()
-                        && Spectres.ownerOf(entity) != player,
+                        && !MediadorAllies.isAlly(player, entity),
                 eye.distanceToSqr(end));
         return hit == null ? null : (LivingEntity) hit.getEntity();
     }

@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins.entity.monarca;
 
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.monarca.Possession;
 import com.drigohhh.megusmporigins.monarca.PossessionCaster;
 import com.drigohhh.megusmporigins.monarca.PossessionHud;
@@ -199,6 +200,11 @@ public class PossessionSpellEntity extends Entity {
     }
 
     private void hit() {
+        // Virou aliado com a magia já no ar
+        if (MediadorAllies.isAlly(this.caster, this.target)) {
+            fizzle();
+            return;
+        }
         float damage = damageFor(this.chargeTicks);
 
         Possession.mark(this.target, this.caster);

@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.entity.elderdragon;
 
 import com.drigohhh.megusmporigins.elderdragon.Ignidraco;
+import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.elderdragon.ElderDragonRegistry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -267,10 +268,12 @@ public class ThrownIgnidracoEntity extends AbstractArrow {
 
     // ===== Acertos =====
 
-    // O dono nunca é acertado, e só uma criatura por arremesso
+    // O dono e os aliados dele (time do FTB Teams) são atravessados, e só uma criatura é acertada por arremesso. Só o
+    // servidor sabe quem é do time, então só ele decide os acertos
     @Override
     protected boolean canHitEntity(Entity target) {
-        return !dealtDamage && target != getOwner() && super.canHitEntity(target);
+        return !level().isClientSide && !dealtDamage && target != getOwner() && super.canHitEntity(target)
+                && !(owner() instanceof ServerPlayer owner && MediadorAllies.isAlly(owner, target));
     }
 
     @Nullable
@@ -289,6 +292,8 @@ public class ThrownIgnidracoEntity extends AbstractArrow {
             amount = EnchantmentHelper.modifyDamage(serverLevel, getWeaponItem(), target, source, amount);
         }
         dealtDamage = true;
+        // O cliente não prevê os acertos (canHitEntity): recebe a posição e a velocidade já neste tick
+        hasImpulse = true;
         if (target.hurt(source, amount)) {
             if (level() instanceof ServerLevel serverLevel) {
                 EnchantmentHelper.doPostAttackEffectsWithItemSource(serverLevel, target, source, getWeaponItem());

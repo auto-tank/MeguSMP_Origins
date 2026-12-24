@@ -1,7 +1,6 @@
 package com.drigohhh.megusmporigins.superiorum;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
-import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.SixEyesGazePayload;
 import com.drigohhh.megusmporigins.util.PrivateGlowTracker;
 import net.minecraft.ChatFormatting;
@@ -45,7 +44,7 @@ import java.util.UUID;
 //   meio, ele recebe Náusea e Fadiga de Mineração II por MARK_TICKS (10s), os seis olhos abrem na tela dele
 //   (SixEyesGazePayload) e, em troca, ele passa a vê-la com um contorno vermelho por esses 10s (outro PrivateGlowTracker,
 //   com a vítima vendo). Desviar o olhar por mais de GAZE_GRACE ticks zera a contagem, que recomeça depois de cada olhar
-//   que pega. Aliados do FTB Teams, criativo e espectador ficam de fora do olhar.
+//   que pega. Pega os aliados (FTB Teams) também; criativo e espectador ficam de fora do olhar.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class SixEyes {
     private static final double SIGHT_RANGE = 40.0;
@@ -158,7 +157,7 @@ public final class SixEyes {
         ServerPlayer best = null;
         double bestDistance = Double.MAX_VALUE;
         for (ServerPlayer other : level.players()) {
-            if (other == player || !canBeGazed(player, other)) {
+            if (other == player || !canBeGazed(other)) {
                 continue;
             }
             AABB box = other.getBoundingBox().inflate(GAZE_MARGIN);
@@ -178,9 +177,8 @@ public final class SixEyes {
         return best;
     }
 
-    private static boolean canBeGazed(ServerPlayer player, ServerPlayer other) {
-        return other.isAlive() && !other.isSpectator() && !other.getAbilities().invulnerable
-                && !MediadorAllies.isAlly(player, other);
+    private static boolean canBeGazed(ServerPlayer other) {
+        return other.isAlive() && !other.isSpectator() && !other.getAbilities().invulnerable;
     }
 
     private static void mark(ServerPlayer player, ServerPlayer victim, long now) {

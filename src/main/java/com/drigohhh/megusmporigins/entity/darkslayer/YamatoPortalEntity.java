@@ -9,7 +9,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -53,9 +52,9 @@ public class YamatoPortalEntity extends Entity {
     // Quem abriu: o único que atravessa
     @Nullable
     private UUID owner;
-    // O destino escolhido no menu: a dimensão, ou a praia dos mortos (YamatoPortal.SEAM)
+    // O destino escolhido no menu: a dimensão (ou a praia dos mortos), um jogador ou uma coordenada
     @Nullable
-    private ResourceLocation destination;
+    private YamatoPortal.Destination destination;
     // A chegada do outro lado: a coluna (com os chunks já carregando, ver YamatoPortal.preload), a altura de onde o
     // Dark Slayer partiu e o lugar exato, escolhido assim que os chunks ficam prontos (antes de alguém entrar)
     @Nullable
@@ -71,7 +70,8 @@ public class YamatoPortalEntity extends Entity {
     }
 
     // O portal de ida: até 2 blocos à frente do Dark Slayer (antes, se tiver parede), de frente para ele
-    public static void open(ServerPlayer owner, ResourceLocation destination, Vec3 origin, BlockPos column) {
+    public static void open(ServerPlayer owner, YamatoPortal.Destination destination, Vec3 origin,
+                            @Nullable BlockPos column) {
         ServerLevel level = owner.serverLevel();
         YamatoPortalEntity portal = new YamatoPortalEntity(DarkSlayerRegistry.YAMATO_PORTAL.get(), level);
         portal.destination = destination;
@@ -164,18 +164,37 @@ public class YamatoPortalEntity extends Entity {
             playSound(SoundEvents.PORTAL_AMBIENT, 0.4f, 1.6f);
         }
         if (!isExit() && this.destination != null) {
-            ServerLevel target = level.getServer().getLevel(YamatoPortal.levelOf(this.destination));
+            ServerLevel target = this.destination.level(level.getServer());
             if (target == null) {
-                discard();
+                fail();
                 return;
             }
             if (this.arrival == null && this.arrivalColumn != null && YamatoPortal.arrivalReady(target, this.arrivalColumn)) {
-                this.arrival = YamatoPortal.findArrival(this.destination, target, this.arrivalColumn, this.originY);
+                this.arrival = findArrival(target, this.arrivalColumn, this.originY);
+                if (this.arrival == null) {
+                    fail();
+                    return;
+                }
             }
             if (openness(age) >= 0.5f) {
                 transportPlayers(center, target);
             }
         }
+    }
+
+    // Não há mais como chegar ao destino (o jogador saiu, a coordenada está soterrada): fecha e devolve a recarga, a não
+    // ser que o dono já tenha atravessado
+    private void fail() {
+        if (this.owner != null && !this.transported.contains(this.owner)) {
+            YamatoPortal.failed(level().getServer().getPlayerList().getPlayer(this.owner), this.destination);
+        }
+        discard();
+    }
+
+    @Nullable
+    private Vec3 findArrival(ServerLevel target, BlockPos column, int fromY) {
+        return this.destination.exact() != null ? YamatoPortal.findExact(target, this.destination.exact())
+                : YamatoPortal.findArrival(this.destination.place(), target, column, fromY);
     }
 
     // Brilho azul escapando pelas bordas da fenda
@@ -203,7 +222,7 @@ public class YamatoPortalEntity extends Entity {
         if (owner != null && owner.level() == level) {
             ServerPlayer player = owner;
             if (!player.isAlive() || player.isSpectator() || player.isOnPortalCooldown()
-                    || this.transported.contains(player.getUUID()) || !YamatoPortal.canTravel(player, this.destination)) {
+                    || this.transported.contains(player.getUUID()) || !YamatoPortal.canTravel(player, this.destination.place())) {
                 return;
             }
             Vec3 offset = player.getBoundingBox().getCenter().subtract(center);
@@ -211,14 +230,31 @@ public class YamatoPortalEntity extends Entity {
             if (Math.abs(offset.dot(normal)) <= 0.3 + halfWidth
                     && Math.abs(offset.dot(side)) <= HALF_WIDTH * 0.8 + halfWidth
                     && Math.abs(offset.y) <= HEIGHT / 2 + player.getBbHeight() / 2 - 0.3) {
+                if (this.destination.player() != null) {
+                    // Até um jogador: a chegada é onde ele estiver agora
+                    if (YamatoPortal.travelToPlayer(player, this.destination.player())) {
+                        this.transported.add(player.getUUID());
+                    } else {
+                        fail();
+                    }
+                    return;
+                }
                 if (this.arrival == null) {
                     // Os chunks do outro lado ainda não ficaram prontos: procura agora mesmo (pode demorar um pouco)
                     BlockPos column = this.arrivalColumn != null ? this.arrivalColumn
-                            : YamatoPortal.arrivalColumn(this.destination, level, target, player.position());
-                    this.arrival = YamatoPortal.findArrival(this.destination, target, column, this.originY != 0 ? this.originY : player.getBlockY());
+                            : YamatoPortal.arrivalColumn(this.destination.place(), level, target, player.position());
+                    this.arrival = findArrival(target, column, this.originY != 0 ? this.originY : player.getBlockY());
+                    if (this.arrival == null) {
+                        fail();
+                        return;
+                    }
                 }
                 this.transported.add(player.getUUID());
-                YamatoPortal.travel(player, this.destination, this.arrival);
+                if (this.destination.exact() != null) {
+                    YamatoPortal.cross(player, target, this.arrival, player.getYRot());
+                } else {
+                    YamatoPortal.travel(player, this.destination.place(), this.arrival);
+                }
             }
         }
     }
