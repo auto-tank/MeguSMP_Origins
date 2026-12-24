@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.particula;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.abysswalker.TheHollow;
 import com.drigohhh.megusmporigins.compat.PlayerReviveCompat;
 import com.drigohhh.megusmporigins.entity.particula.RepatriationBodyEntity;
 import com.drigohhh.megusmporigins.phantomfantasia.Psychosis;
@@ -267,7 +268,8 @@ public final class Repatriation {
     }
 
     private static void teleport(ServerPlayer player, ServerLevel level, Vec3 pos, float yRot, float xRot) {
-        player.teleportTo(level, pos.x, pos.y, pos.z, yRot, xRot);
+        // Também de dentro do The Hollow, que só deixa sair para o Overworld
+        TheHollow.leaveFreely(() -> player.teleportTo(level, pos.x, pos.y, pos.z, yRot, xRot));
         player.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;
         player.resetFallDistance();

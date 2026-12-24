@@ -4,10 +4,12 @@ import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.compat.FtbTeamsCompat;
 import com.drigohhh.megusmporigins.compat.SummonerCompat;
 import com.drigohhh.megusmporigins.item.monarca.SpectralOrbItem;
+import com.drigohhh.megusmporigins.util.PrivateGlowTracker;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,6 +43,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobSplitEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -62,6 +65,8 @@ import java.util.UUID;
 // o que um espectro invoca (vexes, os mortos do Necromante do Iron's Spells...) vira espectro também.
 // Espectros são temporários: não deixam drops nem XP, não se dividem, não se convertem e somem com o tempo,
 // se o dono morrer, sair do servidor ou trocar de dimensão.
+// Contorno: o dono vê os espectros dele brilhando de qualquer distância; os outros jogadores só a até 15 blocos
+// (util/PrivateGlowTracker, o mesmo contorno privado do Six Eyes e da Ecolocalização Sísmica).
 // As ordens do Comando das Bestas (BeastOrders, a skill 3) mudam essa IA: protegendo um aliado, ele toma o lugar do
 // dono como quem os espectros seguem e defendem (a âncora); passivos, não escolhem alvo sozinhos (só o mandado pelo
 // "Atacar"); parados, não andam nem lutam (StayGoal).
@@ -69,6 +74,9 @@ import java.util.UUID;
 public final class Spectres {
     public static final int MAX_ACTIVE = 4;
     private static final int LIFETIME_TICKS = 60 * 20;
+    // Até onde os outros jogadores (fora o dono) veem o contorno de um espectro
+    private static final double GLOW_RANGE = 15.0;
+    private static final PrivateGlowTracker GLOW = new PrivateGlowTracker("megusmp_origins_spectre", ChatFormatting.WHITE);
 
     // Marca salva no mob: se o mundo salvar um espectro, ele é descartado ao carregar
     private static final String KEY_OWNER = "megusmp_origins_spectre_owner";
@@ -228,7 +236,9 @@ public final class Spectres {
 
     private static void bind(Mob mob, ServerPlayer owner, @Nullable UUID beastId) {
         mob.getPersistentData().putUUID(KEY_OWNER, owner.getUUID());
-        mob.setGlowingTag(true);
+        // O brilho vanilla seria visto por todos de qualquer distância: o contorno é o privado (ver updateGlow). Também
+        // apaga o brilho que um orbe antigo tenha salvo no mob.
+        mob.setGlowingTag(false);
         mob.setCanPickUpLoot(false);
         mob.setPersistenceRequired();
         // Enderman espectral sempre de mãos vazias (também limpa orbes capturados antes dessa regra)
@@ -355,6 +365,29 @@ public final class Spectres {
                         1, mob.getBbWidth() / 3, mob.getBbHeight() / 3, mob.getBbWidth() / 3, 0.01);
             }
         }
+        updateGlow(event.getServer());
+    }
+
+    // Quem cada jogador vê brilhando: os próprios espectros sempre, os dos outros só a até GLOW_RANGE blocos
+    private static void updateGlow(MinecraftServer server) {
+        double rangeSqr = GLOW_RANGE * GLOW_RANGE;
+        for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
+            List<Mob> seen = new ArrayList<>();
+            for (Spectre spectre : ACTIVE.values()) {
+                Mob mob = spectre.mob();
+                if (mob.level() == viewer.level()
+                        && (spectre.owner() == viewer || mob.distanceToSqr(viewer) <= rangeSqr)) {
+                    seen.add(mob);
+                }
+            }
+            GLOW.show(viewer, seen);
+            GLOW.tick(viewer, viewer.level().getGameTime());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        GLOW.forget(event.getEntity().getUUID());
     }
 
     @SubscribeEvent

@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.phantomfantasia;
 
 import com.drigohhh.megusmporigins.ygvar.YgvarRestriction;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.abysswalker.TheHollow;
 import com.drigohhh.megusmporigins.entity.phantomfantasia.PsychosisBodyEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -209,7 +210,8 @@ public final class Psychosis {
     }
 
     private static void teleport(ServerPlayer player, ServerLevel level, Vec3 pos, float yRot, float xRot) {
-        player.teleportTo(level, pos.x, pos.y, pos.z, yRot, xRot);
+        // Também de dentro do The Hollow, que só deixa sair para o Overworld
+        TheHollow.leaveFreely(() -> player.teleportTo(level, pos.x, pos.y, pos.z, yRot, xRot));
         player.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;
         player.resetFallDistance();

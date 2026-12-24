@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.abysswalker;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -9,6 +10,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundInitializeBorderPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -33,6 +35,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.CommandEvent;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -56,6 +59,8 @@ import java.util.UUID;
 // - a fenda do Riftwalk traz o jogador para cá (bringIn), na frente do Ponto Zero;
 // - no Ponto Zero (0, -7, 0), 1 bloco acima do chão, um portal que nunca fecha devolve o jogador para onde ele estava antes de entrar,
 //   gravado no instante em que ele viaja para cá (por qualquer meio: fenda, comando etc.).
+// - de dentro do cubo só se sai para o Overworld (spells, itens, portais e mods para outras dimensões são cancelados);
+//   o portal do Ponto Zero ainda devolve a quem veio do Nether ou do End, e comandos de OP continuam livres.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class TheHollow {
     public static final ResourceKey<Level> LEVEL =
@@ -74,6 +79,13 @@ public final class TheHollow {
     // sufoca num bloco
     private static final Map<UUID, Vec3> LAST_SAFE = new HashMap<>();
     private static final Map<UUID, Integer> STUCK_TICKS = new HashMap<>();
+    // Aviso de saída bloqueada no máximo a cada 2s por jogador (um portal tenta de novo a cada tick)
+    private static final int DENY_MESSAGE_INTERVAL = 40;
+    private static final Map<UUID, Long> LAST_DENY = new HashMap<>();
+    // A viagem que o próprio Hollow está fazendo (portal do Ponto Zero, fenda) e o tick em que um comando de OP rodou:
+    // essas saídas não são bloqueadas
+    private static boolean ownTravel;
+    private static int commandFreeUntil = Integer.MIN_VALUE;
 
     // Portal do Ponto Zero: centro do bloco (0, -7, 0), com a base 1 bloco acima da bedrock (em y = -8): sobra a
     // camada y = -9 livre para o jogador colocar o piso que quiser embaixo dele.
@@ -267,6 +279,7 @@ public final class TheHollow {
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         LAST_SAFE.remove(event.getEntity().getUUID());
         STUCK_TICKS.remove(event.getEntity().getUUID());
+        LAST_DENY.remove(event.getEntity().getUUID());
     }
 
     // Só mexe no valor se ele passou do limite mais que a folga
@@ -291,6 +304,45 @@ public final class TheHollow {
         }
         player.setData(AbysswalkerRegistry.RETURN_POINT,
                 new ReturnPoint(player.level().dimension(), player.position(), player.getYRot(), player.getXRot()));
+    }
+
+    // De dentro do cubo só dá para ir ao Overworld: qualquer outra dimensão é cancelada, menos pelo portal do Ponto Zero
+    // (que devolve ao ponto de retorno, mesmo no Nether ou no End) e por comandos de OP
+    @SubscribeEvent
+    public static void onLeave(EntityTravelToDimensionEvent event) {
+        if (event.isCanceled() || ownTravel || !(event.getEntity() instanceof ServerPlayer player)
+                || !isHollow(player.level()) || event.getDimension() == Level.OVERWORLD || event.getDimension() == LEVEL
+                || player.server.getTickCount() <= commandFreeUntil) {
+            return;
+        }
+        event.setCanceled(true);
+        long now = player.level().getGameTime();
+        Long last = LAST_DENY.get(player.getUUID());
+        if (last == null || now - last >= DENY_MESSAGE_INTERVAL) {
+            LAST_DENY.put(player.getUUID(), now);
+            player.displayClientMessage(Component.literal("Do The Hollow só se sai para o Overworld.")
+                    .withStyle(ChatFormatting.DARK_PURPLE), true);
+        }
+    }
+
+    // Viagem que não é bloqueada mesmo saindo do cubo: a do próprio Hollow e as forçadas de outras mecânicas do mod,
+    // que levam e depois devolvem o jogador (Psicose, Repatriação, o coração do Pinóquio)
+    public static void leaveFreely(Runnable travel) {
+        boolean was = ownTravel;
+        ownTravel = true;
+        try {
+            travel.run();
+        } finally {
+            ownTravel = was;
+        }
+    }
+
+    // Comando de OP: libera as viagens deste tick (o comando roda logo depois do evento)
+    @SubscribeEvent
+    public static void onCommand(CommandEvent event) {
+        if (event.getParseResults().getContext().getSource().hasPermission(2)) {
+            commandFreeUntil = event.getParseResults().getContext().getSource().getServer().getTickCount();
+        }
     }
 
     @SubscribeEvent
@@ -385,7 +437,7 @@ public final class TheHollow {
         from.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.6f);
 
-        player.teleportTo(target, destination.x, destination.y, destination.z, yRot, xRot);
+        leaveFreely(() -> player.teleportTo(target, destination.x, destination.y, destination.z, yRot, xRot));
         player.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;
         player.resetFallDistance();
