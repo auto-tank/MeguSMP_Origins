@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.abysswalker;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
+import com.drigohhh.megusmporigins.util.SafeSlots;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -38,7 +39,7 @@ public final class VoidKeyCrafting {
         boolean cleared = false;
         for (Slot slot : menu.slots) {
             if ((slot instanceof ResultSlot || slot.container instanceof ResultContainer)
-                    && slot.getItem().is(AbysswalkerRegistry.VOID_KEY.get())) {
+                    && SafeSlots.item(slot).is(AbysswalkerRegistry.VOID_KEY.get())) {
                 slot.set(ItemStack.EMPTY);
                 cleared = true;
             }

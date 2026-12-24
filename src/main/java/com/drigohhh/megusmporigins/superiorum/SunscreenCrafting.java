@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.superiorum;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
+import com.drigohhh.megusmporigins.util.SafeSlots;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ResultContainer;
@@ -32,7 +33,7 @@ public final class SunscreenCrafting {
         boolean cleared = false;
         for (Slot slot : menu.slots) {
             if ((slot instanceof ResultSlot || slot.container instanceof ResultContainer)
-                    && slot.getItem().is(SuperiorUmRegistry.SUNSCREEN.get())) {
+                    && SafeSlots.item(slot).is(SuperiorUmRegistry.SUNSCREEN.get())) {
                 slot.set(ItemStack.EMPTY);
                 cleared = true;
             }

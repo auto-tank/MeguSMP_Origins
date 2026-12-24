@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.abysswalker.client;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.abysswalker.VoidKeyCrafting;
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
+import com.drigohhh.megusmporigins.util.SafeSlots;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
@@ -31,7 +32,7 @@ public final class VoidKeyClient {
         }
         for (Slot slot : screen.getMenu().slots) {
             if ((slot instanceof ResultSlot || slot.container instanceof ResultContainer)
-                    && slot.getItem().is(AbysswalkerRegistry.VOID_KEY.get())) {
+                    && SafeSlots.item(slot).is(AbysswalkerRegistry.VOID_KEY.get())) {
                 slot.set(ItemStack.EMPTY);
             }
         }
