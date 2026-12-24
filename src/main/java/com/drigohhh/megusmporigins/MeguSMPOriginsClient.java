@@ -18,6 +18,7 @@ import com.drigohhh.megusmporigins.registry.tests.TestEntities;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.megusmporigins.tecelao.client.IllusionCloneRenderer;
 import com.drigohhh.megusmporigins.weaponmaster.client.ThrownWeaponRenderer;
+import com.drigohhh.megusmporigins.util.SafeSlots;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -103,7 +104,7 @@ public class MeguSMPOriginsClient {
     public static void onContainerForeground(ContainerScreenEvent.Render.Foreground event) {
         GuiGraphics graphics = event.getGuiGraphics();
         for (Slot slot : event.getContainerScreen().getMenu().slots) {
-            if (slot.isActive() && slot.getItem().has(MonarcaRegistry.IN_FIELD.get())) {
+            if (slot.isActive() && SafeSlots.item(slot).has(MonarcaRegistry.IN_FIELD.get())) {
                 graphics.pose().pushPose();
                 graphics.pose().translate(0, 0, 300);
                 graphics.renderOutline(slot.x - 1, slot.y - 1, 18, 18, 0xFFFFFFFF);

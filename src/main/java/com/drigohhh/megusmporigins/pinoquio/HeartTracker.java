@@ -7,6 +7,7 @@ import com.drigohhh.megusmporigins.item.pinoquio.HeartOwner;
 import com.drigohhh.megusmporigins.pinoquio.HeartRecords.Record;
 import com.drigohhh.megusmporigins.pinoquio.HeartRecords.Where;
 import com.drigohhh.megusmporigins.registry.pinoquio.PinoquioRegistry;
+import com.drigohhh.megusmporigins.util.SafeSlots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -224,10 +225,10 @@ public final class HeartTracker {
                 }
             }
             for (Slot slot : menu.slots) {
-                if (slot.container == player.getInventory() || !isHeart(slot.getItem())) {
+                if (slot.container == player.getInventory() || !isHeart(SafeSlots.item(slot))) {
                     continue;
                 }
-                Record record = recordOf(server, slot.getItem());
+                Record record = recordOf(server, SafeSlots.item(slot));
                 if (record == null) {
                     slot.set(ItemStack.EMPTY);
                     crumble(player.serverLevel(), player.position());
@@ -271,7 +272,7 @@ public final class HeartTracker {
             return true;
         }
         for (Slot slot : menu.slots) {
-            if (isCurrent(slot.getItem(), record)) {
+            if (isCurrent(SafeSlots.item(slot), record)) {
                 return true;
             }
         }
@@ -286,10 +287,10 @@ public final class HeartTracker {
             return;
         }
         for (Slot slot : event.getContainer().slots) {
-            if (slot.container == player.getInventory() || !isHeart(slot.getItem())) {
+            if (slot.container == player.getInventory() || !isHeart(SafeSlots.item(slot))) {
                 continue;
             }
-            Record record = recordOf(player.server, slot.getItem());
+            Record record = recordOf(player.server, SafeSlots.item(slot));
             BlockPos pos = record == null ? null : containerPos(slot.container, player);
             if (pos != null) {
                 setContainer(player, record, pos);
@@ -378,7 +379,7 @@ public final class HeartTracker {
             menu.setCarried(ItemStack.EMPTY);
         }
         for (Slot slot : menu.slots) {
-            if (isHeartOf(slot.getItem(), owner)) {
+            if (isHeartOf(SafeSlots.item(slot), owner)) {
                 slot.set(ItemStack.EMPTY);
             }
         }
