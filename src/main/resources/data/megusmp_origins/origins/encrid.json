@@ -3,7 +3,8 @@
   "powers": [
     "megusmp_origins:encrid/ecolocalizacao_sismica",
     "megusmp_origins:encrid/filho_das_profundezas",
-    "megusmp_origins:encrid/olhos_de_quartzo"
+    "megusmp_origins:encrid/olhos_de_quartzo",
+    "megusmp_origins:ygvar/espaco_do_cristal"
   ],
   "icon": {
     "id": "minecraft:amethyst_cluster"

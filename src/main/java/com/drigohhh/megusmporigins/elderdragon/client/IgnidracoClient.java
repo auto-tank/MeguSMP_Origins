@@ -156,16 +156,7 @@ public final class IgnidracoClient {
         GuiGraphics graphics = event.getGuiGraphics();
         int x = screen.getGuiLeft() + INV_SLOT_X;
         int y = screen.getGuiTop() + INV_SLOT_Y;
-        // Um painel pequeno, como os do vanilla, com um espaço de item dentro
-        graphics.fill(x - 4, y - 4, x + 20, y + 20, 0xFF000000);
-        graphics.fill(x - 3, y - 3, x + 19, y + 19, 0xFFC6C6C6);
-        graphics.fill(x - 3, y - 3, x + 18, y - 2, 0xFFFFFFFF);
-        graphics.fill(x - 3, y - 3, x - 2, y + 18, 0xFFFFFFFF);
-        graphics.fill(x - 2, y + 18, x + 19, y + 19, 0xFF555555);
-        graphics.fill(x + 18, y - 2, x + 19, y + 19, 0xFF555555);
-        graphics.fill(x - 1, y - 1, x + 17, y + 17, 0xFF373737);
-        graphics.fill(x, y, x + 17, y + 17, 0xFFFFFFFF);
-        graphics.fill(x, y, x + 16, y + 16, 0xFF8B8B8B);
+        drawSlotPanel(graphics, x, y);
         renderSlot(graphics, x, y, minecraft, minecraft.getTimer());
         if (isOverSlot(screen, event.getMouseX(), event.getMouseY())) {
             graphics.pose().pushPose();
@@ -176,6 +167,20 @@ public final class IgnidracoClient {
                 graphics.renderTooltip(minecraft.font, IgnidracoView.spear(), event.getMouseX(), event.getMouseY());
             }
         }
+    }
+
+    // Um painel pequeno, como os do vanilla, com um espaço de item dentro (x, y = canto do item). Também usado pelo
+    // espaço do Cristal de Ygvar (YgvarSlotClient), logo abaixo deste
+    public static void drawSlotPanel(GuiGraphics graphics, int x, int y) {
+        graphics.fill(x - 4, y - 4, x + 20, y + 20, 0xFF000000);
+        graphics.fill(x - 3, y - 3, x + 19, y + 19, 0xFFC6C6C6);
+        graphics.fill(x - 3, y - 3, x + 18, y - 2, 0xFFFFFFFF);
+        graphics.fill(x - 3, y - 3, x - 2, y + 18, 0xFFFFFFFF);
+        graphics.fill(x - 2, y + 18, x + 19, y + 19, 0xFF555555);
+        graphics.fill(x + 18, y - 2, x + 19, y + 19, 0xFF555555);
+        graphics.fill(x - 1, y - 1, x + 17, y + 17, 0xFF373737);
+        graphics.fill(x, y, x + 17, y + 17, 0xFFFFFFFF);
+        graphics.fill(x, y, x + 16, y + 16, 0xFF8B8B8B);
     }
 
     @SubscribeEvent
