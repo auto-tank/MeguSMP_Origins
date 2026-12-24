@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.ygvar;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.anjo.Angels;
 import com.drigohhh.megusmporigins.network.YgvarSlotSyncPayload;
 import com.drigohhh.megusmporigins.registry.itens.ItensRegistry;
 import com.drigohhh.megusmporigins.registry.ygvar.YgvarRegistry;
@@ -31,6 +32,8 @@ import java.util.UUID;
 //   Corpse. Um que aparecer no inventário, no cursor ou nas grades temporárias passa para o espaço no mesmo tick. Com
 //   o espaço cheio, o que sobra cai no chão (e cristal no chão não é pego).
 // - Clique no espaço (tela do inventário): solta 1 cristal no chão; Shift + clique solta todos (YgvarSlotClickPayload).
+// - Os Anjos e quem está no criativo com OP (com ygvarIgnorarCriativoOp ligada) podem segurar o cristal como item normal:
+//   os soltos não são puxados para o espaço e pegar do chão vai para o inventário. O que já está no espaço fica lá.
 // - Morte: os cristais caem como o resto do inventário (vão para o corpo do Corpse); com keepInventory ficam no espaço.
 // - Perdeu a origin: depois de 5s sem o atributo, o que estava no espaço vai para o inventário (ou cai no chão).
 // - A regra de chegada (YgvarRestriction) conta o espaço junto com o resto do que o jogador tem.
@@ -114,6 +117,12 @@ public final class YgvarSlot {
         return removed;
     }
 
+    // Pode segurar o cristal como item normal (os soltos não vão para o espaço): Anjos e criativo de OP
+    public static boolean canHoldLoose(ServerPlayer player) {
+        return Angels.isAngel(player)
+                || (YgvarConfig.ignoreCreativeOp() && player.isCreative() && player.hasPermissions(2));
+    }
+
     // ===== Por dentro =====
 
     static boolean isCrystal(ItemStack stack) {
@@ -151,7 +160,9 @@ public final class YgvarSlot {
         UUID id = player.getUUID();
         if (hasSlot(player)) {
             NO_SLOT_TICKS.remove(id);
-            absorb(player);
+            if (!canHoldLoose(player)) {
+                absorb(player);
+            }
         } else if (count(player) <= 0) {
             NO_SLOT_TICKS.remove(id);
         } else if (NO_SLOT_TICKS.merge(id, 1, Integer::sum) >= LOST_SLOT_TICKS) {
@@ -201,7 +212,7 @@ public final class YgvarSlot {
     // vanilla (tempo para pegar e item reservado a outro jogador)
     @SubscribeEvent
     public static void onPickup(ItemEntityPickupEvent.Pre event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player) || !hasSlot(player)) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || !hasSlot(player) || canHoldLoose(player)) {
             return;
         }
         ItemEntity item = event.getItemEntity();

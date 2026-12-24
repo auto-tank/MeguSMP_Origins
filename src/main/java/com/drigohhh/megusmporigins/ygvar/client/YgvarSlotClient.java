@@ -10,6 +10,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -28,7 +30,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 // O espaço do Cristal de Ygvar na tela do inventário (ver YgvarSlot): à esquerda do painel, logo abaixo do espaço da
-// Ignidraco (o mesmo painel, IgnidracoClient.drawSlotPanel), e some com o livro de receitas aberto, como ele. Vazio, o
+// Ignidraco (o mesmo painel, IgnidracoClient.drawSlotPanel), e some com o livro de receitas aberto, como ele. No
+// criativo, aparece na aba do inventário (a do baú), no mesmo lugar em relação ao painel. Vazio, o
 // cristal aparece apagado. Clique solta 1 cristal; Shift + clique solta todos; Q com o mouse em cima solta 1 e Ctrl + Q
 // todos (YgvarSlotClickPayload). Só aparece para quem tem o atributo megusmp_origins:ygvar_slot (tem origin).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
@@ -53,11 +56,9 @@ public final class YgvarSlotClient {
 
     @SubscribeEvent
     public static void onScreenRender(ScreenEvent.Render.Post event) {
-        if (!(event.getScreen() instanceof InventoryScreen screen) || screen.getRecipeBookComponent().isVisible()) {
-            return;
-        }
+        AbstractContainerScreen<?> screen = slotScreen(event.getScreen());
         Minecraft minecraft = Minecraft.getInstance();
-        if (!showSlot(minecraft.player)) {
+        if (screen == null || !showSlot(minecraft.player)) {
             return;
         }
         GuiGraphics graphics = event.getGuiGraphics();
@@ -99,8 +100,8 @@ public final class YgvarSlotClient {
 
     @SubscribeEvent
     public static void onMouseClick(ScreenEvent.MouseButtonPressed.Pre event) {
-        if (!(event.getScreen() instanceof InventoryScreen screen) || screen.getRecipeBookComponent().isVisible()
-                || event.getButton() != 0 || !showSlot(Minecraft.getInstance().player)
+        AbstractContainerScreen<?> screen = slotScreen(event.getScreen());
+        if (screen == null || event.getButton() != 0 || !showSlot(Minecraft.getInstance().player)
                 || !isOverSlot(screen, event.getMouseX(), event.getMouseY())) {
             return;
         }
@@ -114,8 +115,8 @@ public final class YgvarSlotClient {
     @SubscribeEvent
     public static void onKeyPressed(ScreenEvent.KeyPressed.Pre event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!(event.getScreen() instanceof InventoryScreen screen) || screen.getRecipeBookComponent().isVisible()
-                || !minecraft.options.keyDrop.matches(event.getKeyCode(), event.getScanCode())
+        AbstractContainerScreen<?> screen = slotScreen(event.getScreen());
+        if (screen == null || !minecraft.options.keyDrop.matches(event.getKeyCode(), event.getScanCode())
                 || !showSlot(minecraft.player)) {
             return;
         }
@@ -140,7 +141,19 @@ public final class YgvarSlotClient {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
     }
 
-    private static boolean isOverSlot(InventoryScreen screen, double mouseX, double mouseY) {
+    // A tela em que o espaço aparece: o inventário (sem o livro de receitas aberto) ou a aba do inventário do criativo
+    @Nullable
+    private static AbstractContainerScreen<?> slotScreen(Screen screen) {
+        if (screen instanceof InventoryScreen inventory) {
+            return inventory.getRecipeBookComponent().isVisible() ? null : inventory;
+        }
+        if (screen instanceof CreativeModeInventoryScreen creative) {
+            return creative.isInventoryOpen() ? creative : null;
+        }
+        return null;
+    }
+
+    private static boolean isOverSlot(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
         int x = screen.getGuiLeft() + INV_SLOT_X;
         int y = screen.getGuiTop() + INV_SLOT_Y;
         return mouseX >= x - 1 && mouseX < x + 17 && mouseY >= y - 1 && mouseY < y + 17;
