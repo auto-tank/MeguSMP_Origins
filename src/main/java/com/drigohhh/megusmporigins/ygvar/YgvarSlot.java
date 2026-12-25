@@ -7,6 +7,8 @@ import com.drigohhh.megusmporigins.registry.itens.ItensRegistry;
 import com.drigohhh.megusmporigins.registry.ygvar.YgvarRegistry;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -266,6 +268,26 @@ public final class YgvarSlot {
         int count = count(event.getOriginal());
         if (count > 0) {
             event.getEntity().setData(YgvarRegistry.SLOT_COUNT, count);
+        }
+        if (!event.isWasDeath()) {
+            keepSlotAttribute(event.getOriginal(), event.getEntity());
+        }
+    }
+
+    // Voltar do End (créditos) troca o corpo sem morte, e o vanilla só copia os valores base dos atributos, não os
+    // modificadores: o corpo novo nascia sem o modificador do espaço (que vem do power do NeoOrigins) até um relog ou
+    // uma troca de dimensão, e nesse meio tempo o jogador pegava cristais no inventário. Aqui o modificador passa para o
+    // corpo novo junto; o NeoOrigins vê que ele já está lá e não aplica de novo
+    private static void keepSlotAttribute(Player original, Player clone) {
+        AttributeInstance from = original.getAttribute(YgvarRegistry.YGVAR_SLOT);
+        AttributeInstance to = clone.getAttribute(YgvarRegistry.YGVAR_SLOT);
+        if (from == null || to == null) {
+            return;
+        }
+        for (AttributeModifier modifier : from.getModifiers()) {
+            if (to.getModifier(modifier.id()) == null) {
+                to.addPermanentModifier(modifier);
+            }
         }
     }
 
