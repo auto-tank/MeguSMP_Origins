@@ -171,6 +171,7 @@
   "attribute.megusmp_origins.dragon_fragment_flags": "Dragon Fragment State",
   "entity.megusmp_origins.purple_fireball": "Purple Fireball",
   "entity.megusmp_origins.claw_grip": "Dragon Claws",
+  "entity.megusmp_origins.sea_seat": "Megalodon Seat",
   "death.attack.megusmp_origins.purple_flame": "%1$s was consumed by %2$s's purple flames",
   "death.attack.megusmp_origins.purple_flame.item": "%1$s was consumed by %2$s's purple flames",
   "death.attack.megusmp_origins.purple_flame.player": "%1$s was consumed by purple flames while fighting %2$s",

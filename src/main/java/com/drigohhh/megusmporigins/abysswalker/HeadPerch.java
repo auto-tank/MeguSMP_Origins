@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.abysswalker;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.compat.FtbTeamsCompat;
+import com.drigohhh.megusmporigins.megalodon.Megalodon;
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
 import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -60,15 +61,21 @@ public final class HeadPerch {
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
         if (rider.startRiding(carrier, true)) {
-            GRACE.put(rider.getUUID(), rider.tickCount + GRACE_TICKS);
+            holdShift(rider);
             syncCarrier(carrier);
         }
+    }
+
+    // Quem acabou de subir agachado (aqui ou nos lugares do Megalodon, SeaPassengers) não desce pelo mesmo Shift: a
+    // descida pelo Shift fica segurada até ele soltar (no máximo GRACE_TICKS)
+    public static void holdShift(ServerPlayer rider) {
+        GRACE.put(rider.getUUID(), rider.tickCount + GRACE_TICKS);
     }
 
     private static boolean canPerch(ServerPlayer rider, ServerPlayer carrier) {
         return rider != carrier && canRideHeads(rider)
                 && !rider.isSpectator() && !carrier.isSpectator() && !carrier.isSleeping()
-                && !rider.isPassenger() && carrier.getPassengers().isEmpty()
+                && !rider.isPassenger() && carrier.getPassengers().isEmpty() && !Megalodon.isMegalodon(carrier)
                 && FtbTeamsCompat.sameTeam(rider.getUUID(), carrier.getUUID());
     }
 
@@ -80,13 +87,13 @@ public final class HeadPerch {
     // O Shift de subir não derruba; as outras descidas (morte, teleporte, sair do time) passam
     @SubscribeEvent
     public static void onMount(EntityMountEvent event) {
-        if (!event.isDismounting() || !(event.getEntityMounting() instanceof ServerPlayer rider)
-                || !(event.getEntityBeingMounted() instanceof ServerPlayer carrier)) {
+        if (!event.isDismounting() || !(event.getEntityMounting() instanceof ServerPlayer rider)) {
             return;
         }
+        Entity vehicle = event.getEntityBeingMounted();
         Integer until = GRACE.get(rider.getUUID());
-        if (until != null && rider.tickCount <= until && rider.isShiftKeyDown() && rider.isAlive() && carrier.isAlive()
-                && !carrier.isRemoved()) {
+        if (until != null && vehicle != null && rider.tickCount <= until && rider.isShiftKeyDown() && rider.isAlive()
+                && vehicle.isAlive() && !vehicle.isRemoved()) {
             event.setCanceled(true);
         }
     }

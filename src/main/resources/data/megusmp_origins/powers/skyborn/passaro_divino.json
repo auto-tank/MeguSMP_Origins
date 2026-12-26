@@ -3,5 +3,5 @@
   "render_elytra": "always",
   "texture_location": "megusmp_origins:textures/entity/white_elytra.png",
   "name": "Pássaro Divino",
-  "description": "\"Seu ninho é os céus.\" Você tem asas brancas sempre nas costas, como uma elytra que nunca sai (nem com armadura) e nunca quebra."
+  "description": "\"Seu ninho é os céus.\" Você tem asas brancas sempre nas costas, como uma elytra que nunca sai (nem com armadura) e nunca quebra. Você leva 40% menos dano de queda. Voando, cada bloco voado dá impulso à maça: acertar alguém com ela no voo vira o golpe de queda da maça (1 bloco de queda a cada 5 voados, até 25), fecha as asas e a queda seguinte não dá dano."
 }

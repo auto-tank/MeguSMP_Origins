@@ -171,6 +171,7 @@
   "attribute.megusmp_origins.dragon_fragment_flags": "Estado do Fragmento de Dragão",
   "entity.megusmp_origins.purple_fireball": "Bola de Fogo Roxa",
   "entity.megusmp_origins.claw_grip": "Garras do Dragão",
+  "entity.megusmp_origins.sea_seat": "Lugar no Megalodon",
   "death.attack.megusmp_origins.purple_flame": "%1$s foi consumido pelas chamas roxas de %2$s",
   "death.attack.megusmp_origins.purple_flame.item": "%1$s foi consumido pelas chamas roxas de %2$s",
   "death.attack.megusmp_origins.purple_flame.player": "%1$s foi consumido por chamas roxas enquanto lutava contra %2$s",
