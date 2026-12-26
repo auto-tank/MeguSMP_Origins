@@ -1,0 +1,8 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "megusmp_origins:magic_immunity",
+  "amount": 1.0,
+  "operation": "add_value",
+  "name": "Anulação Mágica",
+  "description": "\"Feitiço nenhum fere o que não pertence a este mundo.\" Você não perde vida para o dano de magias: o golpe ainda te acerta e te empurra, mas o dano é anulado."
+}
