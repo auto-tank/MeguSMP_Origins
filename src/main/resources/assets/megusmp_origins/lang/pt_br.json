@@ -208,6 +208,7 @@
   "attribute.megusmp_origins.angel": "Anjo",
   "attribute.megusmp_origins.construct": "Construto",
   "attribute.megusmp_origins.magic_immunity": "Anulação Mágica",
+  "attribute.megusmp_origins.magic_resistance": "Resistência Mágica",
   "entity.megusmp_origins.construct_statue": "Estátua do Construto",
   "message.megusmp_origins.construct.cant_eat": "Seu corpo artificial só aceita a fruta do seu Deus",
   "attribute.megusmp_origins.megalodon": "Megalodon",

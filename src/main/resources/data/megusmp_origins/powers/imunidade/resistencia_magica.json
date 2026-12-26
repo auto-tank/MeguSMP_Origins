@@ -1,0 +1,7 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "megusmp_origins:magic_resistance",
+  "amount": 0.3,
+  "operation": "add_value",
+  "hidden": true
+}

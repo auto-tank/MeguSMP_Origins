@@ -12,7 +12,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 // Imunidades que servem a qualquer origin (imunidade/MagicImmunity):
 // - o atributo megusmp_origins:magic_immunity, 1 = anula o dano mágico das spells. Vem do power
-//   megusmp_origins:imunidade/anulacao_magica, que é só pôr na lista de powers de uma origin
+//   megusmp_origins:imunidade/anulacao_magica, que é só pôr na lista de powers de uma origin;
+// - o atributo megusmp_origins:magic_resistance, a fração do dano mágico das spells que é cortada (todas as origins: 30%)
 public final class ImunidadeRegistry {
     public static final DeferredRegister<Attribute> ATTRIBUTES =
             DeferredRegister.create(Registries.ATTRIBUTE, MeguSMPOrigins.MODID);
@@ -20,6 +21,13 @@ public final class ImunidadeRegistry {
     public static final DeferredHolder<Attribute, Attribute> MAGIC_IMMUNITY = ATTRIBUTES.register(
             "magic_immunity",
             () -> new RangedAttribute("attribute.megusmp_origins.magic_immunity", 0.0, 0.0, 1.0).setSyncable(true)
+    );
+
+    // Quanto do dano mágico das spells é cortado (0.3 = 30%). Vem do power oculto megusmp_origins:imunidade/resistencia_magica,
+    // que está em todas as origins (o nerf base das magias); somado se uma origin der mais
+    public static final DeferredHolder<Attribute, Attribute> MAGIC_RESISTANCE = ATTRIBUTES.register(
+            "magic_resistance",
+            () -> new RangedAttribute("attribute.megusmp_origins.magic_resistance", 0.0, 0.0, 1.0)
     );
 
     private ImunidadeRegistry() {}
@@ -31,5 +39,6 @@ public final class ImunidadeRegistry {
 
     private static void onAttributeModification(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, MAGIC_IMMUNITY);
+        event.add(EntityType.PLAYER, MAGIC_RESISTANCE);
     }
 }

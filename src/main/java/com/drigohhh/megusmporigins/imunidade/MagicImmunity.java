@@ -18,6 +18,8 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 // invencibilidade, mas o dano vira 0. Zerado já na entrada (e não no LivingDamageEvent), então também não gasta
 // absorção nem durabilidade da armadura. Os efeitos que a spell aplica à parte (lentidão, fogo, congelamento...) não
 // são dano e continuam valendo.
+// Resistência mágica (power oculto megusmp_origins:imunidade/resistencia_magica, em todas as origins): o nerf base das
+// magias. Corta a fração do atributo magic_resistance (30%) do mesmo dano. Quem tem a Anulação não precisa dela.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class MagicImmunity {
     public static final TagKey<DamageType> MAGIC_DAMAGE = TagKey.create(Registries.DAMAGE_TYPE,
@@ -29,11 +31,24 @@ public final class MagicImmunity {
         return player.getAttributeValue(ImunidadeRegistry.MAGIC_IMMUNITY) > 0.5;
     }
 
+    // Fração do dano mágico das spells que o jogador corta (0 a 1)
+    public static double resistance(Player player) {
+        return Math.min(1.0, Math.max(0.0, player.getAttributeValue(ImunidadeRegistry.MAGIC_RESISTANCE)));
+    }
+
     // LOWEST: depois de qualquer outro ajuste no dano que chega
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (event.getEntity() instanceof Player player && event.getSource().is(MAGIC_DAMAGE) && isImmune(player)) {
+        if (!(event.getEntity() instanceof Player player) || !event.getSource().is(MAGIC_DAMAGE)) {
+            return;
+        }
+        if (isImmune(player)) {
             event.setAmount(0.0f);
+            return;
+        }
+        double resistance = resistance(player);
+        if (resistance > 0.0) {
+            event.setAmount((float) (event.getAmount() * (1.0 - resistance)));
         }
     }
 }
