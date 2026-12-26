@@ -1,11 +1,11 @@
 {
   "type": "neoorigins:multiple",
   "name": "Lua Superior",
-  "description": "\"A primeira entre as luas.\" Seu corpo de demônio tem 30 corações.",
+  "description": "\"A primeira entre as luas.\" Seu corpo de demônio tem 40 corações.",
   "health": {
     "type": "neoorigins:attribute_modifier",
     "attribute": "minecraft:generic.max_health",
-    "amount": 20.0,
+    "amount": 40.0,
     "operation": "add_value",
     "hidden": true
   }
