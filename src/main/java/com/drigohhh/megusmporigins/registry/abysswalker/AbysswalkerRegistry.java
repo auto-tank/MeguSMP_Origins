@@ -67,6 +67,13 @@ public class AbysswalkerRegistry {
             () -> new RangedAttribute("attribute.megusmp_origins.veil_fuel", 0.0, 0.0, VEIL_FUEL_CAP).setSyncable(true)
     );
 
+    // 1 = pode subir na cabeça de um aliado (abysswalker/HeadPerch). Vem do power abysswalker/carona; serve a qualquer
+    // origin que ganhe esse power
+    public static final DeferredHolder<Attribute, Attribute> HEAD_PERCH = ATTRIBUTES.register(
+            "head_perch",
+            () -> new RangedAttribute("attribute.megusmp_origins.head_perch", 0.0, 0.0, 1.0)
+    );
+
     public static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(BuiltInRegistries.MOB_EFFECT, MeguSMPOrigins.MODID);
 
@@ -170,5 +177,6 @@ public class AbysswalkerRegistry {
     private static void onAttributeModification(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, ABYSSWALKER);
         event.add(EntityType.PLAYER, VEIL_FUEL);
+        event.add(EntityType.PLAYER, HEAD_PERCH);
     }
 }

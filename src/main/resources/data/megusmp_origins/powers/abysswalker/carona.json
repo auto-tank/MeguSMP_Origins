@@ -1,0 +1,8 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "megusmp_origins:head_perch",
+  "amount": 1.0,
+  "operation": "add_value",
+  "name": "Carona",
+  "description": "\"Pequeno o bastante para viajar nos ombros de quem confia nele.\" Agachado, clique direito de mão vazia num aliado do seu time para subir na cabeça dele; agache para descer. Lá em cima, quem te carrega não consegue te ferir."
+}

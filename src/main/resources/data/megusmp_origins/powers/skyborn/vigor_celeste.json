@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:multiple",
+  "name": "Vigor Celeste",
+  "description": "\"A luz do segundo sol sustenta o corpo de quem nasceu nos céus.\" Você tem 10 corações a mais.",
+  "health": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:generic.max_health",
+    "amount": 20.0,
+    "operation": "add_value",
+    "hidden": true
+  }
+}

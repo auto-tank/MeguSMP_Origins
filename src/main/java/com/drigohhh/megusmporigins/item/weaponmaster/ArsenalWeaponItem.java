@@ -95,6 +95,13 @@ public class ArsenalWeaponItem extends Item {
         return false;
     }
 
+    // Sem o brilho de encantamento, mesmo encantadas (os encantamentos continuam valendo). O componente
+    // enchantment_glint_override ainda manda: o menu do Blade Domain o usa para marcar a arma que está na mão
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return false;
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.megusmp_origins." + weapon.id + ".desc").withStyle(ChatFormatting.GRAY));

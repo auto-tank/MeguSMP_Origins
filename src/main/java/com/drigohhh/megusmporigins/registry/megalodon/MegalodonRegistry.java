@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.registry.megalodon;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.entity.megalodon.SeaSeatEntity;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -10,6 +11,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.neoforged.bus.api.IEventBus;
@@ -29,6 +31,20 @@ public class MegalodonRegistry {
             DeferredRegister.create(Registries.PARTICLE_TYPE, MeguSMPOrigins.MODID);
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MeguSMPOrigins.MODID);
+    public static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, MeguSMPOrigins.MODID);
+
+    // Um lugar nos ombros ou na cabeça do Megalodon (megalodon/SeaPassengers): invisível, segue o corpo dele e leva quem
+    // está sentado ali. Nunca é salvo com o mundo
+    public static final Supplier<EntityType<SeaSeatEntity>> SEA_SEAT = ENTITIES.register(
+            "sea_seat",
+            () -> EntityType.Builder.<SeaSeatEntity>of(SeaSeatEntity::new, MobCategory.MISC)
+                    .sized(0.2f, 0.1f)
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .noSave()
+                    .build("sea_seat")
+    );
 
     // 1 = é o Megalodon (o power marca dá o valor com neoorigins:attribute_modifier). Sincronizado: o cliente também
     // controla o ar dele (Megalodon.tickBreath)
@@ -55,6 +71,7 @@ public class MegalodonRegistry {
         ATTRIBUTES.register(modBus);
         PARTICLES.register(modBus);
         ATTACHMENTS.register(modBus);
+        ENTITIES.register(modBus);
         modBus.addListener(MegalodonRegistry::onAttributeModification);
     }
 

@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.phantomfantasia;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.compat.IronsSpellbooksCompat;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
@@ -396,10 +397,12 @@ public final class MindlessDungeon {
     // ===== O que quebra a conjuração =====
 
     // Um golpe de jogador (ou de um projétil dele) no Phantom Fantasia, em qualquer forma. HIGHEST: antes da Composição
-    // Fantasmagórica cancelar o dano (que vai para o espírito)
+    // Fantasmagórica cancelar o dano (que vai para o espírito). Um golpe que a Evasão ou o Manto Abissal do Iron's
+    // Spellbooks vão esquivar (mais tarde, no mesmo evento) não acerta, então não quebra nada
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer caster)) {
+        if (!(event.getEntity() instanceof ServerPlayer caster)
+                || IronsSpellbooksCompat.wouldEvade(caster, event.getSource())) {
             return;
         }
         Cast cast = CASTS.get(caster.getUUID());
