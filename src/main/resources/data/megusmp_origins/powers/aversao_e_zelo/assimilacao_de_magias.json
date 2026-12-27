@@ -1,0 +1,8 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "megusmp_origins:magic_assimilation",
+  "amount": 1.0,
+  "operation": "add_value",
+  "name": "Assimilação de Magias",
+  "description": "\"A Apatia não quer nada, e por isso engole tudo.\" Você não perde vida para o dano de magias: o golpe ainda te acerta e te empurra, mas o dano (já com a redução mágica) vira a mesma quantidade em corações de absorção, até 20 corações ao mesmo tempo. Eles somem quando você sai de combate. Suas próprias magias não contam."
+}

@@ -81,8 +81,17 @@ public final class InCombat {
         if (event.getNewDamage() <= 0 && event.getReduction(DamageContainer.Reduction.ABSORPTION) <= 0) {
             return;
         }
-        Entity attacker = attackerOf(event.getSource());
-        if (!(event.getEntity() instanceof ServerPlayer victim) || attacker == null || attacker == victim
+        if (event.getEntity() instanceof ServerPlayer victim) {
+            hit(victim, event.getSource());
+        }
+    }
+
+    // Conta um golpe em quem levou, com as mesmas regras de cima (fonte jogador ou mob hostil, fora do criativo e do
+    // espectador). Para golpes que de propósito chegam zerados mas ainda devem pôr em combate: a Assimilação de Magias
+    // (imunidade/MagicAssimilation) anula o dano mágico e o troca por absorção
+    public static void hit(ServerPlayer victim, DamageSource source) {
+        Entity attacker = attackerOf(source);
+        if (attacker == null || attacker == victim
                 || !(attacker instanceof Player || attacker instanceof Enemy) || victim.isCreative() || victim.isSpectator()) {
             return;
         }

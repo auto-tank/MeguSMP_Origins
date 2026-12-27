@@ -11,8 +11,11 @@ public enum SkillClock {
     // A Réplica de Ícarus
     ICARUS_FLIGHT(Items.ELYTRA, 1),
     ICARUS_KNOWLEDGE(Items.SPYGLASS, 2),
-    // Intérprete dos Ventos (a Queda é passiva: o relógio só mostra a recarga)
+    // Intérprete dos Ventos (a Queda é passiva: o relógio só mostra a recarga; no Evoluído, o We all float down here, só
+    // a recarga, e a Intervenção, a passiva: a barreira e depois a recarga)
     WIND_CUSHION(Items.WIND_CHARGE, 1),
+    FLOAT_DOWN(Items.SHULKER_SHELL, 1),
+    WIND_INTERVENTION(Items.BREEZE_ROD, 2),
     // Encrid
     SEISMIC_ECHO(Items.AMETHYST_SHARD, 1),
     // Aversão e Zelo (as correntes: ligadas enquanto presas no alvo, depois a recarga; e a Proteção de Corrente, a passiva)

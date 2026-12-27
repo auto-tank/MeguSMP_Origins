@@ -1,0 +1,8 @@
+{
+  "type": "neoorigins:attribute_modifier",
+  "attribute": "megusmp_origins:wind_intervention",
+  "amount": 1.0,
+  "operation": "add_value",
+  "name": "Intervenção",
+  "description": "\"O vento responde antes mesmo de você pensar.\" Sem você perceber, o ar te protege: o primeiro golpe de alguém (corpo a corpo, flecha, feitiço ou explosão) é anulado e uma barreira de ar se ergue à sua volta por 3s, anulando todo golpe de alguém enquanto dura. Cada golpe anulado solta uma rajada de wind charge de dentro de você e arremessa quem atacou para longe, esteja onde estiver. Queda, fogo, veneno e afogamento não ativam. Recarga: 30s depois que a barreira cai."
+}

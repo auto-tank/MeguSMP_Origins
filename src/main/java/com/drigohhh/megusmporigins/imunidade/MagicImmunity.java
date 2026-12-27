@@ -50,5 +50,7 @@ public final class MagicImmunity {
         if (resistance > 0.0) {
             event.setAmount((float) (event.getAmount() * (1.0 - resistance)));
         }
+        // Assimilação de Magias: o que sobrou depois do corte vira absorção (MagicAssimilation)
+        MagicAssimilation.absorb(event, player);
     }
 }
