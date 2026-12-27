@@ -27,11 +27,11 @@ import java.util.UUID;
 
 // Assimilação de Magias (power megusmp_origins:aversao_e_zelo/assimilacao_de_magias, no Aversão e Zelo Evoluído; serve
 // para qualquer origin que der o atributo megusmp_origins:magic_assimilation): o dano mágico das spells (a tag
-// megusmp_origins:dano_magico), já com o corte de 30% da resistência mágica, é anulado como na Anulação Mágica (o golpe
+// megusmp_origins:dano_magico), já com o corte de 50% da resistência mágica, é anulado como na Anulação Mágica (o golpe
 // ainda pisca, empurra e dá os frames de invencibilidade) e vira a mesma quantidade em corações de absorção.
 // - Teto: no máximo 40 de absorção (20 corações) vindos da passiva ao mesmo tempo; passou disso o dano é anulado, mas
 //   não vira mais coração. O que for gasto pode ser reposto por novas magias.
-// - As spells dele mesmo não contam (levam o dano normal, com o corte de 30%).
+// - As spells dele mesmo não contam (levam o dano normal, com o corte de 50%).
 // - Os corações ficam até ele sair de combate (InCombat). O golpe convertido chega zerado, então é aqui que ele conta
 //   para o combate. Se a fonte não põe em combate (sem dono, ou que não é jogador nem mob hostil), ficam 60s.
 // - Frames de invencibilidade: igual ao vanilla, um golpe dentro deles só converte o que passar do golpe anterior.

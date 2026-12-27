@@ -19,7 +19,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 // absorção nem durabilidade da armadura. Os efeitos que a spell aplica à parte (lentidão, fogo, congelamento...) não
 // são dano e continuam valendo.
 // Resistência mágica (power oculto megusmp_origins:imunidade/resistencia_magica, em todas as origins): o nerf base das
-// magias. Corta a fração do atributo magic_resistance (30%) do mesmo dano. Quem tem a Anulação não precisa dela.
+// magias. Corta a fração do atributo magic_resistance (50%) do mesmo dano. Quem tem a Anulação não precisa dela.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class MagicImmunity {
     public static final TagKey<DamageType> MAGIC_DAMAGE = TagKey.create(Registries.DAMAGE_TYPE,
