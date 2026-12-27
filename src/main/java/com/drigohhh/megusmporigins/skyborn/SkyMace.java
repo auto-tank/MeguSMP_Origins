@@ -2,11 +2,14 @@ package com.drigohhh.megusmporigins.skyborn;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -26,6 +29,9 @@ import java.util.UUID;
 //   o golpe de queda da maça do vanilla: o dano extra pela queda (e os encantamentos dela, como Densidade e Brecha), o
 //   empurrão em volta, o som e o quique. O voo acaba no golpe, e a queda seguinte não dá dano. Se ela já estiver
 //   mergulhando, vale a maior das duas quedas.
+// - Lentidão na Queda: com as asas abertas a elytra voa normal (o efeito prende a gravidade quase em zero e a elytra
+//   não mergulha nem ganha velocidade). O efeito fica guardado enquanto ela voa e volta, com o tempo que sobrou, ao
+//   fechar as asas ou pousar; o pouso com ele guardado não dá dano de queda.
 // Só no servidor.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class SkyMace {
@@ -44,6 +50,13 @@ public final class SkyMace {
     // Quem deu o golpe da maça voando: a próxima queda não dá dano
     private static final Set<UUID> SMASHED = new HashSet<>();
 
+    // A Lentidão na Queda guardada durante o voo: até que tick ela vale (INFINITE = sem fim) e como era
+    private record StoredSlowFall(long end, int amplifier, boolean ambient, boolean visible, boolean showIcon) {
+        static final long INFINITE = -1L;
+    }
+
+    private static final Map<UUID, StoredSlowFall> SLOW_FALL = new HashMap<>();
+
     private SkyMace() {}
 
     @SubscribeEvent
@@ -52,6 +65,7 @@ public final class SkyMace {
             return;
         }
         UUID id = player.getUUID();
+        tickSlowFall(player);
         if (!Skyborn.isSkyborn(player) || !player.isFallFlying()) {
             FLOWN.remove(id);
             LAST_POS.remove(id);
@@ -69,6 +83,45 @@ public final class SkyMace {
             if (step <= MAX_STEP) {
                 FLOWN.merge(id, step, Double::sum);
             }
+        }
+    }
+
+    // Voando, a Lentidão na Queda sai e fica guardada (se vier outra no meio do voo, vale a que durar mais); sem voar,
+    // ela volta com o tempo que sobrou
+    private static void tickSlowFall(ServerPlayer player) {
+        UUID id = player.getUUID();
+        long now = player.level().getGameTime();
+        if (Skyborn.isSkyborn(player) && player.isFallFlying() && player.isAlive()) {
+            MobEffectInstance effect = player.getEffect(MobEffects.SLOW_FALLING);
+            if (effect == null) {
+                return;
+            }
+            long end = effect.isInfiniteDuration() ? StoredSlowFall.INFINITE : now + effect.getDuration();
+            StoredSlowFall stored = SLOW_FALL.get(id);
+            if (stored == null || lasts(end, stored.end())) {
+                SLOW_FALL.put(id, new StoredSlowFall(end, effect.getAmplifier(), effect.isAmbient(), effect.isVisible(),
+                        effect.showIcon()));
+            }
+            player.removeEffect(MobEffects.SLOW_FALLING);
+            return;
+        }
+        restoreSlowFall(player);
+    }
+
+    private static boolean lasts(long end, long than) {
+        return than != StoredSlowFall.INFINITE && (end == StoredSlowFall.INFINITE || end > than);
+    }
+
+    private static void restoreSlowFall(ServerPlayer player) {
+        StoredSlowFall stored = SLOW_FALL.remove(player.getUUID());
+        if (stored == null) {
+            return;
+        }
+        int duration = stored.end() == StoredSlowFall.INFINITE ? MobEffectInstance.INFINITE_DURATION
+                : (int) (stored.end() - player.level().getGameTime());
+        if (duration == MobEffectInstance.INFINITE_DURATION || duration > 0) {
+            player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, duration, stored.amplifier(), stored.ambient(),
+                    stored.visible(), stored.showIcon()));
         }
     }
 
@@ -97,7 +150,8 @@ public final class SkyMace {
         if (!(event.getEntity() instanceof ServerPlayer player) || !Skyborn.isSkyborn(player)) {
             return;
         }
-        if (SMASHED.remove(player.getUUID())) {
+        // O golpe da maça no voo ou o pouso com a Lentidão na Queda guardada: sem dano
+        if (SMASHED.remove(player.getUUID()) | SLOW_FALL.containsKey(player.getUUID())) {
             event.setDamageMultiplier(0.0f);
             return;
         }
@@ -105,7 +159,18 @@ public final class SkyMace {
     }
 
     @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            SLOW_FALL.remove(player.getUUID());
+        }
+    }
+
+    // Antes de salvar o jogador: a Lentidão na Queda guardada volta para ele (não se perde ao sair voando)
+    @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            restoreSlowFall(player);
+        }
         UUID id = event.getEntity().getUUID();
         FLOWN.remove(id);
         LAST_POS.remove(id);
@@ -117,5 +182,6 @@ public final class SkyMace {
         FLOWN.clear();
         LAST_POS.clear();
         SMASHED.clear();
+        SLOW_FALL.clear();
     }
 }
