@@ -33,15 +33,32 @@ import java.util.UUID;
 // - Desce sozinho se sair do time de quem carrega ou se for sufocar (teto baixo: em cima de alguém ele passa de 2 blocos).
 // - O vanilla só avisa os outros clientes de que alguém montou num jogador, não o próprio jogador de baixo; sem o aviso
 //   ele veria o Abysswalker parado no ar. syncCarrier manda o pacote para ele.
-// - O Shift de subir é o mesmo que desmonta: até soltar o Shift (no máximo GRACE_TICKS) ele não desce por ele.
+// - O Shift de subir é o mesmo que desmonta: até soltar o Shift (no máximo GRACE_TICKS) ele não desce por ele. O
+//   servidor não sabe direto quando o Shift foi solto: ao barrar a descida, o próprio vanilla (Player.rideTick) desliga
+//   o Shift do jogador no servidor, e o cliente o liga de novo no pacote seguinte. Por isso a proteção acaba quando
+//   passam RELEASE_TICKS sem nenhuma tentativa de descida (antes ela acabava no primeiro tick com o Shift desligado,
+//   que era o desligado pelo vanilla, e o tick seguinte derrubava).
 // Só no servidor.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class HeadPerch {
-    private static final int GRACE_TICKS = 40;
+    private static final int GRACE_TICKS = 200;
+    // Sem tentar descer por esse tempo = soltou o Shift (folga para o ping: os pacotes do cliente podem atrasar)
+    private static final int RELEASE_TICKS = 10;
     private static final int TEAM_CHECK_INTERVAL = 20;
 
-    // Quem acabou de subir e ainda segura o Shift: até que tick a descida pelo Shift fica segurada
-    private static final Map<UUID, Integer> GRACE = new HashMap<>();
+    // Quem acabou de subir e ainda segura o Shift: até que tick a descida pelo Shift fica segurada e o tick da última
+    // descida barrada
+    private static final class Grace {
+        final int until;
+        int lastBlocked;
+
+        Grace(int until, int lastBlocked) {
+            this.until = until;
+            this.lastBlocked = lastBlocked;
+        }
+    }
+
+    private static final Map<UUID, Grace> GRACE = new HashMap<>();
     // Os passageiros que cada jogador de baixo já sabe que tem
     private static final Map<UUID, List<Integer>> SENT = new HashMap<>();
 
@@ -69,7 +86,7 @@ public final class HeadPerch {
     // Quem acabou de subir agachado (aqui ou nos lugares do Megalodon, SeaPassengers) não desce pelo mesmo Shift: a
     // descida pelo Shift fica segurada até ele soltar (no máximo GRACE_TICKS)
     public static void holdShift(ServerPlayer rider) {
-        GRACE.put(rider.getUUID(), rider.tickCount + GRACE_TICKS);
+        GRACE.put(rider.getUUID(), new Grace(rider.tickCount + GRACE_TICKS, rider.tickCount));
     }
 
     private static boolean canPerch(ServerPlayer rider, ServerPlayer carrier) {
@@ -91,9 +108,10 @@ public final class HeadPerch {
             return;
         }
         Entity vehicle = event.getEntityBeingMounted();
-        Integer until = GRACE.get(rider.getUUID());
-        if (until != null && vehicle != null && rider.tickCount <= until && rider.isShiftKeyDown() && rider.isAlive()
+        Grace grace = GRACE.get(rider.getUUID());
+        if (grace != null && vehicle != null && rider.tickCount <= grace.until && rider.isShiftKeyDown() && rider.isAlive()
                 && vehicle.isAlive() && !vehicle.isRemoved()) {
+            grace.lastBlocked = rider.tickCount;
             event.setCanceled(true);
         }
     }
@@ -104,8 +122,9 @@ public final class HeadPerch {
             return;
         }
         UUID id = player.getUUID();
-        Integer until = GRACE.get(id);
-        if (until != null && (!player.isShiftKeyDown() || player.tickCount > until || !player.isPassenger())) {
+        Grace grace = GRACE.get(id);
+        if (grace != null && (player.tickCount > grace.until || player.tickCount - grace.lastBlocked > RELEASE_TICKS
+                || !player.isPassenger())) {
             GRACE.remove(id);
         }
         if (player.getVehicle() instanceof ServerPlayer carrier && player.tickCount % TEAM_CHECK_INTERVAL == 0

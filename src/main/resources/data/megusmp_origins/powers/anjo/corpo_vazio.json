@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:effect_immunity",
+  "effects": [
+    "minecraft:blindness",
+    "minecraft:darkness",
+    "minecraft:nausea",
+    "minecraft:hunger",
+    "minecraft:poison"
+  ],
+  "name": "Corpo Vazio",
+  "description": "\"O corpo e a mente são falsos: só a alma mantém esta forma de pé.\" Você é imune a Cegueira, Escuridão, Náusea, Fome e Veneno."
+}

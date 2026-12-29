@@ -22,8 +22,15 @@ import org.jetbrains.annotations.Nullable;
 // A cada tick ela fica no lugar dela no corpo do Megalodon, virando com ele (o giro do corpo). Calculado nos dois lados:
 // todo cliente conhece o Megalodon, então cada um a põe ali sozinho, sem esperar o servidor (as posições dele são
 // ignoradas no cliente enquanto o Megalodon é achado) e sem atraso.
-// Some quando fica vazia ou o Megalodon some, morre, deixa de ser Megalodon ou muda de mundo. Quem desce cai ao lado
-// dele, no chão (o mesmo lugar livre que o vanilla escolhe para quem desce de uma montaria).
+// O lugar monta no próprio Megalodon (com força: o vanilla só aceita um passageiro). Assim quem senta fica na mesma
+// pilha de montaria dele, e o vanilla não empurra um contra o outro (Entity.push ignora quem tem o mesmo veículo-raiz):
+// sem isso o corpo de quem senta nos ombros empurrava o Megalodon para os lados. Como o vanilla põe o passageiro de um
+// jogador num ponto só, depois que o Megalodon o posiciona (rideTick) o lugar volta para o ponto dele no corpo.
+// Efeito colateral: carregando alguém, o Megalodon não é empurrado por ninguém (o vanilla não empurra quem tem
+// passageiros). O cliente do Megalodon fica sabendo dos próprios passageiros pelo HeadPerch.syncCarrier.
+// Some quando fica vazia ou o Megalodon some, morre, deixa de ser Megalodon ou muda de mundo (o vanilla tira os
+// passageiros de quem muda de mundo). Quem desce cai ao lado dele, no chão (o mesmo lugar livre que o vanilla escolhe
+// para quem desce de uma montaria).
 public class SeaSeatEntity extends Entity {
     public static final int LEFT_SHOULDER = 0;
     public static final int RIGHT_SHOULDER = 1;
@@ -60,6 +67,7 @@ public class SeaSeatEntity extends Entity {
         seat.entityData.set(DATA_SLOT, slot);
         seat.setPos(point(owner, slot));
         owner.serverLevel().addFreshEntity(seat);
+        seat.startRiding(owner, true);
         return seat;
     }
 
@@ -115,8 +123,22 @@ public class SeaSeatEntity extends Entity {
             this.discard();
             return;
         }
+        // Caiu do Megalodon (ele dormiu, por exemplo): monta de novo
+        if (this.getVehicle() != owner) {
+            this.startRiding(owner, true);
+        }
         this.setPos(point(owner, slot()));
         this.setYRot(owner.yBodyRot);
+    }
+
+    // Montado no Megalodon, o vanilla o põe no ponto único de passageiro dele: volta para o lugar no corpo (nos dois lados)
+    @Override
+    public void rideTick() {
+        super.rideTick();
+        Player owner = owner();
+        if (owner != null && !this.isRemoved()) {
+            this.setPos(point(owner, slot()));
+        }
     }
 
     // ===== As posições do servidor, no cliente =====

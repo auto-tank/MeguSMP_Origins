@@ -26,7 +26,8 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-// Coração Corrompido: o Sculk Demon não come (powers nativos do NeoOrigins bloqueiam comida e regeneração natural).
+// Coração Corrompido: o Sculk Demon não come (powers nativos do NeoOrigins bloqueiam comida e regeneração natural; a
+// exceção são as Maçãs Divinas, na tag megusmp_origins:sculk_demon_foods).
 // Cada criatura que ele mata deixa almas no Coração. As almas guardadas funcionam como a saturação vanilla: tudo o
 // que gastaria fome (correr, pular, bater, levar dano) gasta antes as almas, 1 alma a cada 4 de exaustão (1 ponto de
 // fome no vanilla). Se a fome cair (reserva vazia), o Coração repõe 1 ponto por segundo assim que ganhar almas.
