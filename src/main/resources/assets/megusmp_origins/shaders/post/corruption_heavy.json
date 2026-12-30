@@ -1,0 +1,24 @@
+{
+    "targets": [
+        "swap"
+    ],
+    "passes": [
+        {
+            "name": "megusmp_origins:corruption_vignette",
+            "intarget": "minecraft:main",
+            "outtarget": "swap",
+            "uniforms": [
+                { "name": "Inner",        "values": [ 0.15 ] },
+                { "name": "Outer",        "values": [ 1.1 ] },
+                { "name": "Blur",         "values": [ 5.0 ] },
+                { "name": "Saturation",   "values": [ 0.35 ] },
+                { "name": "TintStrength", "values": [ 0.8 ] }
+            ]
+        },
+        {
+            "name": "blit",
+            "intarget": "swap",
+            "outtarget": "minecraft:main"
+        }
+    ]
+}

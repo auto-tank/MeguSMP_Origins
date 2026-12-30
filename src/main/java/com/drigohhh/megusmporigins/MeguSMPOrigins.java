@@ -33,6 +33,7 @@ import com.drigohhh.megusmporigins.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.megusmporigins.registry.skyborn.SkybornRegistry;
 import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
 import com.drigohhh.megusmporigins.registry.anjo.AnjoRegistry;
+import com.drigohhh.megusmporigins.registry.corrompido.CorrompidoRegistry;
 import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
 import com.drigohhh.megusmporigins.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.megusmporigins.registry.tests.TestEntities;
@@ -255,6 +256,13 @@ public class MeguSMPOrigins {
         // morte em estátua, o fogo, o ar e a comida) e AngelsClient (a estátua de pedra, StoneSkins) se registram
         // sozinhos via @EventBusSubscriber. A estátua fica em entity/anjo.
         AnjoRegistry.register(modEventBus);
+
+        // === MÓDULO: CORROMPIDOS (A RAÇA) ===
+        // A terceira origem da camada escondida megusmp_origins:race (megusmp_origins:race_corrupted). Corrupted (a Barra de
+        // Corrupção, o cristal como comida, os cristais presos ao corpo, a Corrupção nos Anjos, a Maçã Divina recusada e
+        // a cor do nome) e o lado do cliente (corrompido/client: a barra, o espaço preto, o embaçado, as partículas, as
+        // rachaduras, os cristais brotando e a auréola) se registram sozinhos via @EventBusSubscriber.
+        CorrompidoRegistry.register(modEventBus);
 
         // === MÓDULO: MEGALODON ===
         // AbyssalEchoes (Ecos Abissais), SeaKing (Rei dos Mares), Megalodon (os efeitos de quem está molhado, o ar do

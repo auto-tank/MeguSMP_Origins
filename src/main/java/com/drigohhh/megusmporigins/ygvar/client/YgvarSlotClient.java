@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.ygvar.client;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.corrompido.Corrupted;
 import com.drigohhh.megusmporigins.elderdragon.client.IgnidracoClient;
 import com.drigohhh.megusmporigins.network.YgvarSlotClickPayload;
 import com.drigohhh.megusmporigins.registry.itens.ItensRegistry;
@@ -16,6 +17,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -34,12 +36,16 @@ import java.util.List;
 // criativo, aparece na aba do inventário (a do baú), no mesmo lugar em relação ao painel. Vazio, o
 // cristal aparece apagado. Clique solta 1 cristal; Shift + clique solta todos; Q com o mouse em cima solta 1 e Ctrl + Q
 // todos (YgvarSlotClickPayload). Só aparece para quem tem o atributo megusmp_origins:ygvar_slot (tem origin).
+// O dos Corrompidos é trancado: uma textura preta no lugar do cristal, sem clique nem Q (os cristais deles ficam no
+// inventário, ver Corrupted).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
 public final class YgvarSlotClient {
     // Relativo ao canto do painel: a mesma coluna do espaço da Ignidraco (-23, 61), uma linha (24) abaixo
     private static final int INV_SLOT_X = -23;
     private static final int INV_SLOT_Y = 85;
     private static final int DIM = 0xA08B8B8B;
+    private static final ResourceLocation LOCKED =
+            ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "textures/gui/ygvar_slot_corrupted.png");
 
     private YgvarSlotClient() {}
 
@@ -64,6 +70,17 @@ public final class YgvarSlotClient {
         GuiGraphics graphics = event.getGuiGraphics();
         int x = screen.getGuiLeft() + INV_SLOT_X;
         int y = screen.getGuiTop() + INV_SLOT_Y;
+        if (Corrupted.isCorrupted(minecraft.player)) {
+            drawLockedPanel(graphics, x, y);
+            graphics.blit(LOCKED, x, y, 0.0f, 0.0f, 16, 16, 16, 16);
+            if (isOverSlot(screen, event.getMouseX(), event.getMouseY()) && screen.getMenu().getCarried().isEmpty()) {
+                graphics.renderComponentTooltip(minecraft.font, List.of(
+                        Component.translatable("gui.megusmp_origins.ygvar_slot.title").withStyle(ChatFormatting.DARK_PURPLE),
+                        Component.translatable("gui.megusmp_origins.ygvar_slot.corrupted").withStyle(ChatFormatting.GRAY)),
+                        event.getMouseX(), event.getMouseY());
+            }
+            return;
+        }
         IgnidracoClient.drawSlotPanel(graphics, x, y);
         int count = YgvarSlotView.count();
         ItemStack crystal = new ItemStack(ItensRegistry.YGVAR_CRYSTAL.get(), Math.max(1, count));
@@ -87,6 +104,19 @@ public final class YgvarSlotClient {
         }
     }
 
+    // O mesmo desenho do painel do espaço (IgnidracoClient.drawSlotPanel), em tons escuros: o espaço trancado do
+    // Corrompido fica preto por inteiro, com o contorno
+    private static void drawLockedPanel(GuiGraphics graphics, int x, int y) {
+        graphics.fill(x - 4, y - 4, x + 20, y + 20, 0xFF000000);
+        graphics.fill(x - 3, y - 3, x + 19, y + 19, 0xFF120818);
+        graphics.fill(x - 3, y - 3, x + 18, y - 2, 0xFF2A1236);
+        graphics.fill(x - 3, y - 3, x - 2, y + 18, 0xFF2A1236);
+        graphics.fill(x - 2, y + 18, x + 19, y + 19, 0xFF050208);
+        graphics.fill(x + 18, y - 2, x + 19, y + 19, 0xFF050208);
+        graphics.fill(x - 1, y - 1, x + 17, y + 17, 0xFF000000);
+        graphics.fill(x, y, x + 17, y + 17, 0xFF1C0C26);
+    }
+
     private static List<Component> tooltip(int count) {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable("gui.megusmp_origins.ygvar_slot.title").withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -106,7 +136,7 @@ public final class YgvarSlotClient {
             return;
         }
         event.setCanceled(true);
-        if (screen.getMenu().getCarried().isEmpty()) {
+        if (screen.getMenu().getCarried().isEmpty() && !Corrupted.isCorrupted(Minecraft.getInstance().player)) {
             drop(Screen.hasShiftDown());
         }
     }
@@ -128,7 +158,7 @@ public final class YgvarSlotClient {
             return;
         }
         event.setCanceled(true);
-        if (screen.getMenu().getCarried().isEmpty()) {
+        if (screen.getMenu().getCarried().isEmpty() && !Corrupted.isCorrupted(minecraft.player)) {
             drop(Screen.hasControlDown());
         }
     }

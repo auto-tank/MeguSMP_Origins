@@ -102,6 +102,9 @@ public final class YgvarRestriction {
     private static final int MAX_DEPTH = 3;
     // Até quantos ticks depois de clicar num bloco a tela aberta ainda é dele (para saber de onde saíram os cristais)
     private static final int CLICK_TICKS = 5;
+    // Devoluções em tantos ticks seguidos (5s) contam como loop. Um jogador colocando o cristal de novo logo depois da
+    // devolução (shift + clique repetido) não chega nisso, e o cristal sempre volta para ele
+    private static final int LOOP_TICKS = 100;
     // Telas inteiras temporárias: os itens voltam ao jogador ao fechar
     private static final Set<Class<?>> TEMPORARY_MENUS = Set.of(InventoryMenu.class, CraftingMenu.class, AnvilMenu.class,
             SmithingMenu.class, GrindstoneMenu.class, StonecutterMenu.class, LoomMenu.class, CartographyTableMenu.class,
@@ -112,6 +115,8 @@ public final class YgvarRestriction {
     // A proteção contra loop na checagem de uso (um mod que monta os slots do jogador de um jeito não reconhecido)
     private static final class Guard {
         int lastReturnTick = Integer.MIN_VALUE;
+        // Quantos ticks seguidos houve devolução
+        int returnStreak;
         Set<Integer> lastReturnSlots = Set.of();
         final Set<Integer> playerSlots = new HashSet<>();
     }
@@ -251,9 +256,9 @@ public final class YgvarRestriction {
             if (budget == 0) {
                 continue;
             }
-            // Devolveu no tick anterior e já apareceu de novo: são slots do jogador que não foram reconhecidos. Esses
-            // slots passam a ser ignorados nesta tela, em vez de tirar e devolver sem parar
-            if (guard.lastReturnTick == now - 1) {
+            // Devolveu em todos os ticks dos últimos 5s e já apareceu de novo: são slots do jogador que não foram
+            // reconhecidos. Esses slots passam a ser ignorados nesta tela, em vez de tirar e devolver sem parar
+            if (guard.lastReturnTick == now - 1 && guard.returnStreak >= LOOP_TICKS) {
                 guard.playerSlots.add(index);
                 guard.playerSlots.addAll(guard.lastReturnSlots);
                 MeguSMPOrigins.LOGGER.warn("[YgvarCrystal] a tela {} parece ter slots do jogador não reconhecidos; "
@@ -273,6 +278,7 @@ public final class YgvarRestriction {
             returned.add(index);
         }
         if (returned != null) {
+            guard.returnStreak = guard.lastReturnTick == now - 1 ? guard.returnStreak + 1 : 1;
             guard.lastReturnTick = now;
             guard.lastReturnSlots = returned;
             menu.broadcastChanges();

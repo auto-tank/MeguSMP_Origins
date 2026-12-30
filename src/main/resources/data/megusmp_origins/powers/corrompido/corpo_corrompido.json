@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:multiple",
+  "name": "Corpo Corrompido",
+  "description": "\"O Cristal de Ygvar não te deu um dom: ele se tornou o que mantém seu corpo e sua mente de pé.\" Você precisa comer um Cristal de Ygvar a cada 3 horas jogadas (a Barra de Corrupção, acima da fome, mostra quanto falta). Quando ela zera, seu corpo e mente ficam instáveis: Fome, Fraqueza, Lentidão, Fadiga de Mineração, sussurros e a visão embaçando nas bordas. 30 minutos depois, tudo piora a ponto de você mal conseguir agir. Comer um cristal enche a barra de novo. Comer muito antes da hora pede confirmação, desperdiça o tempo que restava e te dá um surto de Força, Velocidade e Regeneração proporcional ao que sobrava.",
+  "marker": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "megusmp_origins:corrupted",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  }
+}

@@ -3,7 +3,8 @@
   "name": "Raça",
   "origins": [
     "megusmp_origins:race_angel",
-    "megusmp_origins:race_angel_lore"
+    "megusmp_origins:race_angel_lore",
+    "megusmp_origins:race_corrupted"
   ],
   "allow_random": false,
   "auto_choose": false,

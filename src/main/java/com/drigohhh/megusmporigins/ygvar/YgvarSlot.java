@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.ygvar;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.anjo.Angels;
+import com.drigohhh.megusmporigins.corrompido.Corrupted;
 import com.drigohhh.megusmporigins.network.YgvarSlotSyncPayload;
 import com.drigohhh.megusmporigins.registry.itens.ItensRegistry;
 import com.drigohhh.megusmporigins.registry.ygvar.YgvarRegistry;
@@ -36,6 +37,8 @@ import java.util.UUID;
 // - Clique no espaço (tela do inventário): solta 1 cristal no chão; Shift + clique solta todos (YgvarSlotClickPayload).
 // - Os Anjos e quem está no criativo com OP (com ygvarIgnorarCriativoOp ligada) podem segurar o cristal como item normal:
 //   os soltos não são puxados para o espaço e pegar do chão vai para o inventário. O que já está no espaço fica lá.
+// - Os Corrompidos também (os cristais fazem parte do corpo deles, ver Corrupted), mas o espaço deles fica trancado
+//   (preto, no cliente): o que estiver nele vai para o inventário.
 // - Morte: os cristais caem como o resto do inventário (vão para o corpo do Corpse); com keepInventory ficam no espaço.
 // - Perdeu a origin: depois de 5s sem o atributo, o que estava no espaço vai para o inventário (ou cai no chão).
 // - A regra de chegada (YgvarRestriction) conta o espaço junto com o resto do que o jogador tem.
@@ -119,9 +122,9 @@ public final class YgvarSlot {
         return removed;
     }
 
-    // Pode segurar o cristal como item normal (os soltos não vão para o espaço): Anjos e criativo de OP
+    // Pode segurar o cristal como item normal (os soltos não vão para o espaço): Anjos, Corrompidos e criativo de OP
     public static boolean canHoldLoose(ServerPlayer player) {
-        return Angels.isAngel(player)
+        return Angels.isAngel(player) || Corrupted.isCorrupted(player)
                 || (YgvarConfig.ignoreCreativeOp() && player.isCreative() && player.hasPermissions(2));
     }
 
@@ -162,7 +165,13 @@ public final class YgvarSlot {
         UUID id = player.getUUID();
         if (hasSlot(player)) {
             NO_SLOT_TICKS.remove(id);
-            if (!canHoldLoose(player)) {
+            if (Corrupted.isCorrupted(player) && count(player) > 0) {
+                // O espaço do Corrompido é trancado: o que estiver nele vai para o inventário (o que não couber espera
+                // espaço, sem cair no chão)
+                int count = count(player);
+                store(player, 0);
+                Corrupted.giveBack(player, count);
+            } else if (!canHoldLoose(player)) {
                 absorb(player);
             }
         } else if (count(player) <= 0) {
@@ -200,7 +209,7 @@ public final class YgvarSlot {
     // O clique no espaço: solta 1 cristal (ou todos) no chão, como o Q
     public static void dropFromSlot(ServerPlayer player, boolean all) {
         int count = count(player);
-        if (count <= 0 || !hasSlot(player)) {
+        if (count <= 0 || !hasSlot(player) || Corrupted.isCorrupted(player)) {
             return;
         }
         int n = all ? count : 1;
