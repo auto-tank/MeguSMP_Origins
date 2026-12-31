@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.abysswalker;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.util.KillCreditMemory;
 import com.drigohhh.megusmporigins.inacabado.OutOfDraft;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
@@ -103,6 +104,8 @@ public final class AbyssVeil {
     }
 
     private static final Map<UUID, State> ACTIVE = new HashMap<>();
+    // Quem ele estava enfrentando ao entrar no véu (ver KillCreditMemory)
+    private static final KillCreditMemory FLED = new KillCreditMemory();
 
     private AbyssVeil() {}
 
@@ -139,6 +142,8 @@ public final class AbyssVeil {
 
     private static void start(ServerPlayer player) {
         ACTIVE.put(player.getUUID(), new State(SkillKeyPayload.presses(player)));
+        // Quem ele estava enfrentando: se o vazio o levar, a morte é "fugindo de" quem era
+        FLED.remember(player);
         addMarker(player);
         forgetTargets(player);
         veilEffects(player, 0.6f);
@@ -150,6 +155,7 @@ public final class AbyssVeil {
         if (ACTIVE.remove(player.getUUID()) == null) {
             return;
         }
+        FLED.forget(player);
         player.removeEffect(AbysswalkerRegistry.ABYSS_VEIL);
         if (cooldown) {
             player.setData(AbysswalkerRegistry.ABYSS_VEIL_COOLDOWN_END, player.level().getGameTime() + COOLDOWN_TICKS);
@@ -278,6 +284,7 @@ public final class AbyssVeil {
             return;
         }
         if (++state.overtime % OVERTIME_INTERVAL_TICKS == 0) {
+            FLED.restore(player);
             player.hurt(voidStrain(player), OVERTIME_DAMAGE);
         }
     }
@@ -401,6 +408,7 @@ public final class AbyssVeil {
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && ACTIVE.remove(player.getUUID()) != null) {
+            FLED.forget(player);
             player.removeEffect(AbysswalkerRegistry.ABYSS_VEIL);
             OutOfDraft.refreshVision(player.server, player);
         }

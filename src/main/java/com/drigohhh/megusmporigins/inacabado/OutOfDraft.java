@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.inacabado;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.util.KillCreditMemory;
 import com.drigohhh.megusmporigins.abysswalker.AbyssVeil;
 import com.drigohhh.megusmporigins.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
@@ -61,6 +62,9 @@ import java.util.UUID;
 // /power grant|revoke (ver syncVision). O preto e branco e o silêncio ficam no cliente (OutOfDraftView).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class OutOfDraft {
+    // Quem ele estava enfrentando ao sair do rascunho (ver KillCreditMemory)
+    private static final KillCreditMemory FLED = new KillCreditMemory();
+
     public static final ResourceKey<DamageType> UNRAVELING =
             ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "unraveling"));
 
@@ -126,6 +130,8 @@ public final class OutOfDraft {
 
     private static void start(ServerPlayer player) {
         ACTIVE.put(player.getUUID(), 0);
+        // Quem ele estava enfrentando: se ele se desfizer, a morte é "enquanto fugia de" quem era
+        FLED.remember(player);
         addMarker(player);
         forgetTargets(player);
         fadeEffects(player, 0.6f);
@@ -137,6 +143,7 @@ public final class OutOfDraft {
         if (ACTIVE.remove(player.getUUID()) == null) {
             return;
         }
+        FLED.forget(player);
         player.removeEffect(InacabadoRegistry.OUT_OF_DRAFT);
         COOLDOWN_ENDS.put(player.getUUID(), player.level().getGameTime() + COOLDOWN_TICKS);
         fadeEffects(player, 1.2f);
@@ -249,6 +256,7 @@ public final class OutOfDraft {
             if (ticks >= SAFE_TICKS && (ticks - SAFE_TICKS) % DAMAGE_INTERVAL_TICKS == 0) {
                 // 2, 4, 8, 16... (expoente limitado só para não estourar o float)
                 int step = Math.min((ticks - SAFE_TICKS) / DAMAGE_INTERVAL_TICKS, 30);
+                FLED.restore(player);
                 player.hurt(unraveling(player), FIRST_DAMAGE * (1 << step));
             }
         }
@@ -382,6 +390,7 @@ public final class OutOfDraft {
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             ACTIVE.remove(player.getUUID());
+            FLED.forget(player);
             player.removeEffect(InacabadoRegistry.OUT_OF_DRAFT);
             setVision(player, Vision.NORMAL);
             syncVision(player.server, player);
