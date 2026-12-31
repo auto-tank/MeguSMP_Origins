@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.corrompido;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.anjo.Angels;
 import com.drigohhh.megusmporigins.item.oath.DivineAppleItem;
+import com.drigohhh.megusmporigins.pinoquio.ClockworkBody;
 import com.drigohhh.megusmporigins.registry.corrompido.CorrompidoRegistry;
 import com.drigohhh.megusmporigins.registry.itens.ItensRegistry;
 import com.drigohhh.megusmporigins.ygvar.YgvarRestriction;
@@ -67,7 +68,8 @@ import java.util.UUID;
 //   couberem esperam (PENDING_CRYSTALS) e entram assim que houver espaço;
 // - baú, shulker e afins já recusam o cristal para todos (YgvarRestriction).
 //
-// Anjos (as duas raças) a 16 blocos de um Corrompido recebem Corrupção (CorruptionEffect) por 10s, renovada a cada
+// Anjos (as duas raças) e o Pinóquio (base e Evoluído) a 16 blocos de um Corrompido recebem Corrupção (CorruptionEffect)
+// por 10s, renovada a cada
 // segundo. Os Deuses rejeitam os Corrompidos: a Maçã Divina é recusada. O nome deles fica com a cor #6e318f no chat, no
 // Tab e acima da cabeça. Perder a raça por mais de 5s zera a barra (volta cheia se for Corrompido de novo).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
@@ -398,7 +400,8 @@ public final class Corrupted {
 
     private static void corruptAngels(ServerPlayer corrupted) {
         for (ServerPlayer other : corrupted.serverLevel().players()) {
-            if (other != corrupted && Angels.isAngel(other) && !other.isSpectator() && !other.isCreative()
+            if (other != corrupted && (Angels.isAngel(other) || ClockworkBody.isClockwork(other))
+                    && !other.isSpectator() && !other.isCreative()
                     && other.distanceToSqr(corrupted) <= ANGEL_RADIUS_SQR) {
                 other.addEffect(new MobEffectInstance(CorrompidoRegistry.CORRUPTION_EFFECT, CORRUPTION_TICKS, 0,
                         false, false, true));

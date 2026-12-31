@@ -48,7 +48,7 @@ import java.util.WeakHashMap;
 // - quem está nos degraus vê as bordas da tela embaçadas e arroxeadas: leve no 1º, forte no 2º (shaders
 //   corruption_light e corruption_heavy, com o programa corruption_vignette). Liga e desliga como a forma espectral
 //   (SpectralFormClient), sem passar por cima de outro efeito de tela que já esteja ligado;
-// - o Anjo com Corrupção vê a tela escurecer em pulsos pelas bordas (a vinheta vanilla, como a Escuridão), e o ícone do
+// - o Anjo (ou o Pinóquio) com Corrupção vê a tela escurecer em pulsos pelas bordas (a vinheta vanilla, como a Escuridão), e o ícone do
 //   efeito é o da Escuridão vanilla;
 // - o nome dos outros acima da cabeça é montado de novo quando a raça deles muda (a cor vem de Corrupted.onNameFormat).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)

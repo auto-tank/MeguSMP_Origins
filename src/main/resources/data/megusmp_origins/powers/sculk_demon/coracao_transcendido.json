@@ -1,0 +1,36 @@
+{
+  "type": "neoorigins:multiple",
+  "heart": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "megusmp_origins:corrupted_heart",
+    "amount": 1.0,
+    "operation": "add_value"
+  },
+  "transcended": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "megusmp_origins:archwarden",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "no_food": {
+    "type": "neoorigins:food_restriction",
+    "item_tag": "megusmp_origins:archwarden_foods",
+    "mode": "whitelist"
+  },
+  "sculk_food": {
+    "type": "neoorigins:edible_item",
+    "tags": [
+      "megusmp_origins:sculk_souls"
+    ],
+    "nutrition": 0,
+    "saturation": 0.0,
+    "always_edible": true,
+    "hidden": true
+  },
+  "no_regen": {
+    "type": "neoorigins:no_natural_regen"
+  },
+  "name": "Coração Transcendido",
+  "description": "\"A conexão com o Coração de Almas se aprofundou.\" Você não come (só as Maçãs Divinas dos Deuses): sua fome é uma fileira de almas. Cada criatura com pelo menos 5 corações de vida que você mata deixa almas no seu Coração (1 a cada 10 de vida máxima dela, até 205). Agora você também come os itens de sculk para absorver suas almas: veio de sculk 1, bloco de sculk 2, sensor 5, sensor calibrado 8, gritador 10 e catalisador 15. Correr, pular e lutar gastam primeiro as almas guardadas. Quanto mais almas carrega, mais forte fica: até 105 almas, +1 coração de vida a cada 10 e +0,2 de dano a cada 5; acima disso, +meio coração a cada 10 e +0,1 de dano a cada 5. Sua vida não se regenera sozinha: com a fileira cheia, as almas guardadas curam como a saciedade de quem acabou de comer. Ao morrer as almas se perdem."
+}

@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "megusmp_origins:divine_apple_caelum",
+    "megusmp_origins:divine_apple_gaia",
+    "megusmp_origins:divine_apple_ebalon",
+    "megusmp_origins:divine_apple_mephistopheles",
+    "megusmp_origins:divine_apple_ender_goddess",
+    "#megusmp_origins:sculk_souls"
+  ]
+}

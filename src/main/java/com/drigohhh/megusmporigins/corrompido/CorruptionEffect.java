@@ -11,7 +11,7 @@ import net.neoforged.neoforge.common.EffectCure;
 
 import java.util.Set;
 
-// Corrupção: o Anjo perto de um Corrompido (ver Corrupted.corruptAngels). Os castigos são do próprio efeito, não
+// Corrupção: o Anjo (ou o Pinóquio) perto de um Corrompido (ver Corrupted.corruptAngels). Os castigos são do próprio efeito, não
 // efeitos vanilla, então passam por cima do Corpo Vazio e de qualquer imunidade a efeitos:
 // - Lentidão I, Fraqueza I e Fadiga de Mineração I (os mesmos números dos vanilla), pelos modificadores abaixo;
 // - a Escuridão em pulsos é desenhada na tela dele (CorruptedClient);

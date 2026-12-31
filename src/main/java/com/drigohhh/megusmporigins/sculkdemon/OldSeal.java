@@ -38,6 +38,10 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class OldSeal {
     private static final int RANGE = 16;
+    // ArchWarden: a ressonância com o sculk alcança 24 blocos e a cura base é de 1 coração a cada 2s (a ametista continua
+    // a 16 blocos, e a cura com almas continua a mesma)
+    private static final int ARCHWARDEN_SCULK_RANGE = 24;
+    private static final float ARCHWARDEN_BASE_HEAL = 2.0f;
     private static final int CHECK_INTERVAL = 20;
     // Duram um pouco mais que o intervalo para não piscarem; somem até 2s depois de se afastar da ametista
     private static final int SEAL_EFFECT_TICKS = 40;
@@ -93,7 +97,8 @@ public final class OldSeal {
 
         // A varredura de blocos é a parte cara: 1 vez por segundo. Os pulsos de cura usam o resultado dela.
         if (player.tickCount % CHECK_INTERVAL == 0) {
-            Proximity near = scan(player.serverLevel(), player.blockPosition());
+            Proximity near = scan(player.serverLevel(), player.blockPosition(),
+                    CorruptedHeart.isArchWarden(player) ? ARCHWARDEN_SCULK_RANGE : RANGE);
             if (near.amethyst()) {
                 SEALED.add(id);
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SEAL_EFFECT_TICKS,
@@ -131,7 +136,7 @@ public final class OldSeal {
         }
         float before = player.getHealth();
         // Passa pelo heal() normal: o Corta-Cura (da ametista ou de um golpe) cancela, e aí nada é gasto
-        player.heal(HEAL_PER_PULSE);
+        player.heal(!soulPowered && CorruptedHeart.isArchWarden(player) ? ARCHWARDEN_BASE_HEAL : HEAL_PER_PULSE);
         float healed = player.getHealth() - before;
         if (healed <= 0) {
             return;
@@ -184,16 +189,19 @@ public final class OldSeal {
     // Procura blocos de sculk e de ametista numa esfera de 16 blocos. Pula as seções de chunk (16x16x16) cuja paleta
     // nem contém esses blocos, então quase sempre pouca coisa é olhada bloco a bloco. Chunks não carregados contam
     // como vazios.
-    private static Proximity scan(ServerLevel level, BlockPos center) {
+    private static Proximity scan(ServerLevel level, BlockPos center, int sculkRange) {
         boolean sculk = false;
         boolean amethyst = false;
-        int rangeSqr = RANGE * RANGE;
-        int minX = center.getX() - RANGE;
-        int maxX = center.getX() + RANGE;
-        int minY = center.getY() - RANGE;
-        int maxY = center.getY() + RANGE;
-        int minZ = center.getZ() - RANGE;
-        int maxZ = center.getZ() + RANGE;
+        int range = Math.max(sculkRange, RANGE);
+        int sculkRangeSqr = sculkRange * sculkRange;
+        int amethystRangeSqr = RANGE * RANGE;
+        int rangeSqr = range * range;
+        int minX = center.getX() - range;
+        int maxX = center.getX() + range;
+        int minY = center.getY() - range;
+        int maxY = center.getY() + range;
+        int minZ = center.getZ() - range;
+        int maxZ = center.getZ() + range;
 
         for (int sx = minX >> 4; sx <= maxX >> 4; sx++) {
             for (int sz = minZ >> 4; sz <= maxZ >> 4; sz++) {
@@ -221,15 +229,17 @@ public final class OldSeal {
                                 int dx = x - center.getX();
                                 int dy = y - center.getY();
                                 int dz = z - center.getZ();
-                                if (dx * dx + dy * dy + dz * dz > rangeSqr) {
+                                int distanceSqr = dx * dx + dy * dy + dz * dz;
+                                if (distanceSqr > rangeSqr) {
                                     continue;
                                 }
                                 BlockState state = section.getBlockState(x & 15, y & 15, z & 15);
-                                if (lookSculk && state.is(SculkDemonRegistry.SCULK_HEAL_BLOCKS)) {
+                                if (lookSculk && distanceSqr <= sculkRangeSqr && state.is(SculkDemonRegistry.SCULK_HEAL_BLOCKS)) {
                                     sculk = true;
                                     lookSculk = false;
                                 }
-                                if (lookAmethyst && state.is(SculkDemonRegistry.AMETHYST_BLOCKS)) {
+                                if (lookAmethyst && distanceSqr <= amethystRangeSqr
+                                        && state.is(SculkDemonRegistry.AMETHYST_BLOCKS)) {
                                     amethyst = true;
                                     lookAmethyst = false;
                                 }

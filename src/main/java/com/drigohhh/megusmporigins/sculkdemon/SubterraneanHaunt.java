@@ -57,7 +57,7 @@ import java.util.UUID;
 // (sensores de sculk, Wardens e a Audição Aguçada não o percebem), ignorado pelos mobs, mais rápido, sem pulo e
 // subindo degraus de até 1 bloco. Submerso não ataca, não usa itens e não mexe em blocos.
 // Só mergulha em chão escuro e fora do sol; a luz, o sol ou a água o arrancam do chão. Sai ao usar de novo, ao levar
-// dano ou depois de 20s. Recarga de 10s.
+// dano ou depois de 20s (30s no ArchWarden). Recarga de 10s.
 // Se mexendo, o chão estoura em pedaços e colunas de poeira bem visíveis para quem está em volta (o "tell": dá para
 // seguir o rastro dele debaixo da terra; ele mesmo só vê um rastro leve); sobre sculk não solta nada e enxerga até 32
 // blocos.
@@ -65,6 +65,8 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class SubterraneanHaunt {
     private static final int MAX_TICKS = 20 * 20;
+    // ArchWarden: até 30s submersa
+    private static final int ARCHWARDEN_MAX_TICKS = 30 * 20;
     private static final int COOLDOWN_TICKS = 10 * 20;
     // Luz máxima no lugar (céu escurecido pela hora do dia + luz de blocos) para o chão contar como escuro
     private static final int MAX_DARK_LIGHT = 7;
@@ -107,6 +109,11 @@ public final class SubterraneanHaunt {
     }
 
     // Vale nos dois lados: o atributo é sincronizado com todos os jogadores por perto
+    // O tempo máximo submersa: 20s, ou 30s no ArchWarden
+    private static int maxTicks(Player player) {
+        return CorruptedHeart.isArchWarden(player) ? ARCHWARDEN_MAX_TICKS : MAX_TICKS;
+    }
+
     public static boolean isBurrowed(Player player) {
         return burrowLevel(player) > 0;
     }
@@ -162,7 +169,7 @@ public final class SubterraneanHaunt {
         // somem no cliente dos outros (SubterraneanHauntClient)
         player.setSilent(true);
         if (addInvisibility) {
-            player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, MAX_TICKS + 20, 0, false, false, false));
+            player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, maxTicks(player) + 20, 0, false, false, false));
         }
         player.setForcedPose(Pose.SWIMMING);
         applyMovement(player);
@@ -249,7 +256,7 @@ public final class SubterraneanHaunt {
 
     private static void tickBurrowed(ServerPlayer player, Burrow burrow) {
         long elapsed = player.level().getGameTime() - burrow.startedAt;
-        if (elapsed >= MAX_TICKS || player.isInWater()) {
+        if (elapsed >= maxTicks(player) || player.isInWater()) {
             emerge(player, true);
             return;
         }
@@ -274,7 +281,7 @@ public final class SubterraneanHaunt {
 
         if (elapsed % 20 == 0) {
             dropAggro(player.serverLevel(), player);
-            int seconds = (int) ((MAX_TICKS - elapsed + 19) / 20);
+            int seconds = (int) ((maxTicks(player) - elapsed + 19) / 20);
             player.displayClientMessage(Component.literal("Submersa... " + seconds + "s").withStyle(ChatFormatting.DARK_AQUA), true);
         }
     }
@@ -395,8 +402,9 @@ public final class SubterraneanHaunt {
         }
         long now = player.level().getGameTime();
         Burrow burrow = BURROWED.get(player.getUUID());
-        long activeEnd = burrow != null && burrow.startedAt + MAX_TICKS > now ? burrow.startedAt + MAX_TICKS : 0L;
-        SkillClocks.sync(player, SkillClock.BURROW, CorruptedHeart.hasCorruptedHeart(player), activeEnd, MAX_TICKS,
+        int maxTicks = maxTicks(player);
+        long activeEnd = burrow != null && burrow.startedAt + maxTicks > now ? burrow.startedAt + maxTicks : 0L;
+        SkillClocks.sync(player, SkillClock.BURROW, CorruptedHeart.hasCorruptedHeart(player), activeEnd, maxTicks,
                 0L, 0, now + remainingCooldown(player), COOLDOWN_TICKS);
     }
 

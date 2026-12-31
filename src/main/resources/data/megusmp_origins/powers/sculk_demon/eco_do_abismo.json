@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:echo_shard",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_abyss_echo"
+  },
+  "name": "Eco do Abismo",
+  "description": "\"Uma fagulha do desespero das profundezas.\" O batimento profano do Coração de Almas ecoa: todos a até 16 blocos que não são da sua equipe (jogadores e mobs) ficam cegos e sob Escuridão por 6s. Enquanto você estiver em combate e alguém sob o Eco estiver por perto, você tem Pressa II. Não funciona sob o Velho Selo nem submersa. Recarga: 13s."
+}

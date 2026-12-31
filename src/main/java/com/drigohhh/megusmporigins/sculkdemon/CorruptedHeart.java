@@ -18,13 +18,18 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import java.util.Map;
 
 // Coração Corrompido: o Sculk Demon não come (powers nativos do NeoOrigins bloqueiam comida e regeneração natural; a
 // exceção são as Maçãs Divinas, na tag megusmp_origins:sculk_demon_foods).
@@ -35,6 +40,10 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 // até meio coração a cada 0,5s, 1,5 alma por ponto de vida). A regeneração natural vanilla continua desligada.
 // Quanto mais almas guardadas, mais pesado o corpo: +1 de vida (meio coração) a cada 10 e +0,1 de dano a cada 5.
 // A contagem é o valor base do atributo megusmp_origins:souls (salvo com o jogador e sincronizado para o HUD).
+// Coração Transcendido (ArchWarden, o Evoluído; marca megusmp_origins:archwarden): guarda até 205 almas (em vez de 105);
+// até 105 almas, +1 coração a cada 10 e +0,2 de dano a cada 5, e acima disso o ritmo antigo (+meio coração a cada 10 e
+// +0,1 de dano a cada 5), chegando a +15 corações e +6,2 de dano. Também come os itens de sculk (tag
+// megusmp_origins:sculk_souls, comestíveis só para ele pelo neoorigins:edible_item do power): cada um vira almas.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class CorruptedHeart {
     // 1 alma a cada 10 inteiros de vida máxima do mob abatido: quem tem menos de 10 (galinha, slime pequeno) não dá
@@ -50,6 +59,18 @@ public final class CorruptedHeart {
     private static final int SOULS_PER_HEALTH = 10;
     private static final int SOULS_PER_DAMAGE_STEP = 5;
     private static final double DAMAGE_PER_STEP = 0.1;
+    // Coração Transcendido: até 105 almas, o dobro dos dois bônus
+    private static final int TRANSCENDED_FAST_SOULS = 105;
+    private static final int TRANSCENDED_HEALTH_PER_STEP = 2;
+    private static final double TRANSCENDED_DAMAGE_PER_STEP = 0.2;
+    // As almas de cada item de sculk que o ArchWarden come
+    private static final Map<Item, Integer> SCULK_SOULS = Map.of(
+            Items.SCULK_VEIN, 1,
+            Items.SCULK, 2,
+            Items.SCULK_SENSOR, 5,
+            Items.CALIBRATED_SCULK_SENSOR, 8,
+            Items.SCULK_SHRIEKER, 10,
+            Items.SCULK_CATALYST, 15);
 
     private static final ResourceLocation HEALTH_BONUS =
             ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "corrupted_heart_health");
@@ -63,14 +84,25 @@ public final class CorruptedHeart {
         return player.getAttributeValue(SculkDemonRegistry.CORRUPTED_HEART) > 0;
     }
 
+    // O ArchWarden (Sculk Demon Evoluído). Vale nos dois lados
+    public static boolean isArchWarden(Player player) {
+        return player.getAttributes().hasAttribute(SculkDemonRegistry.ARCHWARDEN)
+                && player.getAttributeValue(SculkDemonRegistry.ARCHWARDEN) > 0;
+    }
+
     public static int getSouls(Player player) {
         return (int) player.getAttributeBaseValue(SculkDemonRegistry.SOULS);
+    }
+
+    // Quantas almas cabem no Coração: 105, ou 205 no Transcendido. Vale nos dois lados (o HUD mostra)
+    public static int soulCap(Player player) {
+        return isArchWarden(player) ? SculkDemonRegistry.ARCHWARDEN_SOUL_CAP : SculkDemonRegistry.SOUL_CAP;
     }
 
     private static void setSouls(Player player, int souls) {
         AttributeInstance instance = player.getAttribute(SculkDemonRegistry.SOULS);
         if (instance != null) {
-            instance.setBaseValue(Mth.clamp(souls, 0, SculkDemonRegistry.SOUL_CAP));
+            instance.setBaseValue(Mth.clamp(souls, 0, soulCap(player)));
         }
     }
 
@@ -136,6 +168,10 @@ public final class CorruptedHeart {
             return;
         }
 
+        // Deixou de ser ArchWarden com mais almas do que cabem agora: o excesso se perde
+        if (getSouls(player) > soulCap(player)) {
+            setSouls(player, soulCap(player));
+        }
         // Com almas a fome quase não cai (a exaustão gasta as almas antes); se caiu, o Coração a repõe
         int souls = getSouls(player);
         FoodData food = player.getFoodData();
@@ -173,8 +209,39 @@ public final class CorruptedHeart {
 
     private static void applyBuffs(Player player) {
         int souls = getSouls(player);
+        if (isArchWarden(player)) {
+            // Até 105 almas o ritmo dobrado; acima, o ritmo antigo
+            int fast = Math.min(souls, TRANSCENDED_FAST_SOULS);
+            int slow = Math.max(souls - TRANSCENDED_FAST_SOULS, 0);
+            setBonus(player, Attributes.MAX_HEALTH, HEALTH_BONUS,
+                    (fast / SOULS_PER_HEALTH) * TRANSCENDED_HEALTH_PER_STEP + slow / SOULS_PER_HEALTH);
+            setBonus(player, Attributes.ATTACK_DAMAGE, DAMAGE_BONUS,
+                    (fast / SOULS_PER_DAMAGE_STEP) * TRANSCENDED_DAMAGE_PER_STEP
+                            + (slow / SOULS_PER_DAMAGE_STEP) * DAMAGE_PER_STEP);
+            return;
+        }
         setBonus(player, Attributes.MAX_HEALTH, HEALTH_BONUS, souls / SOULS_PER_HEALTH);
         setBonus(player, Attributes.ATTACK_DAMAGE, DAMAGE_BONUS, (souls / SOULS_PER_DAMAGE_STEP) * DAMAGE_PER_STEP);
+    }
+
+    // Coração Transcendido: o item de sculk comido vira almas (o comer em si, e só para o ArchWarden, é do
+    // neoorigins:edible_item do power, sem fome nem saturação)
+    @SubscribeEvent
+    public static void onFinishEating(LivingEntityUseItemEvent.Finish event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !isArchWarden(player)) {
+            return;
+        }
+        Integer souls = SCULK_SOULS.get(event.getItem().getItem());
+        if (souls == null) {
+            return;
+        }
+        setSouls(player, getSouls(player) + souls);
+        applyBuffs(player);
+        ServerLevel level = player.serverLevel();
+        level.sendParticles(ParticleTypes.SCULK_SOUL, player.getX(), player.getY() + player.getBbHeight() * 0.7,
+                player.getZ(), Math.min(souls, 10), 0.3, 0.3, 0.3, 0.05);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SCULK_CATALYST_BLOOM,
+                SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
     private static void removeBuffs(Player player) {

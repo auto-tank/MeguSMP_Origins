@@ -75,8 +75,10 @@ public enum SkillClock {
     WIND_UP(Items.TRIPWIRE_HOOK, 1),
     WIND_UP_RELEASE(Items.CLOCK, 2),
     TRUE_FORM(Items.WITHER_ROSE, 3),
-    // Sculk Demon (a Assombração Subterrânea: o tempo submerso e depois a recarga)
+    // Sculk Demon (a Assombração Subterrânea: o tempo submerso e depois a recarga; no ArchWarden, o Eco do Abismo: os 6s
+    // do efeito e depois o resto da recarga)
     BURROW(Items.SCULK_SENSOR, 1),
+    ABYSS_ECHO(Items.ECHO_SHARD, 2),
     // Tecelão das Ilusões (a Projeção de Duplicatas: a duplicata e depois a recarga; a Sombra do Trapaceiro: a
     // invisibilidade e depois a recarga)
     DUPLICATE_PROJECTION(Items.ARMOR_STAND, 1),

@@ -1,7 +1,6 @@
 package com.drigohhh.megusmporigins.sculkdemon.client;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
-import com.drigohhh.megusmporigins.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.megusmporigins.sculkdemon.CorruptedHeart;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
@@ -19,7 +18,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 // Coração Corrompido, lado do cliente: a barra de fome do Sculk Demon usa ícones próprios de almas, com o mesmo tamanho
 // (9x9), posição e lógica dos coxões vanilla: o vazio no fundo de cada espaço e o cheio ou o meio por cima.
-// Com a fileira cheia, aparece acima dela quantas almas estão guardadas no Coração ("37/105").
+// Com a fileira cheia, aparece acima dela quantas almas estão guardadas no Coração ("37/105", ou "/205" no ArchWarden).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
 public final class SoulBarHud {
     private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "soul_bar");
@@ -95,7 +94,7 @@ public final class SoulBarHud {
         minecraft.gui.rightHeight += ROW_HEIGHT;
 
         if (food >= MAX_FOOD) {
-            String text = CorruptedHeart.getSouls(me) + "/" + SculkDemonRegistry.SOUL_CAP;
+            String text = CorruptedHeart.getSouls(me) + "/" + CorruptedHeart.soulCap(me);
             int y = graphics.guiHeight() - minecraft.gui.rightHeight;
             graphics.drawString(minecraft.font, text, right - minecraft.font.width(text), y, TEXT_COLOR, true);
             minecraft.gui.rightHeight += COUNTER_ROW_HEIGHT;

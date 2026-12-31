@@ -10,6 +10,25 @@
     "megusmp_origins:imunidade/resistencia_magica",
     "megusmp_origins:ygvar/espaco_do_cristal"
   ],
+  "tier_powers": [
+    {
+      "tier": 1,
+      "add": [
+        "megusmp_origins:sculk_demon/archwarden",
+        "megusmp_origins:sculk_demon/coracao_transcendido",
+        "megusmp_origins:sculk_demon/velho_selo_evoluido",
+        "megusmp_origins:sculk_demon/existencia_alheia_evoluida",
+        "megusmp_origins:sculk_demon/assombracao_evoluida",
+        "megusmp_origins:sculk_demon/eco_do_abismo"
+      ],
+      "remove": [
+        "megusmp_origins:sculk_demon/coracao_corrompido",
+        "megusmp_origins:sculk_demon/velho_selo",
+        "megusmp_origins:sculk_demon/existencia_alheia",
+        "megusmp_origins:sculk_demon/assombracao_subterranea"
+      ]
+    }
+  ],
   "icon": {
     "id": "minecraft:sculk_shrieker"
   },
