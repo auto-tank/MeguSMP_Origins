@@ -1,0 +1,32 @@
+{
+  "type": "neoorigins:multiple",
+  "body": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "megusmp_origins:rusting_body",
+    "amount": 1.0,
+    "operation": "add_value"
+  },
+  "fireproof": {
+    "type": "neoorigins:invulnerability",
+    "damage_tags": [
+      "minecraft:is_fire"
+    ]
+  },
+  "metal_blood": {
+    "type": "neoorigins:effect_immunity",
+    "effects": [
+      "minecraft:poison",
+      "minecraft:wither"
+    ]
+  },
+  "no_drown": {
+    "type": "neoorigins:water_breathing"
+  },
+  "lava_eyes": {
+    "type": "neoorigins:lava_vision",
+    "start": 0.0,
+    "end": 24.0
+  },
+  "name": "Já não sou 100% de metal",
+  "description": "\"Por dentro, só resta o seu coração apodrecendo.\" Seu corpo ainda enferruja com o tempo: a barra de lubrificação (no lugar da fome) esvazia em 30 minutos, mas a água e a chuva não aceleram mais, e enche inteira em 1 minuto num banho de lava. Zerada, você fica enferrujado: Lentidão III e Fadiga de Mineração III até voltar à lava. Você continua imune a fogo, lava, Veneno e Wither, enxerga na lava e não se afoga (sua biologia é outra), e a água, a chuva ou a Oxidação acabam com o superaquecimento. As poções agora fazem efeito em você normalmente. Mais leve que antes, você nada devagar: parado afunda aos poucos, sobe com metade da força e não nada correndo, mas sai de qualquer água ou lava. A barra fica parada enquanto você está petrificado ou em forma de coração, e continua igual depois de morrer."
+}

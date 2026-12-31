@@ -60,6 +60,12 @@ import java.util.UUID;
 //   chuva ou a Oxidação esfriam o metal e o encerram na hora, num chiado de vapor. Cada golpe corpo a corpo (soco ou arma) que
 //   acerta nesse tempo põe fogo no alvo e dá Corta-Cura por 3s.
 // - O coração (e o corpo petrificado) não dá corda.
+// No Evoluído (PainBar.isEvolved):
+// - cada volta gasta Dor (10%, 10%, 15%, 20% e 30%); sem Dor bastante, a volta sai de graça;
+// - cada falha soma 10% de chance nas próximas voltas, até uma pegar;
+// - numa falha ele superaquece igual, mas ganha os buffs do nível daquela volta por 10s e depois fica só com uma volta a
+//   menos: as voltas que tinha continuam como estavam (guardadas, ou a corda solta com o resto do minuto, que o vanilla
+//   devolve quando os 10s acabam). A recarga é de 20s.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class WindUp {
     // Tipo de dano próprio (data/megusmp_origins/damage_type): ignora armadura e, por não ser fogo, a Resistência ao Fogo; não
@@ -79,6 +85,11 @@ public final class WindUp {
     // Chances em %: a da 2ª volta é fixa e da 3ª em diante cai 2,3^n
     private static final double BASE_CHANCE = 75.0;
     private static final double DECAY_BASE = 2.3;
+    // Evoluído: a Dor de cada volta, a chance a mais por falha, os buffs da volta que falhou e a recarga
+    private static final double[] PAIN_COST = {10.0, 10.0, 15.0, 20.0, 30.0};
+    private static final double PITY_PER_FAIL = 10.0;
+    private static final int FAILED_TURN_BUFF_TICKS = 10 * 20;
+    private static final int EVOLVED_COOLDOWN_TICKS = 20 * 20;
 
     private static final ResourceLocation MOTOR_ID = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "wind_up_turns");
     private static final List<Holder<MobEffect>> BUFFS =
@@ -97,6 +108,8 @@ public final class WindUp {
     // gameTime em que o superaquecimento e a recarga de cada jogador terminam (só no servidor)
     private static final Map<UUID, Long> OVERHEAT_ENDS = new HashMap<>();
     private static final Map<UUID, Long> COOLDOWN_ENDS = new HashMap<>();
+    // Evoluído: falhas seguidas desde a última volta que pegou (cada uma soma 10% de chance)
+    private static final Map<UUID, Integer> FAILS = new HashMap<>();
     // Contagem de apertos de tecla de habilidade (SkillKeyPayload) no último uso: segurar a tecla gera repetições do
     // teclado que o NeoOrigins também entende como ativação, e sem isso uma tecla segura daria várias voltas seguidas
     private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
@@ -159,12 +172,21 @@ public final class WindUp {
             return;
         }
         playSound(player, PinoquioRegistry.WIND_UP_PULL.get(), 1.0f);
-        if (player.getRandom().nextDouble() * 100 >= chance(turn)) {
-            jam(player);
+        boolean evolved = PainBar.isEvolved(player);
+        if (evolved && PainBar.pain(player) >= PAIN_COST[turn - 1]) {
+            PainBar.add(player, -PAIN_COST[turn - 1]);
+        }
+        if (player.getRandom().nextDouble() * 100 >= chance(player, turn)) {
+            if (evolved) {
+                failTurn(player, spring, turn);
+            } else {
+                jam(player);
+            }
             return;
         }
+        FAILS.remove(player.getUUID());
         spring.turns = turn;
-        String next = turn < MAX_TURNS ? "Próxima: " + PERCENT.format(chance(turn + 1)) + "%" : "Corda no limite";
+        String next = turn < MAX_TURNS ? "Próxima: " + PERCENT.format(chance(player, turn + 1)) + "%" : "Corda no limite";
         if (spring.released) {
             applyBuffs(player, spring);
             player.displayClientMessage(Component.literal(turn + "ª volta: nível " + turn + " por mais 1 minuto! " + next)
@@ -190,6 +212,11 @@ public final class WindUp {
         applyBuffs(player, spring);
         player.displayClientMessage(Component.literal("Corda solta! Força, Resistência e Velocidade nível " + spring.turns
                 + " por 1 minuto").withStyle(ChatFormatting.GOLD), true);
+    }
+
+    // A chance com os 10% a mais por falha do Evoluído
+    private static double chance(ServerPlayer player, int turn) {
+        return Math.min(100.0, chance(turn) + PITY_PER_FAIL * FAILS.getOrDefault(player.getUUID(), 0));
     }
 
     // Chance (em %) de a volta pegar: a 1ª sempre, a 2ª 75% e da 3ª em diante 75% − 2,3^n, nunca abaixo de 0
@@ -242,8 +269,31 @@ public final class WindUp {
             removeBuffs(player, spring.turns);
         }
         setMotor(player, 0);
+        overheat(player, COOLDOWN_TICKS);
+        player.displayClientMessage(Component.literal("A corda travou! Seu coração superaqueceu")
+                .withStyle(ChatFormatting.RED), true);
+    }
+
+    // Evoluído: a volta falhou, mas os buffs do nível dela valem por 10s; depois ele fica com as voltas que já tinha
+    // (uma a menos que a tentada). Se a corda estava solta, o vanilla guarda os buffs do nível anterior por baixo e os
+    // devolve, com o resto do minuto, quando os 10s acabam
+    private static void failTurn(ServerPlayer player, Spring spring, int turn) {
+        FAILS.merge(player.getUUID(), 1, Integer::sum);
+        for (Holder<MobEffect> buff : BUFFS) {
+            player.addEffect(new MobEffectInstance(buff, FAILED_TURN_BUFF_TICKS, turn - 1));
+        }
+        if (spring.turns == 0 && !spring.released) {
+            WOUND.remove(player.getUUID());
+        }
+        overheat(player, EVOLVED_COOLDOWN_TICKS);
+        player.displayClientMessage(Component.literal("A corda travou! Nível " + turn + " por 10s")
+                .withStyle(ChatFormatting.RED), true);
+    }
+
+    // A recarga começa e as peças de metal superaquecem
+    private static void overheat(ServerPlayer player, int cooldownTicks) {
         long now = player.level().getGameTime();
-        COOLDOWN_ENDS.put(player.getUUID(), now + COOLDOWN_TICKS);
+        COOLDOWN_ENDS.put(player.getUUID(), now + cooldownTicks);
         OVERHEAT_ENDS.put(player.getUUID(), now + OVERHEAT_TICKS);
         // O primeiro dano já sai na hora, como no fogo vanilla; os outros vêm a cada segundo em onPlayerTick
         player.hurt(player.damageSources().source(OVERHEAT), OVERHEAT_DAMAGE);
@@ -254,8 +304,6 @@ public final class WindUp {
         level.sendParticles(ParticleTypes.LAVA, player.getX(), y, player.getZ(), 8, 0.2, 0.2, 0.2, 0.0);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, player.getX(), y, player.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
         level.sendParticles(ParticleTypes.FLAME, player.getX(), y, player.getZ(), 20, 0.3, 0.4, 0.3, 0.05);
-        player.displayClientMessage(Component.literal("A corda travou! Seu coração superaqueceu")
-                .withStyle(ChatFormatting.RED), true);
     }
 
     // O corpo parou (Posso me mexer! Posso falar!): a corda desenrola na hora, sem recarga nem superaquecimento
@@ -288,6 +336,12 @@ public final class WindUp {
         } else {
             instance.addOrUpdateTransientModifier(new AttributeModifier(MOTOR_ID, turns, AttributeModifier.Operation.ADD_VALUE));
         }
+    }
+
+    // gameTime em que o superaquecimento atual acaba (0 = nenhum): cada superaquecimento é um só (PainBar)
+    public static long overheatEnd(ServerPlayer player) {
+        Long end = OVERHEAT_ENDS.get(player.getUUID());
+        return end == null ? 0L : end;
     }
 
     private static boolean isOverheated(ServerPlayer player) {
@@ -373,9 +427,10 @@ public final class WindUp {
         boolean pinocchio = ClockworkBody.isClockwork(player);
         long now = player.level().getGameTime();
         Long overheatEnd = OVERHEAT_ENDS.get(player.getUUID());
+        int cooldownTicks = PainBar.isEvolved(player) ? EVOLVED_COOLDOWN_TICKS : COOLDOWN_TICKS;
         SkillClocks.sync(player, SkillClock.WIND_UP, pinocchio, 0L, 0,
                 overheatEnd != null && overheatEnd > now ? overheatEnd : 0L, OVERHEAT_TICKS,
-                now + remainingCooldown(player), COOLDOWN_TICKS - OVERHEAT_TICKS);
+                now + remainingCooldown(player), cooldownTicks - OVERHEAT_TICKS);
         Spring spring = WOUND.get(player.getUUID());
         long buffEnd = spring != null && spring.released && spring.expiresAt > now ? spring.expiresAt : 0L;
         SkillClocks.sync(player, SkillClock.WIND_UP_RELEASE, pinocchio, buffEnd, BUFF_TICKS, 0L, 0, 0L, 0);
@@ -405,5 +460,6 @@ public final class WindUp {
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         LAST_PRESS.remove(event.getEntity().getUUID());
+        FAILS.remove(event.getEntity().getUUID());
     }
 }

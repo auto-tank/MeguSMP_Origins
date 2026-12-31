@@ -72,7 +72,9 @@ public final class ClockworkRules {
     // Vale nos dois lados. O evento também dispara no construtor, quando os atributos ainda não existem (isAddedToLevel).
     @SubscribeEvent
     public static void onSize(EntityEvent.Size event) {
-        if (event.getEntity() instanceof Player player && player.isAddedToLevel() && ClockworkBody.isHeartForm(player)) {
+        // Com o Pym, quem encolhe é ele (o Pehkui por baixo): aqui encolheria de novo
+        if (event.getEntity() instanceof Player player && player.isAddedToLevel() && ClockworkBody.isHeartForm(player)
+                && !ClockworkBody.heartUsesPym()) {
             event.setNewSize(event.getNewSize().scale(1.0f, ClockworkBody.HEART_HEIGHT_FACTOR));
         }
     }

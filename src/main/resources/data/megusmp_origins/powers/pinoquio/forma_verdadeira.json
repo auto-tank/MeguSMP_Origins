@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:wither_rose",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_true_form"
+  },
+  "name": "Forma Verdadeira e Aura de Sofrimento",
+  "description": "\"Ele acredita nas próprias mentiras.\" Com a Barra de Dor em 100%, você se transforma: por 3s você treme parado enquanto a dor se junta em você (golpes não cancelam), todos a até 16 blocos ficam cegos por 2s, vem o seu grito e você aparece na Forma Verdadeira. Nela você tem 2,5 blocos de altura (alcance e degrau maiores, voz mais grossa), 35 corações e é imparável: Lentidão, efeitos que prendem e repulsão não te pegam. Uma aura de 6 blocos fere todos dentro dela, aliados também, e você mesmo, a cada segundo, com dano que ignora armadura: meio coração, 1 coração depois de 5s dentro e 1 coração e meio depois de 15s. Quem está dentro fica com Lentidão III, e você recupera 50% do dano que causa. A forma gasta a Dor (100% em 1min30), e a dor que você sente nela a estende. Se a aura te deixar sem vida, você para e a forma acaba. Recarga: 3min30 depois que a forma acaba."
+}

@@ -1,0 +1,17 @@
+{
+  "values": [
+    "minecraft:slowness",
+    {
+      "id": "irons_spellbooks:slowed",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:chilled",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:airborne",
+      "required": false
+    }
+  ]
+}

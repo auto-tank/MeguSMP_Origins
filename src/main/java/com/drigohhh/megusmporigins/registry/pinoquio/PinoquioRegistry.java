@@ -21,12 +21,15 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import com.mojang.serialization.Codec;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.function.Supplier;
 
@@ -43,6 +46,39 @@ public class PinoquioRegistry {
             DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, MeguSMPOrigins.MODID);
     public static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(BuiltInRegistries.MOB_EFFECT, MeguSMPOrigins.MODID);
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MeguSMPOrigins.MODID);
+
+    // ===== Evoluído (tier 1) =====
+
+    // Marca do Pinóquio Evoluído: a passiva "Sou um menino de verdade?" dá +1 (sincronizada, o cliente desenha a Barra
+    // de Dor e o nado lento)
+    public static final DeferredHolder<Attribute, Attribute> PINOCCHIO_EVOLVED = ATTRIBUTES.register(
+            "pinocchio_evolved",
+            () -> new RangedAttribute("attribute.megusmp_origins.pinocchio_evolved", 0.0, 0.0, 1.0).setSyncable(true)
+    );
+
+    // Barra de Dor (ver PainBar): 0 a 100. O valor base guarda, como a lubrificação: fica salvo com o jogador, passa para
+    // o corpo novo e chega ao cliente pela sincronização de atributos (barra em PainBarHud)
+    public static final double MAX_PAIN = 100.0;
+    public static final DeferredHolder<Attribute, Attribute> PAIN = ATTRIBUTES.register(
+            "pain",
+            () -> new RangedAttribute("attribute.megusmp_origins.pain", 0.0, 0.0, MAX_PAIN).setSyncable(true)
+    );
+
+    // Forma Verdadeira (ver TrueForm): 0 normal, 1 no windup, 2 na forma. Modificador temporário, sincronizado (os
+    // clientes fazem o corpo tremer no windup)
+    public static final DeferredHolder<Attribute, Attribute> TRUE_FORM = ATTRIBUTES.register(
+            "true_form",
+            () -> new RangedAttribute("attribute.megusmp_origins.true_form", 0.0, 0.0, 2.0).setSyncable(true)
+    );
+
+    // gameTime em que a última Forma Verdadeira acabou (a recarga conta daí); 0 = nunca. Salvo com o jogador e passa
+    // para o corpo novo
+    public static final Supplier<AttachmentType<Long>> TRUE_FORM_ENDED = ATTACHMENTS.register(
+            "true_form_ended",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build()
+    );
 
     // Marca da passiva "Minha boneca de lata bateu o nariz no chão": o power dá +1 (sincronizada)
     public static final DeferredHolder<Attribute, Attribute> RUSTING_BODY = ATTRIBUTES.register(
@@ -143,6 +179,7 @@ public class PinoquioRegistry {
         ENTITIES.register(modBus);
         SOUNDS.register(modBus);
         EFFECTS.register(modBus);
+        ATTACHMENTS.register(modBus);
         modBus.addListener(PinoquioRegistry::onAttributeModification);
         modBus.addListener(PinoquioRegistry::onEntityAttributes);
     }
@@ -153,6 +190,9 @@ public class PinoquioRegistry {
         event.add(EntityType.PLAYER, WIND_UP);
         event.add(EntityType.PLAYER, RUSTING_BODY);
         event.add(EntityType.PLAYER, LUBRICATION);
+        event.add(EntityType.PLAYER, PINOCCHIO_EVOLVED);
+        event.add(EntityType.PLAYER, PAIN);
+        event.add(EntityType.PLAYER, TRUE_FORM);
     }
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {

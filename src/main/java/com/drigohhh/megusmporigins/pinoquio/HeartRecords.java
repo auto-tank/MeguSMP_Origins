@@ -56,6 +56,10 @@ public final class HeartRecords extends SavedData {
         // O que aconteceu com o Órgão P enquanto o dono estava offline
         public boolean becomeHeartOnLogin;
         public boolean diesOnLogin;
+        // Pinóquio Evoluído ao parar (guardado aqui porque ele pode estar offline quando o Órgão P cai no vazio) e, se
+        // o Órgão P caiu no vazio com ele offline, ele revive ao entrar
+        public boolean evolved;
+        public boolean revivesOnLogin;
 
         Record(UUID owner, String ownerName, UUID life) {
             this.owner = owner;
@@ -138,6 +142,8 @@ public final class HeartRecords extends SavedData {
         tag.putBoolean("StatueLost", record.statueLost);
         tag.putBoolean("BecomeHeartOnLogin", record.becomeHeartOnLogin);
         tag.putBoolean("DiesOnLogin", record.diesOnLogin);
+        tag.putBoolean("Evolved", record.evolved);
+        tag.putBoolean("RevivesOnLogin", record.revivesOnLogin);
         return tag;
     }
 
@@ -157,6 +163,8 @@ public final class HeartRecords extends SavedData {
         record.statueLost = tag.getBoolean("StatueLost");
         record.becomeHeartOnLogin = tag.getBoolean("BecomeHeartOnLogin");
         record.diesOnLogin = tag.getBoolean("DiesOnLogin");
+        record.evolved = tag.getBoolean("Evolved");
+        record.revivesOnLogin = tag.getBoolean("RevivesOnLogin");
         return record;
     }
 

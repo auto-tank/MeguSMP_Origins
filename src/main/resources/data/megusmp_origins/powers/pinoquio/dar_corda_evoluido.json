@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:clock",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_wind_up"
+  },
+  "name": "Dar Corda",
+  "description": "\"Acredito em você. Continue.\" Cada aperto dá uma volta na corda do seu coração, até 5, e cada volta é uma aposta: a 1ª sempre pega, a 2ª tem 75% de chance e da 3ª em diante a chance é 75% - 2,3^n (3ª: 62,8%, 4ª: 47%, 5ª: 10,6%). Cada volta gasta Dor (10%, 10%, 15%, 20% e 30%); sem Dor bastante, ela sai de graça. As voltas ficam guardadas até você soltar a corda com Soltar a Corda: aí, num estouro de fogo de artifício (que não fere ninguém), você ganha Força, Resistência e Velocidade de nível igual ao número de voltas por 1 minuto. Com a corda solta, cada nova volta sobe o nível e renova o minuto. Se uma volta falhar, suas peças superaquecem por 10s (meio coração por segundo, ignorando armadura; água, chuva ou Oxidação esfriam o metal; seus golpes nesse tempo põem fogo e dão Corta-Cura, menos nos aliados), mas você ganha os buffs do nível daquela volta por 10s e depois perde só ela: as voltas que tinha continuam. Cada falha soma 10% de chance nas próximas voltas, até uma pegar. Recarga: 20s depois de uma falha. O coração não dá corda."
+}

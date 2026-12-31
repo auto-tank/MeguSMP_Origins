@@ -58,6 +58,11 @@ import java.util.UUID;
 //   morrer.
 // - Nenhuma poção faz efeito nele: de beber (até a garrafa d'água), arremessável, persistente (a nuvem) e flecha com
 //   efeito. Os efeitos e a cura ou o dano instantâneo dela são anulados, e cada uma tira 20% da barra e dá 5s de Oxidação.
+// - Na forma de coração ele não é de metal (hasMetalBody): não afunda, não enferruja e as poções funcionam nele como em
+//   qualquer um. A lubrificação e a Oxidação que estiver correndo ficam guardadas e voltam quando ele voltar ao corpo.
+// - No Evoluído ("Já não sou 100% de metal") a lubrificação continua (esvazia em 30 min, enche na lava, zerada
+//   enferruja), mas a água e a chuva não aceleram mais, as poções funcionam nele e ele não afunda: nada devagar
+//   (RustingBodyClient). Continua imune a fogo, lava, Veneno e Wither e sem se afogar.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class RustingBody {
     private static final double MAX = PinoquioRegistry.MAX_LUBRICATION;
@@ -83,6 +88,8 @@ public final class RustingBody {
     private static final Map<UUID, Long> LAST_RUST = new HashMap<>();
     private static final Set<UUID> RUSTED = new HashSet<>();
     private static final Set<UUID> BATHING = new HashSet<>();
+    // A Oxidação que estava correndo quando ele virou coração (ticks restantes): volta quando ele voltar ao corpo
+    private static final Map<UUID, Integer> STASHED_OXIDATION = new HashMap<>();
     // Os efeitos do próprio corpo de lata (Oxidação, ferrugem) passam pelo filtro de poções
     private static boolean applyingOwn;
 
@@ -91,6 +98,13 @@ public final class RustingBody {
     // Vale nos dois lados: os atributos são sincronizados
     public static boolean hasRustingBody(Player player) {
         return player.getAttributeValue(PinoquioRegistry.RUSTING_BODY) > 0;
+    }
+
+    // O corpo de metal valendo agora: na forma de coração e no Evoluído o Pinóquio não afunda e as poções funcionam nele
+    // como em qualquer um (na forma de coração ele também não enferruja: a lubrificação fica guardada até ele voltar ao
+    // corpo). Vale nos dois lados: os atributos são sincronizados
+    public static boolean hasMetalBody(Player player) {
+        return hasRustingBody(player) && !ClockworkBody.isHeartForm(player) && !PainBar.isEvolved(player);
     }
 
     public static double lubrication(Player player) {
@@ -115,8 +129,12 @@ public final class RustingBody {
         if (ClockworkBody.state(player) != ClockworkBody.NORMAL) {
             BATHING.remove(player.getUUID());
             clearRusted(player);
+            if (ClockworkBody.isHeartForm(player)) {
+                stashOxidation(player);
+            }
             return;
         }
+        restoreOxidation(player);
 
         boolean bathing = isBathing(player);
         if (bathing && BATHING.add(player.getUUID())) {
@@ -132,7 +150,8 @@ public final class RustingBody {
         if (player.tickCount % UPDATE_TICKS != 0) {
             return;
         }
-        boolean wet = player.isInWaterRainOrBubble();
+        // No Evoluído a água não enferruja mais rápido
+        boolean wet = player.isInWaterRainOrBubble() && !PainBar.isEvolved(player);
         double change = bathing ? LAVA_FILL_PER_SECOND : -DRAIN_PER_SECOND * (wet ? WET_DRAIN_MULTIPLIER : 1.0);
         setLubrication(player, lubrication(player) + change);
         if (wet) {
@@ -152,6 +171,22 @@ public final class RustingBody {
             if (!player.level().isClientSide) {
                 player.setSharedFlagOnFire(false);
             }
+        }
+    }
+
+    // O coração não é de metal: a Oxidação para de correr nele e o tempo que faltava fica guardado para o corpo
+    private static void stashOxidation(ServerPlayer player) {
+        MobEffectInstance oxidation = player.getEffect(PinoquioRegistry.OXIDATION);
+        if (oxidation != null) {
+            STASHED_OXIDATION.merge(player.getUUID(), oxidation.getDuration(), Math::max);
+            player.removeEffect(PinoquioRegistry.OXIDATION);
+        }
+    }
+
+    private static void restoreOxidation(ServerPlayer player) {
+        Integer ticks = STASHED_OXIDATION.remove(player.getUUID());
+        if (ticks != null && ticks > 0) {
+            applyOwn(player, new MobEffectInstance(PinoquioRegistry.OXIDATION, ticks, 0));
         }
     }
 
@@ -208,7 +243,7 @@ public final class RustingBody {
     // Beber: o NeoForge avisa o último tick de uso logo antes de a poção terminar de ser bebida (e fazer efeito)
     @SubscribeEvent
     public static void onUseTick(LivingEntityUseItemEvent.Tick event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.getDuration() <= 1 && hasRustingBody(player)
+        if (event.getEntity() instanceof ServerPlayer player && event.getDuration() <= 1 && hasMetalBody(player)
                 && event.getItem().has(DataComponents.POTION_CONTENTS)) {
             expose(player);
         }
@@ -216,7 +251,7 @@ public final class RustingBody {
 
     @SubscribeEvent
     public static void onUseFinish(LivingEntityUseItemEvent.Finish event) {
-        if (event.getEntity() instanceof ServerPlayer player && hasRustingBody(player)
+        if (event.getEntity() instanceof ServerPlayer player && hasMetalBody(player)
                 && event.getItem().has(DataComponents.POTION_CONTENTS)) {
             rust(player);
         }
@@ -232,7 +267,7 @@ public final class RustingBody {
         }
         AABB splash = potion.getBoundingBox().inflate(4.0, 2.0, 4.0);
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, splash,
-                target -> hasRustingBody(target) && potion.distanceToSqr(target) < SPLASH_RADIUS_SQR)) {
+                target -> hasMetalBody(target) && potion.distanceToSqr(target) < SPLASH_RADIUS_SQR)) {
             expose(player);
             rust(player);
         }
@@ -242,7 +277,7 @@ public final class RustingBody {
     // nuvem) é anulado.
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !hasRustingBody(player)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !hasMetalBody(player)) {
             return;
         }
         DamageSource source = event.getSource();
@@ -264,7 +299,7 @@ public final class RustingBody {
     // Os efeitos da poção não pegam (os da nuvem persistente chegam com a própria nuvem como fonte)
     @SubscribeEvent
     public static void onEffectApplicable(MobEffectEvent.Applicable event) {
-        if (applyingOwn || !(event.getEntity() instanceof ServerPlayer player) || !hasRustingBody(player)) {
+        if (applyingOwn || !(event.getEntity() instanceof ServerPlayer player) || !hasMetalBody(player)) {
             return;
         }
         boolean fromCloud = event.getEffectSource() instanceof AreaEffectCloud;
@@ -279,7 +314,7 @@ public final class RustingBody {
     // Cura Instantânea de poção também não pega
     @SubscribeEvent
     public static void onHeal(LivingHealEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && hasRustingBody(player) && isExposed(player)) {
+        if (event.getEntity() instanceof ServerPlayer player && hasMetalBody(player) && isExposed(player)) {
             event.setCanceled(true);
         }
     }
@@ -298,7 +333,7 @@ public final class RustingBody {
         return tick != null && tick == player.level().getGameTime();
     }
 
-    // A poção oxida o metal: 20% da barra a menos e 5s de Oxidação (com a barra parada, petrificado ou coração, só a
+    // A poção oxida o metal: 20% da barra a menos e 5s de Oxidação (com a barra parada, petrificado, só a
     // poção é anulada)
     private static void rust(ServerPlayer player) {
         long now = player.level().getGameTime();
@@ -326,6 +361,7 @@ public final class RustingBody {
         }
         RUSTED.remove(event.getEntity().getUUID());
         BATHING.remove(event.getEntity().getUUID());
+        STASHED_OXIDATION.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
@@ -333,6 +369,7 @@ public final class RustingBody {
         UUID id = event.getEntity().getUUID();
         RUSTED.remove(id);
         BATHING.remove(id);
+        STASHED_OXIDATION.remove(id);
         EXPOSED.remove(id);
         LAST_RUST.remove(id);
     }

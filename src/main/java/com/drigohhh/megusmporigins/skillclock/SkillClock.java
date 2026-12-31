@@ -70,9 +70,11 @@ public enum SkillClock {
     // Phantom Fantasia (o Mindless Dungeon: a conjuração e a psicose do alvo, e depois a recarga; o Poltergeist, a skill
     // 1, fica lá em cima, junto com o Errante)
     MINDLESS_DUNGEON(Items.FERMENTED_SPIDER_EYE, 2),
-    // Pinóquio (o Dar Corda: numa falha, o superaquecimento e o resto da recarga; o Soltar a Corda: o minuto dos buffs)
+    // Pinóquio (o Dar Corda: numa falha, o superaquecimento e o resto da recarga; o Soltar a Corda: o minuto dos buffs;
+    // no Evoluído, a Forma Verdadeira: o windup e a forma, depois a recarga)
     WIND_UP(Items.TRIPWIRE_HOOK, 1),
     WIND_UP_RELEASE(Items.CLOCK, 2),
+    TRUE_FORM(Items.WITHER_ROSE, 3),
     // Sculk Demon (a Assombração Subterrânea: o tempo submerso e depois a recarga)
     BURROW(Items.SCULK_SENSOR, 1),
     // Tecelão das Ilusões (a Projeção de Duplicatas: a duplicata e depois a recarga; a Sombra do Trapaceiro: a

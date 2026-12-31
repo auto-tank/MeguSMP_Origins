@@ -1,6 +1,8 @@
 package com.drigohhh.megusmporigins.pinoquio.client;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.pinoquio.ClockworkBody;
+import com.drigohhh.megusmporigins.pinoquio.PainBar;
 import com.drigohhh.megusmporigins.pinoquio.RustingBody;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
@@ -19,7 +21,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 // e na lava o Pinóquio afunda como uma pérola do Ender, com a gravidade inteira (só a água ou a lava freiam a queda), e
 // não nada: o espaço não o faz subir e ele não entra no nado de corrida. No fundo o espaço dá um pulo lento, como se a
 // gravidade fosse outra, que chega a pouco mais de 1 bloco: dá para subir degraus e sair pela borda. Na água rasa o pulo
-// é o comum, e as colunas de bolhas ainda o levam.
+// é o comum, e as colunas de bolhas ainda o levam. Na forma de coração ele não é de metal: nada como qualquer um.
+// No Evoluído ele é só um pouco pesado: parado afunda devagar, nada para cima com metade da força e não entra no nado de
+// corrida, mas sai de qualquer água ou lava.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
 public final class RustingBodyClient {
     // O pulo do fundo: sobe por 1s até ~1,26 bloco e desce no mesmo ritmo
@@ -29,6 +33,10 @@ public final class RustingBodyClient {
     private static final float WATER_DRAG = 0.8F;
     private static final float SPRINT_WATER_DRAG = 0.9F;
     private static final float EFFICIENT_WATER_DRAG = 0.54600006F;
+
+    // Evoluído: metade do impulso vanilla para cima na água e na lava (0,04 por tick) e o afundar de quem está parado
+    private static final double HEAVY_SWIM_DAMPING = 0.02;
+    private static final double HEAVY_SINK = 0.008;
 
     // Ticks desde o começo do pulo do fundo (-1: sem pulo)
     private static int hopTicks = -1;
@@ -40,6 +48,11 @@ public final class RustingBodyClient {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onMovementInput(MovementInputUpdateEvent event) {
         if (!(event.getEntity() instanceof LocalPlayer me)) {
+            return;
+        }
+        if (swimsHeavy(me)) {
+            hopTicks = -1;
+            heavySwim(me, event.getInput());
             return;
         }
         if (!sinks(me)) {
@@ -87,7 +100,7 @@ public final class RustingBodyClient {
     // água é menos freado: essa diferença é desfeita.
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof LocalPlayer me) || !sinks(me)) {
+        if (!(event.getEntity() instanceof LocalPlayer me) || (!sinks(me) && !swimsHeavy(me))) {
             return;
         }
         if (me.isSprinting()) {
@@ -101,8 +114,23 @@ public final class RustingBodyClient {
         me.setSwimming(false);
     }
 
+    // O Evoluído na água ou na lava (o vanilla soma 0,04 por tick para cima a quem segura o pulo: metade é desfeita)
+    private static void heavySwim(LocalPlayer me, Input input) {
+        if (me.onGround() || me.level().getBlockState(me.blockPosition()).is(Blocks.BUBBLE_COLUMN)) {
+            return;
+        }
+        double extra = input.jumping ? -HEAVY_SWIM_DAMPING : -HEAVY_SINK;
+        me.setDeltaMovement(me.getDeltaMovement().add(0.0, extra, 0.0));
+    }
+
+    private static boolean swimsHeavy(LocalPlayer me) {
+        return (me.isInWater() || me.isInLava()) && RustingBody.hasRustingBody(me) && PainBar.isEvolved(me)
+                && !ClockworkBody.isHeartForm(me) && !me.getAbilities().flying && !me.isPassenger() && !me.isSpectator()
+                && !me.isFallFlying();
+    }
+
     private static boolean sinks(LocalPlayer me) {
-        return (me.isInWater() || me.isInLava()) && RustingBody.hasRustingBody(me) && !me.getAbilities().flying
+        return (me.isInWater() || me.isInLava()) && RustingBody.hasMetalBody(me) && !me.getAbilities().flying
                 && !me.isPassenger() && !me.isSpectator() && !me.isFallFlying();
     }
 

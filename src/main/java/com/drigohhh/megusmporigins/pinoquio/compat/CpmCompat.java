@@ -20,15 +20,20 @@ import java.util.function.Supplier;
 // "Base64 String" (a mesma do comando /cpm setskin), salva como texto em data/megusmp_origins/cpm/heart_morph_base64.txt.
 // O modelo aparece do tamanho em que foi feito: o MeguSMP Origins só muda o tamanho de jogo (hitbox e olhos de 1 bloco, ver
 // ClockworkRules.onSize). Enquanto o texto não existir, a forma de coração tem o modelo normal do jogador.
+// A Forma Verdadeira do Pinóquio Evoluído usa o mesmo caminho: projeto em data/megusmp_origins/cpm/true_form.cpmproject,
+// exportação em data/megusmp_origins/cpm/true_form_base64.txt.
 // O CPM recebe este plugin pelo IMC "api" (registrado em MeguSMPOrigins).
 public final class CpmCompat implements ICPMPlugin {
     private static final String MODEL_PATH = "/data/megusmp_origins/cpm/heart_morph_base64.txt";
+    private static final String TRUE_FORM_PATH = "/data/megusmp_origins/cpm/true_form_base64.txt";
 
     @Nullable
     private static ICommonAPI api;
-    // O modelo em Base64, como a API pede; vazio se o arquivo não existe
+    // Os modelos em Base64, como a API pede; vazio se o arquivo não existe
     @Nullable
     private static String model;
+    @Nullable
+    private static String trueFormModel;
 
     public static void onInterModEnqueue(InterModEnqueueEvent event) {
         Supplier<ICPMPlugin> plugin = CpmCompat::new;
@@ -56,6 +61,16 @@ public final class CpmCompat implements ICPMPlugin {
         }
     }
 
+    // A Forma Verdadeira, do mesmo jeito: forçado e não persistente
+    public static void setTrueFormModel(ServerPlayer player) {
+        if (trueFormModel == null) {
+            trueFormModel = read(TRUE_FORM_PATH);
+        }
+        if (api != null && !trueFormModel.isEmpty()) {
+            api.setPlayerModel(Player.class, player, trueFormModel, true, false);
+        }
+    }
+
     // Devolve o modelo que o jogador usa normalmente
     public static void resetModel(ServerPlayer player) {
         if (api != null) {
@@ -66,14 +81,18 @@ public final class CpmCompat implements ICPMPlugin {
     @Nullable
     private static String model() {
         if (model == null) {
-            try (InputStream in = CpmCompat.class.getResourceAsStream(MODEL_PATH)) {
-                // Só o texto, sem quebras de linha nem espaços que o editor de texto possa ter posto
-                model = in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8).replaceAll("\\s", "");
-            } catch (IOException e) {
-                MeguSMPOrigins.LOGGER.warn("[MeguSMP Origins] Não deu para ler o modelo do CPM da forma de coração", e);
-                model = "";
-            }
+            model = read(MODEL_PATH);
         }
         return model.isEmpty() ? null : model;
+    }
+
+    // O texto da exportação, sem quebras de linha nem espaços que o editor de texto possa ter posto; vazio se não existe
+    private static String read(String path) {
+        try (InputStream in = CpmCompat.class.getResourceAsStream(path)) {
+            return in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8).replaceAll("\\s", "");
+        } catch (IOException e) {
+            MeguSMPOrigins.LOGGER.warn("[MeguSMP Origins] Não deu para ler o modelo do CPM {}", path, e);
+            return "";
+        }
     }
 }

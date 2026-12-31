@@ -11,6 +11,7 @@ import com.drigohhh.megusmporigins.pinoquio.HeartRecords.Record;
 import com.drigohhh.megusmporigins.pinoquio.compat.CpmCompat;
 import com.drigohhh.megusmporigins.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.megusmporigins.sculkdemon.SubterraneanHaunt;
+import com.drigohhh.megusmporigins.util.PymScaling;
 import com.drigohhh.megusmporigins.util.ReviveHealing;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.ChatFormatting;
@@ -33,6 +34,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -84,6 +86,13 @@ import java.util.UUID;
 //   O inventário fica guardado no próprio jogador até ele voltar; o coração tem um espaço só (o primeiro da barra),
 //   com o qual pega itens, mexe em baús e usa o que segurar. Botão direito na estátua o devolve ao corpo, como
 //   um totem. Se a forma de coração morre (vazio ou /kill), o corpo morre junto e os itens caem na estátua.
+// - O tamanho da forma de coração vem do Pym (com o Pehkui por baixo; ver PymScaling), o que também afina a voz no
+//   Simple Voice Chat: o desenho, a velocidade, o pulo, a vida, o empurrão e a quebra de blocos são compensados para
+//   ficarem como antes; alcance e degrau encolhem junto. Sem o Pym e o Pehkui, a hitbox e os olhos de 1 bloco vêm de
+//   ClockworkRules.onSize e o degrau, os alcances e a queda segura de modificadores.
+// No Evoluído ("Sou um menino de verdade?"): o Órgão P que cai no vazio volta sozinho ao peito e ele revive na hora (se
+// estiver offline, ao entrar); a forma de coração que cai no vazio volta ao corpo e revive. Só o corpo caindo no vazio
+// (ou o /kill, ou a estátua perdida) mata de vez. Ao parar, a Forma Verdadeira acaba (TrueForm.stop).
 // O estado chega aos clientes pelo atributo megusmp_origins:clockwork_state; o que precisa sobreviver a logout e reinício fica
 // em HeartRecords.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
@@ -105,6 +114,11 @@ public final class ClockworkBody {
     private static final int CPM_LOGIN_DELAY = 40;
     private static final int MESSAGE_INTERVAL = 20;
     private static final String STASH_TAG = "megusmp_origins_heart_stash";
+    // Marca de quem ficou pequeno pelo Pym (para desfazer mesmo se o jogo fechou no meio)
+    private static final String HEART_PYM_TAG = "megusmp_origins_heart_pym_size";
+    // O que o Pehkui mudaria com o tamanho e deve ficar como antes na forma de coração
+    private static final List<String> HEART_COMPENSATED = List.of("pehkui:model_width", "pehkui:model_height",
+            "pehkui:motion", "pehkui:jump_height", "pehkui:health", "pehkui:knockback", "pehkui:mining_speed");
     // O estouro de fogo de artifício: o volume dos sons dele só faz eles serem ouvidos de longe, como uma explosão
     static final float BURST_VOLUME = 4.0f;
     private static final String HARMLESS_FIREWORK_TAG = "megusmp_origins_harmless_firework";
@@ -179,8 +193,11 @@ public final class ClockworkBody {
         player.setForcedPose(record.pose);
         setState(player, PETRIFIED);
         applyFreeze(player, false);
-        // A corda do Dar Corda desenrola: sem buffs nem motor zumbindo na estátua
+        // A corda do Dar Corda desenrola: sem buffs nem motor zumbindo na estátua; a Forma Verdadeira acaba
         WindUp.unwind(player);
+        TrueForm.stop(player);
+        record.evolved = PainBar.isEvolved(player);
+        HeartRecords.get(server).setDirty();
         SubterraneanHaunt.dropAggro(player.serverLevel(), player);
         ejectHeart(player, record);
         player.displayClientMessage(Component.literal("Seu corpo parou! O Órgão P saltou do seu peito")
@@ -335,14 +352,21 @@ public final class ClockworkBody {
     // 1 bloco, onde ele cabe de pé.
     private static void applyHeartForm(ServerPlayer player) {
         player.setForcedPose(Pose.STANDING);
+        if (heartUsesPym()) {
+            // O Pehkui encolhe junto a hitbox, os olhos, o degrau, os alcances e a queda
+            PymScaling.apply(player, HEART_HEIGHT_FACTOR, HEART_COMPENSATED);
+            player.getPersistentData().putBoolean(HEART_PYM_TAG, true);
+        } else {
+            double shrink = HEART_HEIGHT_FACTOR - 1.0;
+            setModifier(player, Attributes.STEP_HEIGHT, HEART_STEP_ID, shrink, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            setModifier(player, Attributes.ENTITY_INTERACTION_RANGE, HEART_ENTITY_REACH_ID, shrink,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            setModifier(player, Attributes.BLOCK_INTERACTION_RANGE, HEART_BLOCK_REACH_ID, shrink,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            setModifier(player, Attributes.SAFE_FALL_DISTANCE, HEART_SAFE_FALL_ID, shrink,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        }
         player.refreshDimensions();
-        double shrink = HEART_HEIGHT_FACTOR - 1.0;
-        setModifier(player, Attributes.STEP_HEIGHT, HEART_STEP_ID, shrink, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        setModifier(player, Attributes.ENTITY_INTERACTION_RANGE, HEART_ENTITY_REACH_ID, shrink,
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        setModifier(player, Attributes.BLOCK_INTERACTION_RANGE, HEART_BLOCK_REACH_ID, shrink,
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        setModifier(player, Attributes.SAFE_FALL_DISTANCE, HEART_SAFE_FALL_ID, shrink, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         double maxHealth = valueWithout(player, Attributes.MAX_HEALTH, HEART_HEALTH_ID);
         if (maxHealth > 0) {
             setModifier(player, Attributes.MAX_HEALTH, HEART_HEALTH_ID, HEART_MAX_HEALTH / maxHealth - 1,
@@ -354,6 +378,7 @@ public final class ClockworkBody {
 
     // A hitbox e os olhos de jogador voltam quando o estado deixa de ser a forma de coração (ver revive)
     private static void leaveHeartForm(ServerPlayer player) {
+        resetHeartPym(player);
         removeModifier(player, Attributes.MAX_HEALTH, HEART_HEALTH_ID);
         removeModifier(player, Attributes.STEP_HEIGHT, HEART_STEP_ID);
         removeModifier(player, Attributes.ENTITY_INTERACTION_RANGE, HEART_ENTITY_REACH_ID);
@@ -362,6 +387,19 @@ public final class ClockworkBody {
         player.removeEffect(MobEffects.MOVEMENT_SPEED);
         PENDING_MODEL.remove(player.getUUID());
         CpmCompat.resetModel(player);
+    }
+
+    // O tamanho da forma de coração vem do Pym (com o Pehkui por baixo, que deixa compensar o desenho e o resto). Vale
+    // nos dois lados: os dois têm os mesmos mods
+    public static boolean heartUsesPym() {
+        return PymScaling.available();
+    }
+
+    private static void resetHeartPym(ServerPlayer player) {
+        if (player.getPersistentData().getBoolean(HEART_PYM_TAG)) {
+            PymScaling.reset(player, HEART_COMPENSATED);
+            player.getPersistentData().remove(HEART_PYM_TAG);
+        }
     }
 
     // Um estouro de fogo de artifício sem dono, ali mesmo: ao virar o coração, onde ele aparece, com o dano normal de
@@ -446,6 +484,16 @@ public final class ClockworkBody {
     // O Órgão P caiu no vazio: o dono morre de vez; se estiver offline, assim que entrar
     static void onHeartLost(MinecraftServer server, Record record) {
         ServerPlayer owner = server.getPlayerList().getPlayer(record.owner);
+        // Evoluído: a vontade de viver traz o Órgão P de volta ao peito
+        if (record.evolved && !record.heartForm) {
+            if (owner != null) {
+                heartReturned(owner);
+            } else {
+                record.revivesOnLogin = true;
+                HeartRecords.get(server).setDirty();
+            }
+            return;
+        }
         if (owner != null) {
             dieForGood(owner);
         } else {
@@ -468,6 +516,36 @@ public final class ClockworkBody {
         }
     }
 
+    // Evoluído: o Órgão P voltou sozinho ao peito (caiu no vazio): revive na hora
+    private static void heartReturned(ServerPlayer owner) {
+        revive(owner);
+        owner.displayClientMessage(Component.literal("Seu coração voltou ao peito").withStyle(ChatFormatting.GOLD), true);
+    }
+
+    // Evoluído: a forma de coração caiu no vazio e volta ao corpo, revivendo nele. Sem a estátua (perdida), não há corpo
+    // para voltar: devolve false e ele morre de vez
+    private static boolean returnFromVoid(ServerPlayer player, Record record) {
+        ServerLevel statueLevel = player.server.getLevel(record.statueDimension);
+        if (record.statueLost || statueLevel == null) {
+            return false;
+        }
+        Vec3 pos = record.statuePosition;
+        statueLevel.getChunkAt(BlockPos.containing(pos));
+        Entity statue = record.statue == null ? null : statueLevel.getEntity(record.statue);
+        float yaw = statue != null ? statue.getYRot() : player.getYRot();
+        float pitch = statue != null ? statue.getXRot() : player.getXRot();
+        if (statue != null) {
+            statue.discard();
+        }
+        player.setHealth(1.0f);
+        player.resetFallDistance();
+        player.setDeltaMovement(Vec3.ZERO);
+        TheHollow.leaveFreely(() -> player.teleportTo(statueLevel, pos.x, pos.y, pos.z, yaw, pitch));
+        revive(player);
+        player.displayClientMessage(Component.literal("Você voltou ao seu corpo").withStyle(ChatFormatting.GOLD), true);
+        return true;
+    }
+
     // Passa por tudo que protege (tipo de dano megusmp_origins:heart_lost, que passa por invulnerabilidade; ver onDeathFirst)
     private static void dieForGood(ServerPlayer player) {
         player.hurt(player.damageSources().source(PinoquioRegistry.HEART_LOST), Float.MAX_VALUE);
@@ -483,6 +561,14 @@ public final class ClockworkBody {
             return;
         }
         DamageSource source = event.getSource();
+        // Evoluído: a forma de coração que cai no vazio volta ao corpo (a estátua que sobrar vira pó sozinha)
+        if (source.is(DamageTypes.FELL_OUT_OF_WORLD) && isHeartForm(player)) {
+            Record record = HeartRecords.get(player.server).get(player.getUUID());
+            if (record != null && record.evolved && returnFromVoid(player, record)) {
+                event.setCanceled(true);
+                return;
+            }
+        }
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(PlayerReviveCompat.BLED_TO_DEATH)) {
             if (PlayerReviveCompat.wouldDown(player, source)) {
                 event.setCanceled(true);
@@ -619,6 +705,10 @@ public final class ClockworkBody {
             return;
         }
         Record record = HeartRecords.get(player.server).get(player.getUUID());
+        // O jogo fechou com ele pequeno e ele não está mais na forma de coração: o tamanho volta
+        if (record == null || !record.heartForm) {
+            resetHeartPym(player);
+        }
         if (record == null) {
             return;
         }
@@ -636,6 +726,10 @@ public final class ClockworkBody {
         player.setForcedPose(record.pose);
         setState(player, canBecomeHeart ? CAN_BECOME_HEART : PETRIFIED);
         applyFreeze(player, canBecomeHeart);
+        if (record.revivesOnLogin) {
+            heartReturned(player);
+            return;
+        }
         if (record.becomeHeartOnLogin) {
             record.becomeHeartOnLogin = false;
             becomeHeart(player);
