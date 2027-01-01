@@ -74,12 +74,12 @@ public final class HollowArena {
     }
 
     // A vaga mais perto dessa coordenada (só faz sentido dentro da região das arenas)
-    static int slotAt(double x) {
+    public static int slotAt(double x) {
         return Math.max(0, Mth.floor((x - FIRST_X + SPACING / 2.0) / SPACING));
     }
 
     // O centro da arena, em cima do chão
-    static Vec3 center(int slot) {
+    public static Vec3 center(int slot) {
         return new Vec3(centerX(slot), FLOOR_Y + 1, CENTER_Z);
     }
 
