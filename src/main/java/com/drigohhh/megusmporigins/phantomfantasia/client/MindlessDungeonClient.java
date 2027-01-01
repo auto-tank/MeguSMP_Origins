@@ -46,7 +46,7 @@ public final class MindlessDungeonClient {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
-        PlayerLoopSound.update(AMBIENCE, PhantomFantasiaRegistry.BACKROOMS_AMBIENT.get(), SoundSource.MASTER,
+        PlayerLoopSound.update(AMBIENCE, PhantomFantasiaRegistry.BACKROOMS_AMBIENT, SoundSource.MASTER,
                 MindlessDungeonClient::hearsBackrooms, 1.0f);
     }
 

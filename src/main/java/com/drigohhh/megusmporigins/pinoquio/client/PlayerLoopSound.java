@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 // Um som em loop preso a um jogador enquanto uma condição valer (o motor do Dar Corda, o relógio do corpo petrificado,
 // a ambiência dos backrooms do Phantom Fantasia): segue o jogador, abaixa com a distância como qualquer som vanilla e
@@ -31,12 +32,16 @@ public final class PlayerLoopSound extends AbstractTickableSoundInstance {
         this.z = player.getZ();
     }
 
-    // A cada tick do cliente: começa o som de quem passou a precisar dele (ou que o Minecraft cortou)
-    static void update(Map<Player, PlayerLoopSound> playing, SoundEvent sound, Predicate<Player> active, float volume) {
+    // A cada tick do cliente: começa o som de quem passou a precisar dele (ou que o Minecraft cortou). O som vem como
+    // Supplier (o DeferredHolder do registro) e só é lido com um mundo aberto: o tick do cliente também roda na tela de
+    // carregamento e na de erro, e se outro mod falhou ao carregar os sons nunca foram registrados; ler o som ali
+    // derrubava o jogo com um erro nosso por cima do erro de verdade
+    static void update(Map<Player, PlayerLoopSound> playing, Supplier<SoundEvent> sound, Predicate<Player> active,
+                       float volume) {
         update(playing, sound, SoundSource.PLAYERS, active, volume);
     }
 
-    public static void update(Map<Player, PlayerLoopSound> playing, SoundEvent sound, SoundSource source,
+    public static void update(Map<Player, PlayerLoopSound> playing, Supplier<SoundEvent> sound, SoundSource source,
                               Predicate<Player> active, float volume) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null) {
@@ -49,7 +54,7 @@ public final class PlayerLoopSound extends AbstractTickableSoundInstance {
             }
             PlayerLoopSound current = playing.get(player);
             if (current == null || current.isStopped()) {
-                current = new PlayerLoopSound(sound, source, player, active, volume);
+                current = new PlayerLoopSound(sound.get(), source, player, active, volume);
                 playing.put(player, current);
                 minecraft.getSoundManager().play(current);
             }

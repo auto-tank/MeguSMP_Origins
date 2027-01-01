@@ -25,6 +25,6 @@ public final class WindUpClient {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
-        PlayerLoopSound.update(PLAYING, PinoquioRegistry.WIND_UP_HEARTBEAT.get(), WindUp::isWound, HEARTBEAT_VOLUME);
+        PlayerLoopSound.update(PLAYING, PinoquioRegistry.WIND_UP_HEARTBEAT, WindUp::isWound, HEARTBEAT_VOLUME);
     }
 }

@@ -118,7 +118,7 @@ public final class ClockworkBodyClient {
 
     @SubscribeEvent
     public static void onClockTick(ClientTickEvent.Post event) {
-        PlayerLoopSound.update(CLOCKS, PinoquioRegistry.PETRIFIED_CLOCK.get(), ClockworkBody::isPetrified, CLOCK_VOLUME);
+        PlayerLoopSound.update(CLOCKS, PinoquioRegistry.PETRIFIED_CLOCK, ClockworkBody::isPetrified, CLOCK_VOLUME);
     }
 
     @SubscribeEvent
