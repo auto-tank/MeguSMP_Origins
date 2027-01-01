@@ -40,7 +40,7 @@ import java.util.List;
 
 // Arayashiki, a lâmina do Fragmentado Evoluído: "uma espada que nunca deveria ser desembainhada". Modelo 3D próprio (a
 // katana na bainha branca com as amarrações vermelhas e os kanji roxos; só a lâmina quando desembainhada; e a bainha
-// vazia para a cintura), do tamanho de uma arma normal na tela e de uma katana na mão. Não quebra.
+// vazia para a cintura), curva e longa como nas artes dela: quase do tamanho do jogador. Não quebra.
 // - Selada (na bainha afiada): 9 de dano, velocidade 1,6 e bloqueia como um escudo (segurar o clique direito).
 // - Desembainhada (componente megusmp_origins:arayashiki_unsheathed na pilha; ver Arayashiki): 12 de dano, velocidade
 //   2,0, sem bloqueio; o clique direito solta o Erasing me Erasing you (ErasingSlash).

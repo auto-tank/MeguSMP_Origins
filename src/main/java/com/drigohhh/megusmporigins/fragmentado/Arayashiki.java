@@ -58,7 +58,7 @@ import java.util.Set;
 import java.util.UUID;
 
 // Arayashiki, a lâmina do Fragmentado Evoluído (marca megusmp_origins:fragmentado_evolved). Só existe num corpo tomado
-// pela Errante (versão física ou de mob): na forma espectral ela fica guardada.
+// pela Errante (versão física ou de mob): na forma espectral ela fica guardada, só à vista na cintura (ArayashikiHipLayer).
 // - Espaço exclusivo, no mesmo esquema da Yamato: ela fica num espaço virtual (ao lado da hotbar e na tela do inventário,
 //   ArayashikiClient) e só existe como item na mão. Sacar/guardar: a tecla 2 (/megusmp_origins_arayashiki) ou o clique
 //   no espaço. Guardar também ao trocar de espaço na hotbar, abrir um baú ou outro menu, sair do corpo, morrer ou sair do
