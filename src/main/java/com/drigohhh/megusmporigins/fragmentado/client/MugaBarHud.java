@@ -3,7 +3,7 @@ package com.drigohhh.megusmporigins.fragmentado.client;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.fragmentado.Arayashiki;
 import com.drigohhh.megusmporigins.registry.fragmentado.FragmentadoRegistry;
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,8 +11,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -20,11 +18,13 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 // A barra de Muga (無我) do Fragmentado Evoluído, acima da fome: enche de 0 a 100 conforme ele vai sendo apagado, em
-// cinza-azulado (sem textura nova), com o ícone do Fragmento de Eco vanilla (o modelo 3D da Arayashiki não foi feito para
-// aparecer tão pequeno); acima de 85 ela pisca.
+// cinza-azulado, com o ícone que o jogador mandou (textures/gui/muga_icon.png, 16x16, no lugar do Fragmento de Eco);
+// acima de 85 ela pisca.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
 public final class MugaBarHud {
     private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "muga_bar");
+    private static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "textures/gui/muga_icon.png");
+    private static final int ICON_TEXTURE_SIZE = 16;
     private static final int ROW_WIDTH = 81;
     private static final int ROW_HEIGHT = 10;
     private static final int ICON_SIZE = 9;
@@ -53,16 +53,13 @@ public final class MugaBarHud {
         }
         int left = graphics.guiWidth() / 2 + 91 - ROW_WIDTH;
         int top = graphics.guiHeight() - minecraft.gui.rightHeight;
-        // O Fragmento de Eco (16x16) encolhido para o tamanho de um ícone da fome
-        PoseStack pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(left, top, 0);
-        pose.scale(ICON_SIZE / 16.0f, ICON_SIZE / 16.0f, 1.0f);
-        graphics.renderItem(new ItemStack(Items.ECHO_SHARD), 0, 0);
-        pose.popPose();
+        // O ícone (16x16) encolhido para o tamanho de um ícone da fome
+        RenderSystem.enableBlend();
+        graphics.blit(ICON, left, top, ICON_SIZE, ICON_SIZE, 0.0f, 0.0f, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE,
+                ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE);
+        RenderSystem.disableBlend();
         int barLeft = left + ICON_SIZE + BAR_GAP;
         int barTop = top + (ICON_SIZE - BAR_HEIGHT) / 2;
-
 
         float fraction = (float) Mth.clamp(Arayashiki.muga(me) / FragmentadoRegistry.MAX_MUGA, 0.0, 1.0);
         int barRight = left + ROW_WIDTH;
