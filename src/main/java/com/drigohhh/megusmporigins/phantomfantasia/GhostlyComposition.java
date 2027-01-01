@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.phantomfantasia;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.compat.IronsSpellbooksCompat;
 import com.drigohhh.megusmporigins.compat.PlayerReviveCompat;
 import com.drigohhh.megusmporigins.fragmentado.SpectralForm;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
@@ -152,10 +153,18 @@ public final class GhostlyComposition {
             return;
         }
         boolean smite = isSmite(player, source);
+        // A Evasão ou o Manto Abissal do Iron's Spellbooks vão esquivar o golpe (mais tarde, no mesmo evento): ele não
+        // acerta nem o corpo nem o espírito. Na forma fantasmagórica, o golpe que atravessaria o espírito intangível
+        // de qualquer jogo continua só atravessando (sem gastar a esquiva)
+        boolean intangibleMiss = isGhost(player) && !smite && !isTangible(player)
+                && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        if (!intangibleMiss && IronsSpellbooksCompat.wouldEvade(player, source)) {
+            return;
+        }
         if (isGhost(player)) {
             // Na forma fantasmagórica os corações vanilla não contam: o que acerta vai para o espírito
             event.setCanceled(true);
-            if (!smite && !isTangible(player) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (intangibleMiss) {
                 return;
             }
             if (smite) {

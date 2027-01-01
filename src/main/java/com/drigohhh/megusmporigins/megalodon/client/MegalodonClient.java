@@ -8,12 +8,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.particle.SonicBoomParticle;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -31,6 +33,12 @@ public final class MegalodonClient {
     @SubscribeEvent
     public static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(MegalodonRegistry.ABYSSAL_ECHO.get(), SonicBoomParticle.Provider::new);
+    }
+
+    // Os lugares nos ombros e na cabeça (SeaSeatEntity) são invisíveis: só quem está sentado aparece
+    @SubscribeEvent
+    public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(MegalodonRegistry.SEA_SEAT.get(), NoopRenderer::new);
     }
 
     // Na água ele flutua sem precisar nadar (o corpo enorme afundava): parado, fica onde está; segurando o pulo, sobe;

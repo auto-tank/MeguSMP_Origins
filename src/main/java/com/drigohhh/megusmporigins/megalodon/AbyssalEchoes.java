@@ -44,7 +44,7 @@ import java.util.UUID;
 // Ecos Abissais (tecla 1 do Megalodon; o poder do NeoOrigins só roda /megusmp_origins_abyssal_echoes): as duas mãos para
 // a frente e um feixe de ondas do mar, os anéis do sonic boom do Warden em azul oceânico (MegalodonRegistry.ABYSSAL_ECHO)
 // com respingos de água (bolhas dentro d'água), até RANGE blocos da mão, parado pelos blocos e atravessando todas as
-// criaturas no caminho (menos o time). Cada uma leva DAMAGE (3 corações, ignorando armadura e encantamentos de proteção)
+// criaturas no caminho (menos o time). Pega até HIT_MARGIN blocos para os lados da linha da mira. Cada uma leva DAMAGE (3 corações, ignorando armadura e encantamentos de proteção)
 // no máximo uma vez a cada HIT_INTERVAL.
 // - Molhado (Megalodon.isWet) ao apertar: o feixe dura CHANNEL_TICKS (10s) seguindo a mira, com ele andando devagar;
 //   continua até o fim mesmo se secar, e apertar de novo encerra antes. Recarga: COOLDOWN_TICKS (1min) desde o fim.
@@ -53,6 +53,8 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class AbyssalEchoes {
     private static final double RANGE = 30.0;
+    // Quanto o feixe pega além da linha da mira, para cada lado (como a lança do Skyborn): mirar na direção geral já acerta
+    private static final double HIT_MARGIN = 1.5;
     private static final float DAMAGE = 6.0f;
     // O disparo único no seco dá o dobro: 6 corações
     private static final float DRY_DAMAGE = 12.0f;
@@ -179,10 +181,10 @@ public final class AbyssalEchoes {
         long now = player.level().getGameTime();
         Holder<net.minecraft.world.damagesource.DamageType> type = player.level().registryAccess()
                 .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(MegalodonRegistry.ABYSSAL_ECHO_DAMAGE);
-        List<Entity> entities = player.level().getEntities(player, new AABB(beam.from, beam.to).inflate(1.0),
+        List<Entity> entities = player.level().getEntities(player, new AABB(beam.from, beam.to).inflate(HIT_MARGIN + 1.0),
                 entity -> Skyborn.isTarget(player, entity));
         for (Entity entity : entities) {
-            AABB box = entity.getBoundingBox().inflate(0.4);
+            AABB box = entity.getBoundingBox().inflate(HIT_MARGIN);
             if (!box.contains(beam.from) && box.clip(beam.from, beam.to).isEmpty()) {
                 continue;
             }

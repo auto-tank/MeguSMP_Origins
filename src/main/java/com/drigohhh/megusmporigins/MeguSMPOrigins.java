@@ -40,6 +40,8 @@ import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.megusmporigins.registry.windweaver.WindweaverRegistry;
 import com.mojang.logging.LogUtils;
 import com.drigohhh.megusmporigins.registry.ygvar.YgvarRegistry;
+import com.drigohhh.megusmporigins.registry.imunidade.ImunidadeRegistry;
+import com.drigohhh.megusmporigins.registry.vigor.VigorRegistry;
 import com.drigohhh.megusmporigins.ygvar.YgvarConfig;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -63,6 +65,14 @@ public class MeguSMPOrigins {
         // YgvarSlot, os pacotes YgvarSlotSyncPayload e YgvarSlotClickPayload e o cliente (YgvarSlotClient) se registram
         // sozinhos
         YgvarRegistry.register(modEventBus);
+
+        // === IMUNIDADES COMPARTILHADAS ===
+        // O atributo da Anulação Mágica (power imunidade/anulacao_magica, para qualquer origin). imunidade/MagicImmunity
+        // se registra sozinho
+        ImunidadeRegistry.register(modEventBus);
+        // O atributo da cura proporcional (power vigor/cura_proporcional, para origins com muita vida).
+        // vigor/ProportionalRegen se registra sozinho
+        VigorRegistry.register(modEventBus);
 
         // === QUESTS INDIVIDUAIS (FTB Quests, opcional) ===
         FtbQuestsCompat.register();

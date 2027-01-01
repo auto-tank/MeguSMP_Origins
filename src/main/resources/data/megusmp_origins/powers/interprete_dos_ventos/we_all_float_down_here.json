@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:shulker_shell",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_float_down"
+  },
+  "name": "We all float down here",
+  "description": "\"Aqui embaixo, todo mundo flutua.\" Todos a até 67 blocos de você, jogadores e criaturas, levitam por 5s (Levitação II), seus aliados também. Só ficam de fora você e os bichos e invocações seus e dos seus aliados. Recarga: 90s."
+}

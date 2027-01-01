@@ -5,7 +5,18 @@
     "megusmp_origins:interprete_dos_ventos/intermedio",
     "megusmp_origins:interprete_dos_ventos/queda",
     "megusmp_origins:resenha/guano_feast",
+    "megusmp_origins:imunidade/resistencia_magica",
     "megusmp_origins:ygvar/espaco_do_cristal"
+  ],
+  "tier_powers": [
+    {
+      "tier": 1,
+      "add": [
+        "megusmp_origins:interprete_dos_ventos/intervencao",
+        "megusmp_origins:interprete_dos_ventos/we_all_float_down_here"
+      ],
+      "remove": []
+    }
   ],
   "icon": {
     "id": "minecraft:breeze_rod"

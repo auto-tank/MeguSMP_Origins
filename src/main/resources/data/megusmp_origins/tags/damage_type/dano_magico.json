@@ -1,0 +1,27 @@
+{
+  "values": [
+    { "id": "#irons_spellbooks:fire_magic", "required": false },
+    { "id": "#irons_spellbooks:ice_magic", "required": false },
+    { "id": "#irons_spellbooks:lightning_magic", "required": false },
+    { "id": "#irons_spellbooks:holy_magic", "required": false },
+    { "id": "#irons_spellbooks:ender_magic", "required": false },
+    { "id": "#irons_spellbooks:blood_magic", "required": false },
+    { "id": "#irons_spellbooks:evocation_magic", "required": false },
+    { "id": "#irons_spellbooks:eldritch_magic", "required": false },
+    { "id": "#irons_spellbooks:nature_magic", "required": false },
+    { "id": "irons_spellbooks:fire_field", "required": false },
+    { "id": "irons_spellbooks:poison_cloud", "required": false },
+    { "id": "irons_spellbooks:dragon_breath_pool", "required": false },
+    { "id": "#aces_spell_utils:hydro_magic", "required": false },
+    { "id": "#aces_spell_utils:ritual_magic", "required": false },
+    { "id": "#aces_spell_utils:technomancy_magic", "required": false },
+    { "id": "wind_spellbooks:wind_magic", "required": false },
+    { "id": "somakespells:aqua_magic", "required": false },
+    { "id": "somakespells:fire_damage", "required": false },
+    { "id": "somakespells:ice_damage", "required": false },
+    { "id": "#hazentouvelib:cosmic_magic", "required": false },
+    { "id": "#hazentouvelib:radiance_magic", "required": false },
+    { "id": "#hazentouvelib:shadow_magic", "required": false },
+    { "id": "hazentouvelib:corrupt_magic", "required": false }
+  ]
+}

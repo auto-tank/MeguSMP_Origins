@@ -15,7 +15,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.function.Supplier;
 
-// Registros do Intérprete dos Ventos (Ascensão, Intermédio e Queda)
+// Registros do Intérprete dos Ventos (Ascensão, Intermédio e Queda; no Evoluído, Intervenção e We all float down here)
 public class InterpreteRegistry {
     public static final DeferredRegister<Attribute> ATTRIBUTES =
             DeferredRegister.create(BuiltInRegistries.ATTRIBUTE, MeguSMPOrigins.MODID);
@@ -36,6 +36,24 @@ public class InterpreteRegistry {
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG, used -> used != 0L).copyOnDeath().build()
     );
 
+    // Marca da Intervenção (a passiva do Evoluído): o power megusmp_origins:interprete_dos_ventos/intervencao dá +1
+    public static final DeferredHolder<Attribute, Attribute> WIND_INTERVENTION = ATTRIBUTES.register(
+            "wind_intervention",
+            () -> new RangedAttribute("attribute.megusmp_origins.wind_intervention", 0.0, 0.0, 1.0)
+    );
+
+    // gameTime em que a barreira da Intervenção subiu (a barreira e a recarga contam daí). Mantido ao morrer.
+    public static final Supplier<AttachmentType<Long>> INTERVENTION_USED = ATTACHMENTS.register(
+            "wind_intervention_used",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG, used -> used != 0L).copyOnDeath().build()
+    );
+
+    // gameTime do último uso do We all float down here. Mantido ao morrer.
+    public static final Supplier<AttachmentType<Long>> FLOAT_DOWN_USED = ATTACHMENTS.register(
+            "float_down_used",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG, used -> used != 0L).copyOnDeath().build()
+    );
+
     public static void register(IEventBus modBus) {
         ATTRIBUTES.register(modBus);
         ATTACHMENTS.register(modBus);
@@ -44,5 +62,6 @@ public class InterpreteRegistry {
 
     private static void onAttributeModification(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, WIND_INTERPRETER);
+        event.add(EntityType.PLAYER, WIND_INTERVENTION);
     }
 }
