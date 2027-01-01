@@ -2,8 +2,10 @@ package com.drigohhh.megusmporigins.sculkdemon;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.registry.sculkdemon.SculkDemonRegistry;
+import com.drigohhh.megusmporigins.skillclock.Cooldowns;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -42,7 +44,6 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
@@ -82,16 +83,16 @@ public final class SubterraneanHaunt {
     private static final int TRAIL_DUST = 2;
     private static final int SELF_TRAIL_CHUNKS = 2;
 
-    private static final ResourceLocation STATE_ID = id("burrow_state");
-    private static final ResourceLocation SPEED_ID = id("burrow_speed");
-    private static final ResourceLocation CRAWL_ID = id("burrow_crawl");
-    private static final ResourceLocation JUMP_ID = id("burrow_jump");
-    private static final ResourceLocation STEP_ID = id("burrow_step");
+    private static final ResourceLocation STATE_ID = MeguSMPOrigins.id("burrow_state");
+    private static final ResourceLocation SPEED_ID = MeguSMPOrigins.id("burrow_speed");
+    private static final ResourceLocation CRAWL_ID = MeguSMPOrigins.id("burrow_crawl");
+    private static final ResourceLocation JUMP_ID = MeguSMPOrigins.id("burrow_jump");
+    private static final ResourceLocation STEP_ID = MeguSMPOrigins.id("burrow_step");
     // Marca nos dados do jogador enquanto ele está submerso: se o servidor cair no meio, o login desfaz o que ficou salvo
     private static final String SAVED_TAG = "megusmp_origins_burrow";
 
     private static final Map<UUID, Burrow> BURROWED = new HashMap<>();
-    private static final Map<UUID, Long> COOLDOWN_ENDS = new HashMap<>();
+    private static final Cooldowns COOLDOWN = new Cooldowns();
 
     private SubterraneanHaunt() {}
 
@@ -138,7 +139,7 @@ public final class SubterraneanHaunt {
             emerge(player, true);
             return;
         }
-        long remaining = remainingCooldown(player);
+        long remaining = COOLDOWN.remaining(player);
         if (remaining > 0) {
             player.displayClientMessage(Component.literal("Assombração Subterrânea em recarga (" + (remaining + 19) / 20 + "s)"), true);
             return;
@@ -207,11 +208,11 @@ public final class SubterraneanHaunt {
         if (addedInvisibility) {
             player.removeEffect(MobEffects.INVISIBILITY);
         }
-        removeModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID);
-        removeModifier(player, Attributes.SNEAKING_SPEED, CRAWL_ID);
-        removeModifier(player, Attributes.JUMP_STRENGTH, JUMP_ID);
-        removeModifier(player, Attributes.STEP_HEIGHT, STEP_ID);
-        removeModifier(player, SculkDemonRegistry.BURROWED, STATE_ID);
+        Modifiers.remove(player, Attributes.MOVEMENT_SPEED, SPEED_ID);
+        Modifiers.remove(player, Attributes.SNEAKING_SPEED, CRAWL_ID);
+        Modifiers.remove(player, Attributes.JUMP_STRENGTH, JUMP_ID);
+        Modifiers.remove(player, Attributes.STEP_HEIGHT, STEP_ID);
+        Modifiers.remove(player, SculkDemonRegistry.BURROWED, STATE_ID);
     }
 
     // Mobs que já o miravam esquecem dele (o alvo comum e o alvo de ataque dos mobs com "cérebro", como piglins e
@@ -348,64 +349,40 @@ public final class SubterraneanHaunt {
     }
 
     private static void applyMovement(ServerPlayer player) {
-        setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, SPEED_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.MOVEMENT_SPEED, SPEED_ID, SPEED_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         // A pose de rastejar usa a velocidade de agachar (0,3 no vanilla): sobe para a de andar
         double crawl = valueWithout(player, Attributes.SNEAKING_SPEED, CRAWL_ID);
-        setModifier(player, Attributes.SNEAKING_SPEED, CRAWL_ID, Math.max(0, CRAWL_SPEED - crawl), AttributeModifier.Operation.ADD_VALUE);
-        setModifier(player, Attributes.JUMP_STRENGTH, JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.SNEAKING_SPEED, CRAWL_ID, Math.max(0, CRAWL_SPEED - crawl), AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.set(player, Attributes.JUMP_STRENGTH, JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         // Degrau de exatamente 1 bloco, qualquer que seja o degrau atual (a Forma Alongada aumenta o dele)
         double step = valueWithout(player, Attributes.STEP_HEIGHT, STEP_ID);
         if (step > 0) {
-            setModifier(player, Attributes.STEP_HEIGHT, STEP_ID, STEP_HEIGHT / step - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            Modifiers.set(player, Attributes.STEP_HEIGHT, STEP_ID, STEP_HEIGHT / step - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
     }
 
     private static void setState(ServerPlayer player, int state) {
-        setModifier(player, SculkDemonRegistry.BURROWED, STATE_ID, state, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.set(player, SculkDemonRegistry.BURROWED, STATE_ID, state, AttributeModifier.Operation.ADD_VALUE);
     }
 
     private static double valueWithout(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id) {
-        removeModifier(player, attribute, id);
+        Modifiers.remove(player, attribute, id);
         AttributeInstance instance = player.getAttribute(attribute);
         return instance == null ? 0 : instance.getValue();
     }
 
-    private static void setModifier(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id, double amount,
-                                    AttributeModifier.Operation operation) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance != null) {
-            instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, operation));
-        }
-    }
-
-    private static void removeModifier(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance != null) {
-            instance.removeModifier(id);
-        }
-    }
-
     private static void startCooldown(ServerPlayer player) {
-        COOLDOWN_ENDS.put(player.getUUID(), player.level().getGameTime() + COOLDOWN_TICKS);
-    }
-
-    private static long remainingCooldown(ServerPlayer player) {
-        Long end = COOLDOWN_ENDS.get(player.getUUID());
-        return end == null ? 0 : Math.max(0, end - player.level().getGameTime());
+        COOLDOWN.start(player, COOLDOWN_TICKS);
     }
 
     // O relógio acima da fome: os 20s máximos submerso em laranja e depois os 10s de recarga em cinza
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         long now = player.level().getGameTime();
         Burrow burrow = BURROWED.get(player.getUUID());
         int maxTicks = maxTicks(player);
         long activeEnd = burrow != null && burrow.startedAt + maxTicks > now ? burrow.startedAt + maxTicks : 0L;
         SkillClocks.sync(player, SkillClock.BURROW, CorruptedHeart.hasCorruptedHeart(player), activeEnd, maxTicks,
-                0L, 0, now + remainingCooldown(player), COOLDOWN_TICKS);
+                0L, 0, COOLDOWN.end(player), COOLDOWN_TICKS);
     }
 
     // Qualquer dano (inclusive o que só tirou corações de absorção) o tira do chão
@@ -502,9 +479,5 @@ public final class SubterraneanHaunt {
             CompoundTag saved = player.getPersistentData().getCompound(SAVED_TAG);
             restore(player, saved.getBoolean("WasSilent"), saved.getBoolean("AddedInvisibility"));
         }
-    }
-
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, path);
     }
 }

@@ -2,14 +2,12 @@ package com.drigohhh.megusmporigins.skyborn;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.registry.skyborn.SkybornRegistry;
-import net.minecraft.core.Holder;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -88,10 +86,10 @@ public final class Stun {
             return;
         }
         if (entity instanceof Player player) {
-            removeModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID);
-            removeModifier(player, Attributes.JUMP_STRENGTH, JUMP_ID);
-            removeModifier(player, Attributes.GRAVITY, GRAVITY_ID);
-            removeModifier(player, SkybornRegistry.STUNNED, MARK_ID);
+            Modifiers.remove(player, Attributes.MOVEMENT_SPEED, SPEED_ID);
+            Modifiers.remove(player, Attributes.JUMP_STRENGTH, JUMP_ID);
+            Modifiers.remove(player, Attributes.GRAVITY, GRAVITY_ID);
+            Modifiers.remove(player, SkybornRegistry.STUNNED, MARK_ID);
         } else if (entity instanceof Mob mob) {
             mob.setNoAi(state.hadNoAi);
             mob.setNoGravity(state.hadNoGravity);
@@ -101,11 +99,11 @@ public final class Stun {
     private static void hold(LivingEntity entity, State state) {
         if (entity instanceof Player player) {
             interruptUse(player);
-            setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-            setModifier(player, Attributes.JUMP_STRENGTH, JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-            setModifier(player, SkybornRegistry.STUNNED, MARK_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
+            Modifiers.set(player, Attributes.MOVEMENT_SPEED, SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            Modifiers.set(player, Attributes.JUMP_STRENGTH, JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            Modifiers.set(player, SkybornRegistry.STUNNED, MARK_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
             if (state.floating) {
-                setModifier(player, Attributes.GRAVITY, GRAVITY_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                Modifiers.set(player, Attributes.GRAVITY, GRAVITY_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             }
         } else if (entity instanceof Mob mob) {
             mob.setNoAi(true);
@@ -146,21 +144,6 @@ public final class Stun {
     private static void interruptUse(Player player) {
         if (player.isUsingItem()) {
             player.stopUsingItem();
-        }
-    }
-
-        private static void setModifier(Player player, Holder<Attribute> attribute, ResourceLocation id, double amount,
-                                    AttributeModifier.Operation operation) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance != null) {
-            instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, operation));
-        }
-    }
-
-    private static void removeModifier(Player player, Holder<Attribute> attribute, ResourceLocation id) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance != null) {
-            instance.removeModifier(id);
         }
     }
 

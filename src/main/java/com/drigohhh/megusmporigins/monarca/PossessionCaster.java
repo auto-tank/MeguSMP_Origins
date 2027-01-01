@@ -5,6 +5,7 @@ import com.drigohhh.megusmporigins.entity.monarca.PossessionSpellEntity;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.PossessionHudPayload;
 import com.drigohhh.megusmporigins.registry.monarca.MonarcaRegistry;
+import com.drigohhh.megusmporigins.skillclock.Cooldowns;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import net.minecraft.commands.Commands;
@@ -25,12 +26,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import javax.annotation.Nullable;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 // Posse do Absurdo, lado de quem conjura: o poder do NeoOrigins só roda /megusmp_origins_possess; daqui para frente é o MeguSMP Origins.
 // Faz o raycast que marca o alvo, controla a recarga (que começa no disparo ou na interrupção, não no aperto da tecla,
@@ -42,9 +39,7 @@ public final class PossessionCaster {
     public static final double RANGE = 32;
 
     // gameTime em que a recarga de cada jogador termina (só no servidor)
-    private static final Map<UUID, Long> COOLDOWN_ENDS = new HashMap<>();
-    // A duração da última recarga de cada um (20s ou 2s), para o anel do relógio começar cheio
-    private static final Map<UUID, Integer> COOLDOWN_PHASE = new HashMap<>();
+    private static final Cooldowns COOLDOWN = new Cooldowns();
 
     private PossessionCaster() {}
 
@@ -65,7 +60,7 @@ public final class PossessionCaster {
             PossessionSpellEntity.release(player);
             return;
         }
-        long remaining = remainingCooldown(player);
+        long remaining = COOLDOWN.remaining(player);
         if (remaining > 0) {
             player.displayClientMessage(Component.literal("Posse do Absurdo em recarga ("
                     + (remaining + 19) / 20 + "s)"), true);
@@ -106,8 +101,7 @@ public final class PossessionCaster {
 
     // A barra embaixo da mira fica só com a canalização (some aqui); a recarga aparece no relógio acima da fome
     public static void startCooldown(ServerPlayer player, int ticks) {
-        COOLDOWN_ENDS.put(player.getUUID(), player.level().getGameTime() + ticks);
-        COOLDOWN_PHASE.put(player.getUUID(), ticks);
+        COOLDOWN.start(player, ticks);
         PossessionHudPayload.send(player, PossessionHud.NONE, 0);
     }
 
@@ -116,18 +110,10 @@ public final class PossessionCaster {
     }
 
     // O relógio acima da fome: só a recarga, em cinza (20s depois do disparo ou da interrupção, 2s errando o alvo)
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            SkillClocks.sync(player, SkillClock.POSSESSION, isMonarca(player), 0L, 0, 0L, 0,
-                    player.level().getGameTime() + remainingCooldown(player),
-                    COOLDOWN_PHASE.getOrDefault(player.getUUID(), COOLDOWN_TICKS));
-        }
-    }
-
-    private static long remainingCooldown(ServerPlayer player) {
-        Long end = COOLDOWN_ENDS.get(player.getUUID());
-        return end == null ? 0 : Math.max(0, end - player.level().getGameTime());
+    public static void syncClock(ServerPlayer player) {
+        SkillClocks.sync(player, SkillClock.POSSESSION, isMonarca(player), 0L, 0, 0L, 0,
+                COOLDOWN.end(player),
+                COOLDOWN.total(player, COOLDOWN_TICKS));
     }
 
     // Qualquer dano (inclusive queda, fogo e veneno, e o que só tirou corações de absorção) interrompe a canalização

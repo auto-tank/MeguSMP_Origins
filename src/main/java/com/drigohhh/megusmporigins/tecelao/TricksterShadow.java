@@ -2,8 +2,10 @@ package com.drigohhh.megusmporigins.tecelao;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.network.TricksterShadowPayload;
+import com.drigohhh.megusmporigins.skillclock.Cooldowns;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.PlayerMemory;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -27,10 +29,8 @@ import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
@@ -52,23 +52,18 @@ public final class TricksterShadow {
     public static final float STEP_VOLUME = 0.5f;
 
     // gameTime em que a invisibilidade de cada jogador acaba / em que a recarga termina (só no servidor)
-    private static final Map<UUID, Long> HIDDEN_UNTIL = new HashMap<>();
-    private static final Map<UUID, Long> COOLDOWN_ENDS = new HashMap<>();
+    private static final Map<UUID, Long> HIDDEN_UNTIL = PlayerMemory.untilServerStops();
+    private static final Cooldowns COOLDOWN = new Cooldowns();
 
     private TricksterShadow() {}
 
     // O relógio acima da fome: os 5s invisível em laranja e depois os 30s de recarga em cinza
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         long now = gameTime(player.server);
         Long hiddenUntil = HIDDEN_UNTIL.get(player.getUUID());
-        Long cooldownEnd = COOLDOWN_ENDS.get(player.getUUID());
         SkillClocks.sync(player, SkillClock.TRICKSTER_SHADOW, SlipperyPresence.has(player),
                 hiddenUntil != null && hiddenUntil > now ? hiddenUntil : 0L, DURATION_TICKS, 0L, 0,
-                cooldownEnd == null ? 0L : cooldownEnd, COOLDOWN_TICKS);
+                COOLDOWN.end(player), COOLDOWN_TICKS);
     }
 
     // Chamado pelo poder no NeoOrigins (que roda comandos com permissão 2)
@@ -88,9 +83,9 @@ public final class TricksterShadow {
             return;
         }
         long now = gameTime(player.server);
-        Long cooldownEnd = COOLDOWN_ENDS.get(player.getUUID());
-        if (cooldownEnd != null && cooldownEnd > now) {
-            player.displayClientMessage(Component.literal("Sombra do Trapaceiro em recarga (" + (cooldownEnd - now + 19) / 20 + "s)"), true);
+        long remaining = COOLDOWN.remaining(player);
+        if (remaining > 0) {
+            player.displayClientMessage(Component.literal("Sombra do Trapaceiro em recarga (" + (remaining + 19) / 20 + "s)"), true);
             return;
         }
 
@@ -187,7 +182,7 @@ public final class TricksterShadow {
             // Acaba no tempo, ou antes se ele morre ou sai do jogo
             if (player == null || !player.isAlive() || now >= entry.getValue()) {
                 it.remove();
-                COOLDOWN_ENDS.put(entry.getKey(), now + COOLDOWN_TICKS);
+                COOLDOWN.start(entry.getKey(), now, COOLDOWN_TICKS);
                 TricksterShadowPayload.sendToAll(entry.getKey(), 0);
                 if (player != null && player.isAlive()) {
                     reveal(player);

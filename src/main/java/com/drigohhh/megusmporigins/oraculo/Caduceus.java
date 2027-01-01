@@ -154,9 +154,6 @@ public final class Caduceus {
         }
         boolean oraculo = Shin.isOraculo(player);
         if (oraculo) {
-            // O relógio do mundo pode ter voltado: a troca e o último uso da arma nunca ficam no futuro
-            SkillClocks.clampStoredTime(player, OraculoRegistry.CADUCEUS_SWAP_USED, 0);
-            SkillClocks.clampStoredTime(player, OraculoRegistry.CADUCEUS_LAST_USE, 0);
             if (WeaponUpgrades.isUpgradeMenu(player.containerMenu)) {
                 // As armas podem ficar na bigorna ou na pedra de amolar; a forma neutra, não
                 Soulbound.pullBackFromMenus(player, CaduceusPiece::isNeutral);

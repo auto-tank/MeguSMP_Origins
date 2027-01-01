@@ -31,7 +31,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 
@@ -67,7 +66,7 @@ public final class Ultimatum {
     private static final double WOUND_HEALTH = -4.0;
     private static final int WOUND_TICKS = 60 * 20;
     private static final int BLOOD_TICKS = 5 * 20;
-    private static final int COOLDOWN_TICKS = 210 * 20;
+    public static final int COOLDOWN_TICKS = 210 * 20;
     private static final ResourceLocation WOUND_ID = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "ultimatum_wound");
     private static final float PORTAL_RADIUS = 0.9f;
     // A execução: abaixo de EXECUTE_HEALTH (2 corações), a lança gigante (GIANT_SCALE vezes a normal) cai de GIANT_HEIGHT
@@ -124,7 +123,6 @@ public final class Ultimatum {
                 || BARRAGES.containsKey(player.getUUID()) || player.isSpectator() || player.isDeadOrDying()) {
             return;
         }
-        SkillClocks.clampStoredTime(player, SkybornRegistry.ULTIMATUM_COOLDOWN_END, COOLDOWN_TICKS);
         if (SkillClocks.refuseIfCooling(player, player.getData(SkybornRegistry.ULTIMATUM_COOLDOWN_END), 0, "Ultimato")) {
             return;
         }
@@ -336,18 +334,13 @@ public final class Ultimatum {
     }
 
     // O relógio acima da fome: as lanças em laranja e depois a recarga em cinza
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean skyborn = Skyborn.isSkyborn(player);
         long now = player.level().getGameTime();
         Barrage barrage = BARRAGES.get(player.getUUID());
         long activeEnd = barrage != null ? now + Math.max(1, BARRAGE_TICKS - barrage.ticks) : 0L;
         long cooldownEnd = 0L;
         if (skyborn) {
-            SkillClocks.clampStoredTime(player, SkybornRegistry.ULTIMATUM_COOLDOWN_END, COOLDOWN_TICKS);
             cooldownEnd = player.getData(SkybornRegistry.ULTIMATUM_COOLDOWN_END);
         }
         SkillClocks.sync(player, SkillClock.ULTIMATUM, skyborn, activeEnd, BARRAGE_TICKS, 0L, 0, cooldownEnd,

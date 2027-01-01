@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.mediador;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.registry.mediador.MediadorRegistry;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -236,9 +237,10 @@ public final class Graviton {
     // devagar para a singularidade; e a esfera de pó escuro no horizonte de eventos
     private static void visuals(ServerLevel level, Vec3 center, double radius, double horizon) {
         int clusters = (int) Math.ceil(radius * SPACE_CLUSTERS_PER_BLOCK);
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < clusters; i++) {
             Vec3 point = randomInField(level, center, radius, horizon);
-            level.sendParticles(SPACE_DUST, point.x, point.y, point.z, SPACE_CLUSTER_SIZE,
+            batch.add(SPACE_DUST, point.x, point.y, point.z, SPACE_CLUSTER_SIZE,
                     SPACE_CLUSTER_SPREAD, SPACE_CLUSTER_SPREAD, SPACE_CLUSTER_SPREAD, 0.0);
         }
         for (int i = 0; i < SPACE_STREAKS; i++) {
@@ -247,15 +249,16 @@ public final class Graviton {
             Vec3 point = randomInField(level, center, radius, horizon);
             Vec3 target = point.lerp(center, STREAK_PULL);
             Vec3 from = point.subtract(target);
-            level.sendParticles(ParticleTypes.PORTAL, target.x, target.y, target.z, 0, from.x, from.y, from.z, 1.0);
+            batch.add(ParticleTypes.PORTAL, target.x, target.y, target.z, 0, from.x, from.y, from.z, 1.0);
         }
         int points = (int) Math.ceil(6 + horizon * 3);
         for (int i = 0; i < points; i++) {
             Vec3 offset = new Vec3(level.random.nextGaussian(), level.random.nextGaussian(), level.random.nextGaussian())
                     .normalize().scale(horizon);
-            level.sendParticles(HORIZON_DUST, center.x + offset.x, center.y + offset.y, center.z + offset.z, 1,
+            batch.add(HORIZON_DUST, center.x + offset.x, center.y + offset.y, center.z + offset.z, 1,
                     0.0, 0.0, 0.0, 0.0);
         }
+        batch.send();
     }
 
     // Um ponto ao acaso no campo, por igual em todo o volume, fora do horizonte (que tem a esfera escura dele)

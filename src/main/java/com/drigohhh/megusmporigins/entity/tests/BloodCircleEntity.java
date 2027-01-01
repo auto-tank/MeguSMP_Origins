@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.entity.tests;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.registry.efeitos.EfeitosRegistry;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -246,14 +247,16 @@ public class BloodCircleEntity extends Entity {
 
     private void spawnRingParticles() {
         int count = Math.max(12, (int) (this.currentRadius * 16));
+        ParticleBatch batch = new ParticleBatch(serverLevel());
         for (int i = 0; i < count; i++) {
             double angle = 2 * Math.PI * i / count;
-            serverLevel().sendParticles(RING_DUST,
+            batch.add(RING_DUST,
                     this.getX() + this.currentRadius * Math.cos(angle),
                     this.getY() + 0.15,
                     this.getZ() + this.currentRadius * Math.sin(angle),
                     1, 0, 0, 0, 0);
         }
+        batch.send();
     }
 
     // Cordão de sangue de cada alvo até o conjurador. Durante a drenagem um pulso corre do alvo para ele a cada segundo.
@@ -261,18 +264,20 @@ public class BloodCircleEntity extends Entity {
         Vec3 to = chest(this.caster);
         double pulse = this.channelStart < 0 ? -1 : ((this.tickCount - this.channelStart) % 20) / 20.0;
 
+        ParticleBatch batch = new ParticleBatch(serverLevel());
         for (LivingEntity target : this.bound) {
             Vec3 from = chest(target);
             int steps = Math.max(4, (int) (from.distanceTo(to) * 3));
             for (int i = 0; i <= steps; i++) {
                 Vec3 point = from.lerp(to, (double) i / steps);
-                serverLevel().sendParticles(BOND_DUST, point.x, point.y, point.z, 1, 0, 0, 0, 0);
+                batch.add(BOND_DUST, point.x, point.y, point.z, 1, 0, 0, 0, 0);
             }
             if (pulse >= 0) {
                 Vec3 point = from.lerp(to, pulse);
-                serverLevel().sendParticles(PULSE_DUST, point.x, point.y, point.z, 2, 0.05, 0.05, 0.05, 0);
+                batch.add(PULSE_DUST, point.x, point.y, point.z, 2, 0.05, 0.05, 0.05, 0);
             }
         }
+        batch.send();
     }
 
     private static Vec3 chest(LivingEntity entity) {

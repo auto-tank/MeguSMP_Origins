@@ -1,10 +1,11 @@
 package com.drigohhh.megusmporigins.mediador;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
-import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.mediador.MediadorRegistry;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -25,15 +26,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.joml.Vector3f;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 // Glúon (skill 2 do Mediador Fundamental; o poder do NeoOrigins só roda /megusmp_origins_gluon): implode o mob ou jogador na
 // mira, encostado nele ou a no máximo 1 bloco do corpo dele (ninguém do time). O dano vai de 2 corações com a barra de
@@ -42,7 +37,7 @@ import java.util.UUID;
 // Sem alvo, nada acontece (nem recarga, nem barra). Recarga de 20s.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Gluon {
-    private static final int COOLDOWN_TICKS = 20 * 20;
+    public static final int COOLDOWN_TICKS = 20 * 20;
     private static final double GAIN = 30.0;
     private static final double RANGE = 1.0;
     private static final double CRITICAL_RANGE = 3.0;
@@ -58,21 +53,15 @@ public final class Gluon {
     private static final DustParticleOptions DARK_DUST = new DustParticleOptions(new Vector3f(0.16f, 0.06f, 0.27f), 0.7f);
 
     // Só no servidor: a contagem de apertos no último uso (segurar a tecla não repete)
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
 
     private Gluon() {}
 
     // O relógio acima da fome: só os 20s de recarga, em cinza, desde o uso
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean mediador = HiggsMeter.isMediador(player);
         long end = 0L;
         if (mediador) {
-            // O relógio do mundo pode ter voltado: o fim da recarga nunca passa de 20s à frente
-            SkillClocks.clampStoredTime(player, MediadorRegistry.GLUON_COOLDOWN_END, COOLDOWN_TICKS);
             end = player.getData(MediadorRegistry.GLUON_COOLDOWN_END);
         }
         SkillClocks.sync(player, SkillClock.GLUON, mediador, 0L, 0, 0L, 0, end, COOLDOWN_TICKS);
@@ -88,14 +77,8 @@ public final class Gluon {
                 }));
     }
 
-    private static boolean freshPress(ServerPlayer player) {
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        return last == null || presses > last;
-    }
-
     private static void press(ServerPlayer player) {
-        if (!HiggsMeter.isMediador(player) || !freshPress(player) || player.isSpectator() || player.isDeadOrDying()
+        if (!HiggsMeter.isMediador(player) || !KEY.isFresh(player) || player.isSpectator() || player.isDeadOrDying()
                 || Photon.isDashing(player)) {
             return;
         }
@@ -178,25 +161,17 @@ public final class Gluon {
     // Pó roxo-escuro e partículas de portal sugados para dentro do alvo, com o estrondo do Warden bem grave
     private static void implode(ServerLevel level, LivingEntity target) {
         Vec3 center = target.getBoundingBox().getCenter();
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < IMPLOSION_PARTICLES; i++) {
             Vec3 offset = new Vec3(level.random.nextGaussian(), level.random.nextGaussian(), level.random.nextGaussian())
                     .normalize().scale(IMPLOSION_RADIUS);
             // Com contagem 0, o "deslocamento" vira o lugar de onde a partícula de portal vem até o centro
-            level.sendParticles(ParticleTypes.PORTAL, center.x, center.y, center.z, 0, offset.x, offset.y, offset.z, 1.0);
+            batch.add(ParticleTypes.PORTAL, center.x, center.y, center.z, 0, offset.x, offset.y, offset.z, 1.0);
         }
-        level.sendParticles(DARK_DUST, center.x, center.y, center.z, 30,
+        batch.add(DARK_DUST, center.x, center.y, center.z, 30,
                 target.getBbWidth() / 2, target.getBbHeight() / 2, target.getBbWidth() / 2, 0.0);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, center.x, center.y, center.z, 12, 0.1, 0.1, 0.1, 0.02);
+        batch.add(ParticleTypes.REVERSE_PORTAL, center.x, center.y, center.z, 12, 0.1, 0.1, 0.1, 0.02);
+        batch.send();
         level.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.0f, 0.5f);
-    }
-
-    @SubscribeEvent
-    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_PRESS.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
-    public static void onServerStopping(ServerStoppingEvent event) {
-        LAST_PRESS.clear();
     }
 }

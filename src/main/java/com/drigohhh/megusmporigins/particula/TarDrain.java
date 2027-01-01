@@ -2,8 +2,8 @@ package com.drigohhh.megusmporigins.particula;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.item.particula.AlcatraoItem;
-import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.particula.ParticulaRegistry;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
@@ -22,13 +22,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 // O Senhor da Praia dos Mortos (o poder do NeoOrigins só roda /megusmp_origins_alcatrao): a arma da mão (qualquer item com dano
 // de ataque, como no Emissário do Piche) vira um Alcatrão (AlcatraoItem), que se come como uma maçã dourada.
@@ -41,7 +34,7 @@ import java.util.UUID;
 //   chão. Recarga de 20s.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class TarDrain {
-    private static final int COOLDOWN_TICKS = 20 * 20;
+    public static final int COOLDOWN_TICKS = 20 * 20;
     private static final double DRAIN_FRACTION = 0.5;
     // A durabilidade que vale 1 segundo de Alcatrão: metade da espada de pedra
     private static final double DURABILITY_PER_SECOND = Tiers.STONE.getUses() / 2.0;
@@ -49,21 +42,15 @@ public final class TarDrain {
     private static final int NO_DURABILITY_LIFETIME_TICKS = 6 * 20;
 
     // Só no servidor: a contagem de apertos no último uso (segurar a tecla não repete)
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
 
     private TarDrain() {}
 
     // O relógio acima da fome: só os 20s de recarga, em cinza, desde o uso
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean particula = TarStock.isParticula(player);
         long end = 0L;
         if (particula) {
-            // O relógio do mundo pode ter voltado: o fim da recarga nunca passa de 20s à frente
-            SkillClocks.clampStoredTime(player, ParticulaRegistry.ALCATRAO_COOLDOWN_END, COOLDOWN_TICKS);
             end = player.getData(ParticulaRegistry.ALCATRAO_COOLDOWN_END);
         }
         SkillClocks.sync(player, SkillClock.ALCATRAO, particula, 0L, 0, 0L, 0, end, COOLDOWN_TICKS);
@@ -79,14 +66,8 @@ public final class TarDrain {
                 }));
     }
 
-    private static boolean freshPress(ServerPlayer player) {
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        return last == null || presses > last;
-    }
-
     private static void use(ServerPlayer player) {
-        if (!TarStock.isParticula(player) || !freshPress(player)) {
+        if (!TarStock.isParticula(player) || !KEY.isFresh(player)) {
             return;
         }
         long now = player.level().getGameTime();
@@ -154,15 +135,5 @@ public final class TarDrain {
         } else if (!player.getInventory().add(alcatrao)) {
             player.drop(alcatrao, false);
         }
-    }
-
-    @SubscribeEvent
-    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_PRESS.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
-    public static void onServerStopping(ServerStoppingEvent event) {
-        LAST_PRESS.clear();
     }
 }

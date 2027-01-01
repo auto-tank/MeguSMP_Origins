@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins.entity.tests;
 
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -125,10 +126,12 @@ public class PlasmaBiteEntity extends Entity {
         Vec3 from = this.target.position().add(0, this.target.getBbHeight() * 0.6, 0);
         Vec3 to = this.caster.position().add(0, this.caster.getBbHeight() * 0.6, 0);
         int steps = Math.max(4, (int) (from.distanceTo(to) * 4));
+        ParticleBatch batch = new ParticleBatch(serverLevel());
         for (int i = 0; i <= steps; i++) {
             Vec3 point = from.lerp(to, (double) i / steps);
-            serverLevel().sendParticles(BLOOD_DUST, point.x, point.y, point.z, 1, 0, 0, 0, 0);
+            batch.add(BLOOD_DUST, point.x, point.y, point.z, 1, 0, 0, 0, 0);
         }
+        batch.send();
     }
 
     private ServerLevel serverLevel() {

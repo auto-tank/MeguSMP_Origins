@@ -5,6 +5,8 @@ import com.drigohhh.megusmporigins.pinoquio.compat.CpmCompat;
 import com.drigohhh.megusmporigins.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.Modifiers;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import com.drigohhh.megusmporigins.util.PymScaling;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
@@ -104,13 +106,13 @@ public final class TrueForm {
     // Marca de quem ficou grande (para desfazer no login, se o jogo fechou no meio da forma)
     private static final String SIZE_TAG = "megusmp_origins_true_form_size";
 
-    private static final ResourceLocation STATE_ID = id("true_form_state");
-    private static final ResourceLocation FROZEN_SPEED_ID = id("true_form_frozen_speed");
-    private static final ResourceLocation FROZEN_JUMP_ID = id("true_form_frozen_jump");
-    private static final ResourceLocation FROZEN_SWIM_ID = id("true_form_frozen_swim");
-    private static final ResourceLocation HEALTH_ID = id("true_form_health");
-    private static final ResourceLocation KNOCKBACK_ID = id("true_form_knockback");
-    private static final ResourceLocation SCALE_ID = id("true_form_scale");
+    private static final ResourceLocation STATE_ID = MeguSMPOrigins.id("true_form_state");
+    private static final ResourceLocation FROZEN_SPEED_ID = MeguSMPOrigins.id("true_form_frozen_speed");
+    private static final ResourceLocation FROZEN_JUMP_ID = MeguSMPOrigins.id("true_form_frozen_jump");
+    private static final ResourceLocation FROZEN_SWIM_ID = MeguSMPOrigins.id("true_form_frozen_swim");
+    private static final ResourceLocation HEALTH_ID = MeguSMPOrigins.id("true_form_health");
+    private static final ResourceLocation KNOCKBACK_ID = MeguSMPOrigins.id("true_form_knockback");
+    private static final ResourceLocation SCALE_ID = MeguSMPOrigins.id("true_form_scale");
 
     private static final class Windup {
         final long endsAt;
@@ -171,7 +173,6 @@ public final class TrueForm {
             }
             return;
         }
-        SkillClocks.clampStoredTime(player, PinoquioRegistry.TRUE_FORM_ENDED, 0L);
         if (SkillClocks.refuseIfCooling(player, player.getData(PinoquioRegistry.TRUE_FORM_ENDED), COOLDOWN_TICKS,
                 "Forma Verdadeira")) {
             return;
@@ -184,9 +185,9 @@ public final class TrueForm {
         }
         WINDUPS.put(player.getUUID(), new Windup(player.level().getGameTime() + WINDUP_TICKS));
         setState(player, 1);
-        setModifier(player, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        setModifier(player, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        setModifier(player, NeoForgeMod.SWIM_SPEED, FROZEN_SWIM_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, NeoForgeMod.SWIM_SPEED, FROZEN_SWIM_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SCULK_SHRIEKER_SHRIEK,
                 SoundSource.PLAYERS, 1.5f, 0.5f);
         player.displayClientMessage(Component.literal("A dor transborda...").withStyle(ChatFormatting.DARK_RED), true);
@@ -220,14 +221,16 @@ public final class TrueForm {
         RandomSource random = player.getRandom();
         Vec3 center = player.position().add(0.0, player.getBbHeight() * 0.5, 0.0);
         // Fumaça e almas vindo de todos os lados até ele
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < 4; i++) {
             double angle = random.nextDouble() * Mth.TWO_PI;
             Vec3 from = new Vec3(center.x + Math.cos(angle) * 3.0, player.getY() + random.nextDouble() * 2.5,
                     center.z + Math.sin(angle) * 3.0);
             Vec3 toward = center.subtract(from).normalize();
             ParticleOptions particle = i % 2 == 0 ? ParticleTypes.SCULK_SOUL : ParticleTypes.LARGE_SMOKE;
-            level.sendParticles(particle, from.x, from.y, from.z, 0, toward.x, toward.y, toward.z, 0.18);
+            batch.add(particle, from.x, from.y, from.z, 0, toward.x, toward.y, toward.z, 0.18);
         }
+        batch.send();
         // O batimento acelera e fica mais agudo
         if (windup.ticks >= windup.nextBeat) {
             float progress = windup.ticks / (float) WINDUP_TICKS;
@@ -298,11 +301,11 @@ public final class TrueForm {
         grow(player);
         double maxHealth = valueWithout(player, Attributes.MAX_HEALTH, HEALTH_ID);
         if (maxHealth > 0) {
-            setModifier(player, Attributes.MAX_HEALTH, HEALTH_ID, MAX_HEALTH / maxHealth - 1,
+            Modifiers.set(player, Attributes.MAX_HEALTH, HEALTH_ID, MAX_HEALTH / maxHealth - 1,
                     AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
         player.setHealth(player.getMaxHealth());
-        setModifier(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.set(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
         clearImmobilizing(player);
         CpmCompat.setTrueFormModel(player);
         player.displayClientMessage(Component.literal("Ele acredita nas próprias mentiras")
@@ -314,7 +317,7 @@ public final class TrueForm {
         if (PymScaling.pymLoaded()) {
             PymScaling.apply(player, SCALE, PymScaling.pehkuiLoaded() ? COMPENSATED : List.of());
         } else {
-            setModifier(player, Attributes.SCALE, SCALE_ID, SCALE - 1.0, AttributeModifier.Operation.ADD_VALUE);
+            Modifiers.set(player, Attributes.SCALE, SCALE_ID, SCALE - 1.0, AttributeModifier.Operation.ADD_VALUE);
         }
         player.getPersistentData().putBoolean(SIZE_TAG, true);
     }
@@ -323,7 +326,7 @@ public final class TrueForm {
         if (PymScaling.pymLoaded()) {
             PymScaling.reset(player, PymScaling.pehkuiLoaded() ? COMPENSATED : List.of());
         }
-        removeModifier(player, Attributes.SCALE, SCALE_ID);
+        Modifiers.remove(player, Attributes.SCALE, SCALE_ID);
         player.getPersistentData().remove(SIZE_TAG);
     }
 
@@ -346,12 +349,14 @@ public final class TrueForm {
         // Ele também sofre com a própria culpa
         form.selfSeconds++;
         player.hurt(level.damageSources().source(GUILT), auraDamage(form.selfSeconds));
+        ParticleBatch batch = new ParticleBatch(level);
         // A borda da aura
         for (int i = 0; i < 24; i++) {
             double angle = i * Mth.TWO_PI / 24;
-            level.sendParticles(ParticleTypes.SMOKE, player.getX() + Math.cos(angle) * AURA_RADIUS, player.getY() + 0.2,
+            batch.add(ParticleTypes.SMOKE, player.getX() + Math.cos(angle) * AURA_RADIUS, player.getY() + 0.2,
                     player.getZ() + Math.sin(angle) * AURA_RADIUS, 1, 0.0, 0.05, 0.0, 0.0);
         }
+        batch.send();
     }
 
     // Meio coração, 1 coração depois de 5s e 1 coração e meio depois de 15s
@@ -403,8 +408,8 @@ public final class TrueForm {
         }
         setState(player, 0);
         shrink(player);
-        removeModifier(player, Attributes.MAX_HEALTH, HEALTH_ID);
-        removeModifier(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_ID);
+        Modifiers.remove(player, Attributes.MAX_HEALTH, HEALTH_ID);
+        Modifiers.remove(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_ID);
         if (!ClockworkBody.isHeartForm(player)) {
             CpmCompat.resetModel(player);
         }
@@ -434,9 +439,9 @@ public final class TrueForm {
     }
 
     private static void removeFreeze(ServerPlayer player) {
-        removeModifier(player, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID);
-        removeModifier(player, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID);
-        removeModifier(player, NeoForgeMod.SWIM_SPEED, FROZEN_SWIM_ID);
+        Modifiers.remove(player, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID);
+        Modifiers.remove(player, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID);
+        Modifiers.remove(player, NeoForgeMod.SWIM_SPEED, FROZEN_SWIM_ID);
     }
 
     // ===== O relógio =====
@@ -490,34 +495,15 @@ public final class TrueForm {
 
     private static void setState(ServerPlayer player, int state) {
         if (state == 0) {
-            removeModifier(player, PinoquioRegistry.TRUE_FORM, STATE_ID);
+            Modifiers.remove(player, PinoquioRegistry.TRUE_FORM, STATE_ID);
         } else {
-            setModifier(player, PinoquioRegistry.TRUE_FORM, STATE_ID, state, AttributeModifier.Operation.ADD_VALUE);
+            Modifiers.set(player, PinoquioRegistry.TRUE_FORM, STATE_ID, state, AttributeModifier.Operation.ADD_VALUE);
         }
     }
 
     private static double valueWithout(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id) {
-        removeModifier(player, attribute, id);
+        Modifiers.remove(player, attribute, id);
         AttributeInstance instance = player.getAttribute(attribute);
         return instance == null ? 0 : instance.getValue();
-    }
-
-    private static void setModifier(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id, double amount,
-                                    AttributeModifier.Operation operation) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance != null) {
-            instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, operation));
-        }
-    }
-
-    private static void removeModifier(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance != null) {
-            instance.removeModifier(id);
-        }
-    }
-
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, path);
     }
 }

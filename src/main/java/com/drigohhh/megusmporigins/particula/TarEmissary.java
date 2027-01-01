@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.particula;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -24,7 +25,7 @@ public final class TarEmissary {
 
     // Só no servidor: a contagem de apertos no último uso (segurar a tecla não repete) e quem está segurando a tecla,
     // ainda sem saber se é toque ou Domínio, há quantos ticks
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
     private static final Map<UUID, Integer> HOLDING = new HashMap<>();
 
     private TarEmissary() {}
@@ -39,14 +40,8 @@ public final class TarEmissary {
                 }));
     }
 
-    private static boolean freshPress(ServerPlayer player) {
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        return last == null || presses > last;
-    }
-
     private static void press(ServerPlayer player) {
-        if (!TarStock.isParticula(player) || !freshPress(player)) {
+        if (!TarStock.isParticula(player) || !KEY.isFresh(player)) {
             return;
         }
         // Num toque rápido a tecla já chega solta aqui (ver SkillKeyPayload)
@@ -83,13 +78,11 @@ public final class TarEmissary {
 
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_PRESS.remove(event.getEntity().getUUID());
         HOLDING.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
-        LAST_PRESS.clear();
         HOLDING.clear();
     }
 }

@@ -73,7 +73,6 @@ public final class WindIntervention {
             return;
         }
         long now = player.level().getGameTime();
-        SkillClocks.clampStoredTime(player, InterpreteRegistry.INTERVENTION_USED, 0L);
         long used = player.getData(InterpreteRegistry.INTERVENTION_USED);
         boolean barrier = used != 0L && now < used + BARRIER_TICKS;
         if (!barrier) {

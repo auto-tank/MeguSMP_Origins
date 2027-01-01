@@ -1,14 +1,14 @@
 package com.drigohhh.megusmporigins.maskeman;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
-import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.maskeman.MaskemanRegistry;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -21,9 +21,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -94,7 +92,7 @@ public final class Masks {
     private static final Map<UUID, Long> SHOCKED_UNTIL = new HashMap<>();
     // Contagem de apertos de tecla de habilidade no último uso (ver WindUp): segurar a tecla não fica colocando e
     // tirando a máscara
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
 
     private Masks() {}
 
@@ -129,7 +127,7 @@ public final class Masks {
     }
 
     private static void toggle(ServerPlayer player, Mask mask) {
-        if (!isMaskeman(player) || !freshPress(player)) {
+        if (!isMaskeman(player) || !KEY.isFresh(player)) {
             return;
         }
         Mask forced = forcedMask(player);
@@ -186,12 +184,6 @@ public final class Masks {
         Map<Mask, Long> ends = COOLDOWN_ENDS.get(player.getUUID());
         Long end = ends == null ? null : ends.get(mask);
         return end == null ? 0 : end - player.level().getGameTime();
-    }
-
-    private static boolean freshPress(ServerPlayer player) {
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        return last == null || presses > last;
     }
 
     // Outro jogador, ou um mob não domesticado ou com nametag, a 10 blocos
@@ -266,42 +258,6 @@ public final class Masks {
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID id = event.getEntity().getUUID();
         COOLDOWN_ENDS.remove(id);
-        LAST_PRESS.remove(id);
         SHOCKED_UNTIL.remove(id);
-    }
-
-    // ===== Modificadores das máscaras (mesmo padrão da Assombração Subterrânea), atualizados só quando mudam =====
-
-    static void setModifier(LivingEntity entity, Holder<Attribute> attribute, ResourceLocation id, double amount,
-                            AttributeModifier.Operation operation) {
-        AttributeInstance instance = entity.getAttribute(attribute);
-        if (instance == null) {
-            return;
-        }
-        AttributeModifier current = instance.getModifier(id);
-        if (current == null || current.amount() != amount || current.operation() != operation) {
-            instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, operation));
-        }
-    }
-
-    // Com 0 o modificador sai
-    static void setOrRemoveModifier(LivingEntity entity, Holder<Attribute> attribute, ResourceLocation id, double amount,
-                                    AttributeModifier.Operation operation) {
-        if (amount == 0) {
-            removeModifier(entity, attribute, id);
-        } else {
-            setModifier(entity, attribute, id, amount, operation);
-        }
-    }
-
-    static void removeModifier(LivingEntity entity, Holder<Attribute> attribute, ResourceLocation id) {
-        AttributeInstance instance = entity.getAttribute(attribute);
-        if (instance != null) {
-            instance.removeModifier(id);
-        }
-    }
-
-    static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, path);
     }
 }

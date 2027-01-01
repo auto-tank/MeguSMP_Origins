@@ -6,6 +6,7 @@ import com.drigohhh.megusmporigins.entity.superiorum.MoonSlashEntity;
 import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
@@ -100,7 +101,6 @@ public final class Ouroboros {
                 || !SuperiorUm.canAct(player)) {
             return;
         }
-        SkillClocks.clampStoredTime(player, SuperiorUmRegistry.OUROBOROS_USED, 0L);
         if (SkillClocks.refuseIfCooling(player, player.getData(SuperiorUmRegistry.OUROBOROS_USED), COOLDOWN_TICKS, NAME)) {
             return;
         }
@@ -181,16 +181,18 @@ public final class Ouroboros {
             slash.hit.add(target.getUUID());
             cut(player, slash, target, flat);
         }
+        ParticleBatch batch = new ParticleBatch(slash.level);
         // As brasas roxas na frente do corte
         for (int i = 0; i < 6; i++) {
             double angle = Math.toRadians((slash.level.random.nextDouble() * 2.0 - 1.0) * MoonSlashEntity.HALF_ANGLE);
             Vec3 dir = rotateY(slash.forward, angle);
             Vec3 at = slash.origin.add(dir.scale(front));
-            slash.level.sendParticles(SuperiorUm.LILAC_DUST, at.x, at.y, at.z, 1, 0.15, 0.1, 0.15, 0.0);
+            batch.add(SuperiorUm.LILAC_DUST, at.x, at.y, at.z, 1, 0.15, 0.1, 0.15, 0.0);
             if (i % 2 == 0) {
-                slash.level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 1, 0.1, 0.05, 0.1, 0.01);
+                batch.add(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 1, 0.1, 0.05, 0.1, 0.01);
             }
         }
+        batch.send();
     }
 
     // Do olho dela até o corpo do alvo, sem bloco no meio

@@ -8,6 +8,7 @@ import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import com.drigohhh.megusmporigins.skyborn.Skyborn;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -109,7 +110,6 @@ public final class CrescentMoonCalamity {
                 || !SuperiorUm.canAct(player) || STORMS.containsKey(player.getUUID())) {
             return;
         }
-        SkillClocks.clampStoredTime(player, SuperiorUmRegistry.CRESCENT_MOON_USED, 0L);
         if (SkillClocks.refuseIfCooling(player, player.getData(SuperiorUmRegistry.CRESCENT_MOON_USED), COOLDOWN_TICKS, NAME)) {
             return;
         }
@@ -232,15 +232,17 @@ public final class CrescentMoonCalamity {
         if (storm.hits % 2 == 0) {
             SuperiorUm.sound(level, c, SoundEvents.BREEZE_SHOOT, 0.8f, 0.5f + level.random.nextFloat() * 0.4f);
         }
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < 8; i++) {
             double a = level.random.nextDouble() * Math.PI * 2.0;
             double d = level.random.nextDouble() * RADIUS * storm.hits / HITS;
             double x = c.x + Math.cos(a) * d;
             double z = c.z + Math.sin(a) * d;
             double y = c.y + 0.5 + level.random.nextDouble() * 3.0;
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
-            level.sendParticles(i % 2 == 0 ? SuperiorUm.LILAC_DUST : SuperiorUm.MOON_DUST, x, y, z, 2, 0.2, 0.2, 0.2, 0.0);
+            batch.add(ParticleTypes.SWEEP_ATTACK, x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
+            batch.add(i % 2 == 0 ? SuperiorUm.LILAC_DUST : SuperiorUm.MOON_DUST, x, y, z, 2, 0.2, 0.2, 0.2, 0.0);
         }
+        batch.send();
     }
 
     @SubscribeEvent

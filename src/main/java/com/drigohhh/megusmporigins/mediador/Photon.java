@@ -1,10 +1,11 @@
 package com.drigohhh.megusmporigins.mediador;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
-import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.mediador.MediadorRegistry;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -46,7 +47,7 @@ import java.util.UUID;
 // aceitar o movimento, mas confere a cada tick que ele não entrou num bloco que não é vazado nem foi longe demais.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Photon {
-    private static final int COOLDOWN_TICKS = 7 * 20;
+    public static final int COOLDOWN_TICKS = 7 * 20;
     private static final double GAIN = 15.0;
     // 4 de exaustão = 1 ponto de fome (ou de saturação)
     private static final float EXHAUSTION = 8.0f;
@@ -82,7 +83,7 @@ public final class Photon {
 
     // Só no servidor: as investidas em andamento e a contagem de apertos no último uso (segurar a tecla não repete)
     private static final Map<UUID, Dash> DASHES = new HashMap<>();
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
 
     private Photon() {}
 
@@ -101,14 +102,8 @@ public final class Photon {
                 }));
     }
 
-    private static boolean freshPress(ServerPlayer player) {
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        return last == null || presses > last;
-    }
-
     private static void press(ServerPlayer player) {
-        if (!HiggsMeter.isMediador(player) || !freshPress(player) || DASHES.containsKey(player.getUUID())
+        if (!HiggsMeter.isMediador(player) || !KEY.isFresh(player) || DASHES.containsKey(player.getUUID())
                 || player.isSpectator() || player.isDeadOrDying()) {
             return;
         }
@@ -146,16 +141,10 @@ public final class Photon {
     }
 
     // O relógio acima da fome: só os 7s de recarga, em cinza, desde o uso
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean mediador = HiggsMeter.isMediador(player);
         long end = 0L;
         if (mediador) {
-            // O relógio do mundo pode ter voltado: o fim da recarga nunca passa de 7s à frente
-            SkillClocks.clampStoredTime(player, MediadorRegistry.PHOTON_COOLDOWN_END, COOLDOWN_TICKS);
             end = player.getData(MediadorRegistry.PHOTON_COOLDOWN_END);
         }
         SkillClocks.sync(player, SkillClock.PHOTON, mediador, 0L, 0, 0L, 0, end, COOLDOWN_TICKS);
@@ -237,10 +226,12 @@ public final class Photon {
     private static void trail(ServerLevel level, Vec3 from, Vec3 to, double height) {
         double distance = from.distanceTo(to);
         int points = Math.max(1, (int) Math.ceil(distance / TRAIL_SPACING));
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i <= points; i++) {
             Vec3 point = from.lerp(to, (double) i / points);
-            level.sendParticles(ParticleTypes.END_ROD, point.x, point.y + height, point.z, 1, 0.08, 0.15, 0.08, 0.01);
+            batch.add(ParticleTypes.END_ROD, point.x, point.y + height, point.z, 1, 0.08, 0.15, 0.08, 0.01);
         }
+        batch.send();
     }
 
     // ===== Intocável durante a investida =====
@@ -265,7 +256,6 @@ public final class Photon {
 
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_PRESS.remove(event.getEntity().getUUID());
         Dash dash = DASHES.get(event.getEntity().getUUID());
         if (dash != null && event.getEntity() instanceof ServerPlayer player) {
             end(player, dash, false);
@@ -283,6 +273,5 @@ public final class Photon {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         DASHES.clear();
-        LAST_PRESS.clear();
     }
 }

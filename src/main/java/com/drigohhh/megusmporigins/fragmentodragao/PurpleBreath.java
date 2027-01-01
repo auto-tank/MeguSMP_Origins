@@ -7,6 +7,7 @@ import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.fragmentodragao.FragmentoDragaoRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
@@ -55,7 +56,7 @@ public final class PurpleBreath {
     public static final int MAX_CHARGE_TICKS = 10 * 20;
     private static final int SNEEZE_COOLDOWN = 3 * 20;
     private static final int FIREBALL_COOLDOWN = 8 * 20;
-    private static final int FLAMES_COOLDOWN = 20 * 20;
+    public static final int FLAMES_COOLDOWN = 20 * 20;
 
     private static final double SNEEZE_RANGE = 2.5;
     private static final float SNEEZE_DAMAGE = 1.0f;
@@ -162,11 +163,13 @@ public final class PurpleBreath {
         ServerLevel level = player.serverLevel();
         Vec3 mouth = DragonFragment.mouth(player);
         RandomSource random = player.getRandom();
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < 3; i++) {
             Vec3 from = new Vec3(random.nextGaussian(), random.nextGaussian() * 0.6, random.nextGaussian())
                     .normalize().scale(1.2 + random.nextDouble() * 0.8);
-            level.sendParticles(ParticleTypes.PORTAL, mouth.x, mouth.y, mouth.z, 0, from.x, from.y, from.z, 1.0);
+            batch.add(ParticleTypes.PORTAL, mouth.x, mouth.y, mouth.z, 0, from.x, from.y, from.z, 1.0);
         }
+        batch.send();
     }
 
     // ===== O espirro =====
@@ -227,13 +230,15 @@ public final class PurpleBreath {
         Vec3 mouth = DragonFragment.mouth(player);
         Vec3 look = player.getLookAngle();
         RandomSource random = player.getRandom();
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < PARTICLES_PER_TICK; i++) {
             double speed = PARTICLE_SPEED * (0.9 + random.nextDouble() * 0.2);
             Vec3 velocity = look.scale(speed).add(random.nextGaussian() * PARTICLE_JITTER,
                     random.nextGaussian() * PARTICLE_JITTER, random.nextGaussian() * PARTICLE_JITTER);
-            level.sendParticles(ParticleTypes.DRAGON_BREATH, mouth.x, mouth.y, mouth.z, 0,
+            batch.add(ParticleTypes.DRAGON_BREATH, mouth.x, mouth.y, mouth.z, 0,
                     velocity.x, velocity.y, velocity.z, 1.0);
         }
+        batch.send();
         long elapsed = now - flames.startedAt();
         if (elapsed % 4 == 0) {
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLAZE_BURN,

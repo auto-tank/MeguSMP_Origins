@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.particula;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.registry.particula.ParticulaRegistry;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -75,12 +76,14 @@ public final class TarStock {
     private static void trail(ServerLevel level, LivingEntity from, ServerPlayer to) {
         Vec3 start = from.position().add(0, from.getBbHeight() / 2, 0);
         Vec3 end = to.position().add(0, to.getBbHeight() / 2, 0);
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i <= TRAIL_POINTS; i++) {
             Vec3 point = start.lerp(end, (double) i / TRAIL_POINTS);
-            level.sendParticles(ParticleTypes.SQUID_INK, point.x, point.y, point.z, 1, 0.05, 0.05, 0.05, 0.0);
+            batch.add(ParticleTypes.SQUID_INK, point.x, point.y, point.z, 1, 0.05, 0.05, 0.05, 0.0);
         }
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, start.x, start.y, start.z, 6,
+        batch.add(ParticleTypes.LARGE_SMOKE, start.x, start.y, start.z, 6,
                 from.getBbWidth() / 2, from.getBbHeight() / 3, from.getBbWidth() / 2, 0.01);
+        batch.send();
     }
 
     // O valor base dos atributos passa para o jogador que renasce: a barra zera na morte (por enquanto; uma passiva

@@ -4,6 +4,7 @@ import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.FamiliarMenuPayload;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -59,7 +60,6 @@ import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -142,7 +142,7 @@ public final class Familiar {
     // Apertos da skill 2 esperando para saber se são toque ou segurar
     private static final Map<UUID, Press> PRESSES = new HashMap<>();
     // A contagem de apertos no último uso (segurar a tecla não repete; ver SkillKeyPayload)
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
     // Bruxas cujo próximo toque mirando em nada é "chamar" (o anterior foi "seguir")
     private static final Set<UUID> NEXT_IS_CALL = new HashSet<>();
 
@@ -202,7 +202,7 @@ public final class Familiar {
     // hora; se ainda está segura, espera: soltando antes de HOLD_TICKS é um toque, segurando até lá abre o menu. O alvo
     // é sempre o da mira no instante do aperto.
     private static void press(ServerPlayer witch) {
-        if (!BruxaCoracao.isWitch(witch) || witch.isSpectator() || !freshPress(witch)
+        if (!BruxaCoracao.isWitch(witch) || witch.isSpectator() || !KEY.isFresh(witch)
                 || PRESSES.containsKey(witch.getUUID())) {
             return;
         }
@@ -214,12 +214,6 @@ public final class Familiar {
         } else {
             tap(witch, targetId);
         }
-    }
-
-    private static boolean freshPress(ServerPlayer witch) {
-        int presses = SkillKeyPayload.presses(witch);
-        Integer last = LAST_PRESS.put(witch.getUUID(), presses);
-        return last == null || presses > last;
     }
 
     private static void tickPresses(MinecraftServer server) {
@@ -834,11 +828,7 @@ public final class Familiar {
 
     // O relógio acima da fome: com o gato morto, o minuto até ele voltar (as ordens não funcionam nesse tempo); com ele
     // vivo, nada
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer witch)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer witch) {
         boolean show = BruxaCoracao.isWitch(witch);
         long respawnAt = 0L;
         if (show) {
@@ -854,7 +844,6 @@ public final class Familiar {
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         MENU_TARGETS.remove(event.getEntity().getUUID());
         PRESSES.remove(event.getEntity().getUUID());
-        LAST_PRESS.remove(event.getEntity().getUUID());
         NEXT_IS_CALL.remove(event.getEntity().getUUID());
     }
 
@@ -867,7 +856,6 @@ public final class Familiar {
         ORDERED_TARGETS.clear();
         GUARDED.clear();
         PRESSES.clear();
-        LAST_PRESS.clear();
         NEXT_IS_CALL.clear();
     }
 

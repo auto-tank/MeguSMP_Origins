@@ -23,7 +23,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
@@ -161,16 +160,10 @@ public final class ReturnTrace {
     }
 
     // O relógio acima da fome: os 5s de imunidade em laranja e depois o resto dos 30s de recarga em cinza
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean inacabado = isInacabado(player);
         long used = 0L;
         if (player.hasData(InacabadoRegistry.RETURN_TRACE_USED)) {
-            // O relógio do mundo pode ter voltado: o uso nunca fica no futuro
-            SkillClocks.clampStoredTime(player, InacabadoRegistry.RETURN_TRACE_USED, 0);
             used = player.getData(InacabadoRegistry.RETURN_TRACE_USED);
         }
         long now = player.level().getGameTime();

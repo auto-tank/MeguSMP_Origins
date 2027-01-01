@@ -5,6 +5,7 @@ import com.drigohhh.megusmporigins.aversaozelo.Parasitism;
 import com.drigohhh.megusmporigins.aversaozelo.StoredHearts;
 import com.drigohhh.megusmporigins.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.megusmporigins.util.Fling;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -530,10 +531,12 @@ public class ChainEntity extends Entity {
     // A vida correndo pela corrente
     private static void trail(ServerLevel level, Vec3 from, Vec3 to, ParticleOptions particle) {
         int points = Math.max(4, (int) Math.ceil(from.distanceTo(to) * 1.5));
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i <= points; i++) {
             Vec3 point = from.lerp(to, (double) i / points);
-            level.sendParticles(particle, point.x, point.y, point.z, 1, 0.04, 0.04, 0.04, 0.0);
+            batch.add(particle, point.x, point.y, point.z, 1, 0.04, 0.04, 0.04, 0.0);
         }
+        batch.send();
     }
 
     private static DustParticleOptions dust(int color, float size) {

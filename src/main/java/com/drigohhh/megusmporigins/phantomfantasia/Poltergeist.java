@@ -10,8 +10,10 @@ import com.drigohhh.megusmporigins.network.DisguisePayload;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.phantomfantasia.PoltergeistDisguise.Disguise;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
@@ -113,17 +115,17 @@ public final class Poltergeist {
     private static final double MAX_SPEED = 0.15;
     private static final float PLAYER_HEIGHT = 1.8f;
 
-    private static final ResourceLocation BODY_ID = id("phantom_body_state");
-    static final ResourceLocation HEALTH_ID = id("poltergeist_health");
-    private static final ResourceLocation SPEED_ID = id("poltergeist_speed");
-    private static final ResourceLocation STEP_ID = id("poltergeist_step");
-    private static final ResourceLocation ENTITY_REACH_ID = id("poltergeist_entity_reach");
-    private static final ResourceLocation BLOCK_REACH_ID = id("poltergeist_block_reach");
-    private static final ResourceLocation SAFE_FALL_ID = id("poltergeist_safe_fall");
-    private static final TagKey<EntityType<?>> FLYERS = TagKey.create(Registries.ENTITY_TYPE, id("poltergeist_flyers"));
+    private static final ResourceLocation BODY_ID = MeguSMPOrigins.id("phantom_body_state");
+    static final ResourceLocation HEALTH_ID = MeguSMPOrigins.id("poltergeist_health");
+    private static final ResourceLocation SPEED_ID = MeguSMPOrigins.id("poltergeist_speed");
+    private static final ResourceLocation STEP_ID = MeguSMPOrigins.id("poltergeist_step");
+    private static final ResourceLocation ENTITY_REACH_ID = MeguSMPOrigins.id("poltergeist_entity_reach");
+    private static final ResourceLocation BLOCK_REACH_ID = MeguSMPOrigins.id("poltergeist_block_reach");
+    private static final ResourceLocation SAFE_FALL_ID = MeguSMPOrigins.id("poltergeist_safe_fall");
+    private static final TagKey<EntityType<?>> FLYERS = TagKey.create(Registries.ENTITY_TYPE, MeguSMPOrigins.id("poltergeist_flyers"));
     // Mobs que nunca servem de corpo. A tag não vem no mod: fica num datapack à parte, carregado no modpack (o
     // megusmp_origins_poltergeist_blacklist, em .vscode/datapacks); sem ele, a lista é vazia
-    private static final TagKey<EntityType<?>> BLACKLIST = TagKey.create(Registries.ENTITY_TYPE, id("poltergeist_blacklist"));
+    private static final TagKey<EntityType<?>> BLACKLIST = TagKey.create(Registries.ENTITY_TYPE, MeguSMPOrigins.id("poltergeist_blacklist"));
 
     // physical: a versão física (um toque), com a própria aparência
     private record MobBody(CompoundTag data, long enteredAt, boolean physical) {}
@@ -157,7 +159,7 @@ public final class Poltergeist {
     // A duração da última recarga de cada um (para o anel do relógio começar cheio)
     private static final Map<String, Integer> COOLDOWN_PHASE = new HashMap<>();
     // Contagem de apertos de tecla de habilidade no último uso (ver WindUp): segurar a tecla não repete a habilidade
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
 
     private Poltergeist() {}
 
@@ -207,7 +209,7 @@ public final class Poltergeist {
             return;
         }
         SKILL.put(player.getUUID(), skill);
-        if (!freshPress(player) || CHANNELING.containsKey(player.getUUID())
+        if (!KEY.isFresh(player) || CHANNELING.containsKey(player.getUUID())
                 || PENDING.containsKey(player.getUUID()) || SpiritDuel.isInvolved(player) || MindlessDungeon.isCasting(player)) {
             return;
         }
@@ -274,12 +276,6 @@ public final class Poltergeist {
         }
     }
 
-    private static boolean freshPress(ServerPlayer player) {
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        return last == null || presses > last;
-    }
-
     // O Fragmentado Evoluído não possui mais jogadores (a Errante dele só mira mobs); o Poltergeist continua igual
     private static boolean onlyMobs(ServerPlayer player) {
         return ERRANTE.equals(skillName(player))
@@ -320,11 +316,7 @@ public final class Poltergeist {
     // O relógio acima da fome: só a recarga, em cinza (1min saindo de um mob, 2min depois de um jogador). Cada origem tem
     // o seu: o Poltergeist (o Phantom Fantasia, que tem a marca do Third Eye Tango) e o Errante (o Fragmentado). Dentro
     // dos corpos, nada (o Além do Limite tem o relógio próprio, OverloadClockHud).
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean fantasma = SpectralForm.isFantasma(player);
         boolean phantom = fantasma && player.getAttributeValue(PhantomFantasiaRegistry.THIRD_EYE) > 0;
         String skill = phantom ? POLTERGEIST : ERRANTE;
@@ -465,7 +457,7 @@ public final class Poltergeist {
         saveBody(player, health);
         setBody(player, PhantomFantasiaRegistry.BODY_MOB);
         if (physical) {
-            setModifier(player, Attributes.MAX_HEALTH, HEALTH_ID, maxHealth - baseValue(player, Attributes.MAX_HEALTH),
+            Modifiers.set(player, Attributes.MAX_HEALTH, HEALTH_ID, maxHealth - baseValue(player, Attributes.MAX_HEALTH),
                     AttributeModifier.Operation.ADD_VALUE);
         } else {
             applyMobStats(player, maxHealth, speed, size.height());
@@ -572,26 +564,26 @@ public final class Poltergeist {
     // repulsão das mãos continuam os de um jogador: um urso polar não bate como urso polar. A queda segura só cresce:
     // num bicho pequeno ela ficava menor que a altura do pulo, e pular no chão plano já tirava vida.
     private static void applyMobStats(ServerPlayer player, double maxHealth, double speed, float height) {
-        setModifier(player, Attributes.MAX_HEALTH, HEALTH_ID, maxHealth - baseValue(player, Attributes.MAX_HEALTH),
+        Modifiers.set(player, Attributes.MAX_HEALTH, HEALTH_ID, maxHealth - baseValue(player, Attributes.MAX_HEALTH),
                 AttributeModifier.Operation.ADD_VALUE);
         double baseSpeed = baseValue(player, Attributes.MOVEMENT_SPEED);
         double walk = Mth.clamp(speed * speed, baseSpeed, MAX_SPEED);
-        setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, walk - baseSpeed, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.set(player, Attributes.MOVEMENT_SPEED, SPEED_ID, walk - baseSpeed, AttributeModifier.Operation.ADD_VALUE);
         double scale = height / PLAYER_HEIGHT - 1.0;
-        setModifier(player, Attributes.STEP_HEIGHT, STEP_ID, scale, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        setModifier(player, Attributes.ENTITY_INTERACTION_RANGE, ENTITY_REACH_ID, scale, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        setModifier(player, Attributes.BLOCK_INTERACTION_RANGE, BLOCK_REACH_ID, scale, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        setModifier(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID, Math.max(scale, 0.0),
+        Modifiers.set(player, Attributes.STEP_HEIGHT, STEP_ID, scale, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.ENTITY_INTERACTION_RANGE, ENTITY_REACH_ID, scale, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.BLOCK_INTERACTION_RANGE, BLOCK_REACH_ID, scale, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID, Math.max(scale, 0.0),
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     private static void removeMobStats(ServerPlayer player) {
-        removeModifier(player, Attributes.MAX_HEALTH, HEALTH_ID);
-        removeModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID);
-        removeModifier(player, Attributes.STEP_HEIGHT, STEP_ID);
-        removeModifier(player, Attributes.ENTITY_INTERACTION_RANGE, ENTITY_REACH_ID);
-        removeModifier(player, Attributes.BLOCK_INTERACTION_RANGE, BLOCK_REACH_ID);
-        removeModifier(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID);
+        Modifiers.remove(player, Attributes.MAX_HEALTH, HEALTH_ID);
+        Modifiers.remove(player, Attributes.MOVEMENT_SPEED, SPEED_ID);
+        Modifiers.remove(player, Attributes.STEP_HEIGHT, STEP_ID);
+        Modifiers.remove(player, Attributes.ENTITY_INTERACTION_RANGE, ENTITY_REACH_ID);
+        Modifiers.remove(player, Attributes.BLOCK_INTERACTION_RANGE, BLOCK_REACH_ID);
+        Modifiers.remove(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID);
     }
 
     // Sai do corpo de mob agora, sem os 10s mínimos (o corpo que virou pó, do Além do Limite)
@@ -717,7 +709,6 @@ public final class Poltergeist {
         if (event.getEntity() instanceof ServerPlayer player) {
             CHANNELING.remove(player.getUUID());
             PENDING.remove(player.getUUID());
-            LAST_PRESS.remove(player.getUUID());
             stowBody(player);
         }
     }
@@ -739,7 +730,6 @@ public final class Poltergeist {
         COOLDOWN_ENDS.clear();
         COOLDOWN_PHASE.clear();
         SKILL.clear();
-        LAST_PRESS.clear();
     }
 
     // ===== Modificadores (mesmo padrão da Assombração Subterrânea) =====
@@ -750,37 +740,14 @@ public final class Poltergeist {
 
     static void setState(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id, int value) {
         if (value == 0) {
-            removeModifier(player, attribute, id);
+            Modifiers.remove(player, attribute, id);
         } else {
-            setModifier(player, attribute, id, value, AttributeModifier.Operation.ADD_VALUE);
+            Modifiers.set(player, attribute, id, value, AttributeModifier.Operation.ADD_VALUE);
         }
     }
 
     static double baseValue(ServerPlayer player, Holder<Attribute> attribute) {
         AttributeInstance instance = player.getAttribute(attribute);
         return instance == null ? 0 : instance.getBaseValue();
-    }
-
-    static void setModifier(LivingEntity entity, Holder<Attribute> attribute, ResourceLocation id, double amount,
-                            AttributeModifier.Operation operation) {
-        AttributeInstance instance = entity.getAttribute(attribute);
-        if (instance == null) {
-            return;
-        }
-        AttributeModifier current = instance.getModifier(id);
-        if (current == null || current.amount() != amount || current.operation() != operation) {
-            instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, operation));
-        }
-    }
-
-    static void removeModifier(LivingEntity entity, Holder<Attribute> attribute, ResourceLocation id) {
-        AttributeInstance instance = entity.getAttribute(attribute);
-        if (instance != null) {
-            instance.removeModifier(id);
-        }
-    }
-
-    static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, path);
     }
 }

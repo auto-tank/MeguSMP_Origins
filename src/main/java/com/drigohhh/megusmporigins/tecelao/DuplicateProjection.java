@@ -5,8 +5,10 @@ import com.drigohhh.megusmporigins.abysswalker.EnderLock;
 import com.drigohhh.megusmporigins.entity.tecelao.IllusionCloneEntity;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.tecelao.TecelaoRegistry;
+import com.drigohhh.megusmporigins.skillclock.Cooldowns;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -24,7 +26,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 
@@ -64,7 +65,7 @@ public final class DuplicateProjection {
 
     private static final Map<UUID, Projection> ACTIVE = new HashMap<>();
     // gameTime em que a recarga de cada jogador termina (só no servidor)
-    private static final Map<UUID, Long> COOLDOWN_ENDS = new HashMap<>();
+    private static final Cooldowns COOLDOWN = new Cooldowns();
 
     private DuplicateProjection() {}
 
@@ -88,7 +89,7 @@ public final class DuplicateProjection {
             }
             return;
         }
-        long remaining = remainingCooldown(player);
+        long remaining = COOLDOWN.remaining(player);
         if (remaining > 0) {
             player.displayClientMessage(Component.literal("Projeção de Duplicatas em recarga (" + (remaining + 19) / 20 + "s)"), true);
             return;
@@ -156,11 +157,13 @@ public final class DuplicateProjection {
         spawnIllusionBurst(level, to, 25);
         Vec3 path = to.subtract(from);
         int steps = (int) Math.ceil(path.length() * 3);
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i <= steps; i++) {
             Vec3 point = from.add(path.scale(i / (double) Math.max(1, steps))).add(0, 1.0, 0);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, point.x, point.y, point.z, 1, 0.05, 0.3, 0.05, 0.02);
-            level.sendParticles(EMERALD_DUST, point.x, point.y, point.z, 1, 0.05, 0.3, 0.05, 0);
+            batch.add(ParticleTypes.ELECTRIC_SPARK, point.x, point.y, point.z, 1, 0.05, 0.3, 0.05, 0.02);
+            batch.add(EMERALD_DUST, point.x, point.y, point.z, 1, 0.05, 0.3, 0.05, 0);
         }
+        batch.send();
         level.playSound(null, from.x, from.y, from.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.7f, 1.4f);
         level.playSound(null, to.x, to.y, to.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.7f, 1.4f);
     }
@@ -199,7 +202,7 @@ public final class DuplicateProjection {
             if (clone.isRemoved() || ownerGone || ++projection.ticks >= DURATION_TICKS) {
                 clone.dissolve();
                 it.remove();
-                COOLDOWN_ENDS.put(entry.getKey(), server.overworld().getGameTime() + COOLDOWN_TICKS);
+                COOLDOWN.start(entry.getKey(), server.overworld().getGameTime(), COOLDOWN_TICKS);
                 if (owner != null) {
                     owner.displayClientMessage(Component.literal("A duplicata se desfez"), true);
                 }
@@ -207,22 +210,13 @@ public final class DuplicateProjection {
         }
     }
 
-    private static long remainingCooldown(ServerPlayer player) {
-        Long end = COOLDOWN_ENDS.get(player.getUUID());
-        return end == null ? 0 : Math.max(0, end - player.server.overworld().getGameTime());
-    }
-
     // O relógio acima da fome: a duplicata em laranja (os 10s; some antes se levar 2 golpes) e depois os 25s de recarga
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         long now = player.server.overworld().getGameTime();
         Projection projection = ACTIVE.get(player.getUUID());
         long activeEnd = projection != null ? now + Math.max(1, DURATION_TICKS - projection.ticks) : 0L;
         SkillClocks.sync(player, SkillClock.DUPLICATE_PROJECTION, SlipperyPresence.has(player), activeEnd, DURATION_TICKS,
-                0L, 0, now + remainingCooldown(player), COOLDOWN_TICKS);
+                0L, 0, COOLDOWN.end(player), COOLDOWN_TICKS);
     }
 
     // Névoa esmeralda com faíscas mágicas, do tamanho de um corpo

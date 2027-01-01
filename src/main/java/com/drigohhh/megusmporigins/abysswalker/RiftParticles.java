@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins.abysswalker;
 
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -32,11 +33,12 @@ public final class RiftParticles {
     public static void draw(ServerLevel level, Vec3 center, float yaw, double scale, long tick, RandomSource random) {
         double spin = tick * 0.06;
 
+        ParticleBatch batch = new ParticleBatch(level);
         // Borda girando
         for (int i = 0; i < RIM_POINTS; i++) {
             double angle = spin + 2 * Math.PI * i / RIM_POINTS;
             Vec3 point = pointOnPlane(center, yaw, RADIUS_X * scale * Math.cos(angle), RADIUS_Y * scale * Math.sin(angle));
-            level.sendParticles(RIM_DUST, point.x, point.y, point.z, 1, 0, 0, 0, 0);
+            batch.add(RIM_DUST, point.x, point.y, point.z, 1, 0, 0, 0, 0);
         }
 
         // Miolo escuro: o vazio do outro lado
@@ -44,7 +46,7 @@ public final class RiftParticles {
             double angle = random.nextDouble() * 2 * Math.PI;
             double radius = Math.sqrt(random.nextDouble()) * 0.85 * scale;
             Vec3 point = pointOnPlane(center, yaw, RADIUS_X * radius * Math.cos(angle), RADIUS_Y * radius * Math.sin(angle));
-            level.sendParticles(VOID_DUST, point.x, point.y, point.z, 1, 0, 0, 0, 0);
+            batch.add(VOID_DUST, point.x, point.y, point.z, 1, 0, 0, 0, 0);
         }
 
         // Partículas de portal sendo puxadas da borda para o centro. Com contagem 0, o "deslocamento" vira o vetor
@@ -52,25 +54,28 @@ public final class RiftParticles {
         for (int i = 0; i < 2; i++) {
             double angle = random.nextDouble() * 2 * Math.PI;
             Vec3 rim = pointOnPlane(center, yaw, RADIUS_X * scale * Math.cos(angle), RADIUS_Y * scale * Math.sin(angle));
-            level.sendParticles(ParticleTypes.PORTAL, center.x, center.y, center.z, 0,
+            batch.add(ParticleTypes.PORTAL, center.x, center.y, center.z, 0,
                     rim.x - center.x, rim.y - center.y, rim.z - center.z, 1.0);
         }
 
         if (tick % 3 == 0) {
             double angle = random.nextDouble() * 2 * Math.PI;
             Vec3 rim = pointOnPlane(center, yaw, RADIUS_X * scale * Math.cos(angle), RADIUS_Y * scale * Math.sin(angle));
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, rim.x, rim.y, rim.z, 1, 0.05, 0.05, 0.05, 0.02);
+            batch.add(ParticleTypes.REVERSE_PORTAL, rim.x, rim.y, rim.z, 1, 0.05, 0.05, 0.05, 0.02);
         }
+        batch.send();
     }
 
     // A fenda se fecha puxando tudo para o centro
     public static void collapse(ServerLevel level, Vec3 center, float yaw) {
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < 20; i++) {
             double angle = 2 * Math.PI * i / 20;
             Vec3 rim = pointOnPlane(center, yaw, RADIUS_X * Math.cos(angle), RADIUS_Y * Math.sin(angle));
-            level.sendParticles(ParticleTypes.PORTAL, center.x, center.y, center.z, 0,
+            batch.add(ParticleTypes.PORTAL, center.x, center.y, center.z, 0,
                     rim.x - center.x, rim.y - center.y, rim.z - center.z, 1.0);
         }
-        level.sendParticles(ParticleTypes.SMOKE, center.x, center.y, center.z, 10, 0.2, 0.4, 0.2, 0.01);
+        batch.add(ParticleTypes.SMOKE, center.x, center.y, center.z, 10, 0.2, 0.4, 0.2, 0.01);
+        batch.send();
     }
 }

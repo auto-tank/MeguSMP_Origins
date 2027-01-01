@@ -1,11 +1,12 @@
 package com.drigohhh.megusmporigins.darkslayer;
 
-import com.drigohhh.megusmporigins.ygvar.YgvarRestriction;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.item.darkslayer.YamatoItem;
-import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.network.YamatoSyncPayload;
 import com.drigohhh.megusmporigins.registry.darkslayer.DarkSlayerRegistry;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
+import com.drigohhh.megusmporigins.util.Soulbound;
+import com.drigohhh.megusmporigins.util.WeaponStash;
 import com.drigohhh.megusmporigins.util.WeaponUpgrades;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
@@ -58,7 +59,7 @@ import java.util.UUID;
 public final class Yamato {
     // Só no servidor: o espaço da hotbar em que a Yamato foi sacada, de quem está com ela fora da bainha
     private static final Map<UUID, Integer> DRAWN = new HashMap<>();
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
     // Quem abriu uma bigorna ou pedra de amolar com ela na mão (ela pode estar em qualquer lugar até o menu fechar)
     private static final Set<UUID> UPGRADING = new HashSet<>();
     // A última Yamato mandada ao cliente de cada um (o espaço exclusivo)
@@ -135,15 +136,8 @@ public final class Yamato {
                 }));
     }
 
-    // Contagem de apertos de tecla de habilidade no último uso: segurar a tecla não repete
-    private static boolean freshPress(ServerPlayer player) {
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        return last == null || presses > last;
-    }
-
     private static void press(ServerPlayer player) {
-        if (DarkSlayer.isDarkSlayer(player) && freshPress(player)) {
+        if (DarkSlayer.isDarkSlayer(player) && KEY.isFresh(player)) {
             toggle(player);
         }
     }
@@ -167,7 +161,7 @@ public final class Yamato {
             return;
         }
         // Sobra de antes (não deveria existir): volta para o inventário antes de guardar outro
-        giveBackStash(player, -1);
+        WeaponStash.giveBack(player, DarkSlayerRegistry.STASH, -1);
         Inventory inventory = player.getInventory();
         int slot = inventory.selected;
         player.setData(DarkSlayerRegistry.STASH, inventory.getItem(slot));
@@ -192,7 +186,7 @@ public final class Yamato {
         }
         Integer slot = DRAWN.remove(player.getUUID());
         removeCopies(player);
-        giveBackStash(player, slot == null ? -1 : slot);
+        WeaponStash.giveBack(player, DarkSlayerRegistry.STASH, slot == null ? -1 : slot);
         if (withSound) {
             // O clique da tsuba encostando na bainha
             DarkSlayer.sound(player.serverLevel(), player.position(), SoundEvents.ARMOR_EQUIP_GENERIC.value(), 0.8f, 1.3f);
@@ -200,33 +194,8 @@ public final class Yamato {
         }
     }
 
-    // O item guardado volta para o espaço (se ele estiver vazio) ou para onde couber no inventário
-    private static void giveBackStash(ServerPlayer player, int slot) {
-        ItemStack stash = player.getData(DarkSlayerRegistry.STASH);
-        if (stash.isEmpty()) {
-            return;
-        }
-        player.setData(DarkSlayerRegistry.STASH, ItemStack.EMPTY);
-        // Volta o que era dele: não conta como chegada proibida do Cristal de Ygvar
-        YgvarRestriction.allowArrivals(player);
-        Inventory inventory = player.getInventory();
-        if (slot >= 0 && slot < Inventory.getSelectionSize() && inventory.getItem(slot).isEmpty()) {
-            inventory.setItem(slot, stash);
-        } else {
-            inventory.placeItemBackInInventory(stash);
-        }
-    }
-
     private static void removeCopies(ServerPlayer player) {
-        Inventory inventory = player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (inventory.getItem(i).getItem() instanceof YamatoItem) {
-                inventory.setItem(i, ItemStack.EMPTY);
-            }
-        }
-        if (player.containerMenu.getCarried().getItem() instanceof YamatoItem) {
-            player.containerMenu.setCarried(ItemStack.EMPTY);
-        }
+        Soulbound.removeAll(player, stack -> stack.getItem() instanceof YamatoItem);
     }
 
     // O cliente tira o item da mão sozinho ao apertar Q: o espaço é marcado como diferente para ser reenviado
@@ -416,7 +385,6 @@ public final class Yamato {
             if (DRAWN.containsKey(player.getUUID())) {
                 sheathe(player, false);
             }
-            LAST_PRESS.remove(player.getUUID());
         }
     }
 
@@ -425,14 +393,13 @@ public final class Yamato {
     public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             removeCopies(player);
-            giveBackStash(player, -1);
+            WeaponStash.giveBack(player, DarkSlayerRegistry.STASH, -1);
         }
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         DRAWN.clear();
-        LAST_PRESS.clear();
         UPGRADING.clear();
         SYNCED.clear();
     }

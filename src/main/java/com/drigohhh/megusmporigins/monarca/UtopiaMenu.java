@@ -7,6 +7,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -69,7 +70,7 @@ public class UtopiaMenu extends ChestMenu {
     // Só no servidor: quem apertou e ainda segura a tecla (o tick do servidor no aperto) e a contagem de apertos no
     // último uso (segurar a tecla não repete; ver SkillKeyPayload)
     private static final Map<UUID, Integer> HOLDING = new HashMap<>();
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
 
     private final UtopiaStorage storage;
     // As bestas convocadas nesta abertura do baú, na ordem (viram a última convocação ao fechar)
@@ -97,7 +98,7 @@ public class UtopiaMenu extends ChestMenu {
 
     // O comando chega com a tecla ainda segura: soltando antes de HOLD_TICKS é um toque, segurando até lá abre o baú
     private static void press(ServerPlayer player) {
-        if (!PossessionCaster.isMonarca(player) || player.isSpectator() || !freshPress(player)
+        if (!PossessionCaster.isMonarca(player) || player.isSpectator() || !KEY.isFresh(player)
                 || HOLDING.containsKey(player.getUUID())) {
             return;
         }
@@ -106,12 +107,6 @@ public class UtopiaMenu extends ChestMenu {
         } else {
             Spectres.summonLast(player);
         }
-    }
-
-    private static boolean freshPress(ServerPlayer player) {
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        return last == null || presses > last;
     }
 
     @SubscribeEvent
@@ -134,13 +129,11 @@ public class UtopiaMenu extends ChestMenu {
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         HOLDING.remove(event.getEntity().getUUID());
-        LAST_PRESS.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         HOLDING.clear();
-        LAST_PRESS.clear();
     }
 
     public static void open(ServerPlayer player) {

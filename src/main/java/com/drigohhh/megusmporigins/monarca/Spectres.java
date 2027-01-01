@@ -88,6 +88,7 @@ public final class Spectres {
     // Até onde os outros jogadores (fora o dono) veem o contorno de um espectro
     private static final double GLOW_RANGE = 15.0;
     private static final PrivateGlowTracker GLOW = new PrivateGlowTracker("megusmp_origins_spectre", ChatFormatting.WHITE);
+    private static boolean glowShown;
 
     // Marca salva no mob: se o mundo salvar um espectro, ele é descartado ao carregar
     private static final String KEY_OWNER = "megusmp_origins_spectre_owner";
@@ -466,8 +467,13 @@ public final class Spectres {
         updateGlow(event.getServer());
     }
 
-    // Quem cada jogador vê brilhando: os próprios espectros sempre, os dos outros só a até GLOW_RANGE blocos
+    // Quem cada jogador vê brilhando: os próprios espectros sempre, os dos outros só a até GLOW_RANGE blocos.
+    // Sem nenhum espectro, só roda mais uma vez, para apagar os contornos que sobraram
     private static void updateGlow(MinecraftServer server) {
+        if (ACTIVE.isEmpty() && !glowShown) {
+            return;
+        }
+        glowShown = !ACTIVE.isEmpty();
         double rangeSqr = GLOW_RANGE * GLOW_RANGE;
         for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
             List<Mob> seen = new ArrayList<>();

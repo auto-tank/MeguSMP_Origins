@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.entity.superiorum;
 
 import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
 import com.drigohhh.megusmporigins.superiorum.SuperiorUm;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -134,13 +135,15 @@ public class BloodCompassEntity extends Entity {
         if (age % 4 != 0 || age > LIFETIME - FADE_TICKS / 2) {
             return;
         }
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < 6; i++) {
             double angle = Math.toRadians(i * 60.0);
             double x = getX() + Math.cos(angle) * 2.95;
             double z = getZ() + Math.sin(angle) * 2.95;
-            level.sendParticles(SuperiorUm.BLOOD_DUST, x, getY() + 0.15, z, 1, 0.08, 0.05, 0.08, 0.0);
+            batch.add(SuperiorUm.BLOOD_DUST, x, getY() + 0.15, z, 1, 0.08, 0.05, 0.08, 0.0);
         }
-        level.sendParticles(ParticleTypes.CRIMSON_SPORE, getX(), getY() + 0.6, getZ(), 3, RADIUS * 0.6, 0.4, RADIUS * 0.6, 0.0);
+        batch.add(ParticleTypes.CRIMSON_SPORE, getX(), getY() + 0.6, getZ(), 3, RADIUS * 0.6, 0.4, RADIUS * 0.6, 0.0);
+        batch.send();
     }
 
     @Override

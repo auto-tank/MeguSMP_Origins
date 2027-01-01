@@ -41,7 +41,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import javax.annotation.Nullable;
 import java.util.EnumMap;
@@ -418,11 +417,7 @@ public final class DelusionsGift {
 
     // ===== O relógio =====
 
-    @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         long used = player.getData(ClownTownRegistry.GIFT_USED);
         SkillClocks.sync(player, SkillClock.DELUSIONS_GIFT, isClownTown(player), 0L, 0, 0L, 0,
                 used == 0L ? 0L : used + COOLDOWN_TICKS, COOLDOWN_TICKS);

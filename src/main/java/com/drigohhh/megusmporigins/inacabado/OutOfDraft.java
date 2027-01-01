@@ -4,6 +4,7 @@ import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.util.KillCreditMemory;
 import com.drigohhh.megusmporigins.abysswalker.AbyssVeil;
 import com.drigohhh.megusmporigins.registry.inacabado.InacabadoRegistry;
+import com.drigohhh.megusmporigins.skillclock.Cooldowns;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import net.minecraft.commands.Commands;
@@ -43,7 +44,6 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
@@ -97,7 +97,7 @@ public final class OutOfDraft {
     // Jogador fora do rascunho → há quantos ticks está lá (só no servidor)
     private static final Map<UUID, Integer> ACTIVE = new HashMap<>();
     // gameTime em que a recarga de cada jogador termina (só no servidor)
-    private static final Map<UUID, Long> COOLDOWN_ENDS = new HashMap<>();
+    private static final Cooldowns COOLDOWN = new Cooldowns();
     // Power de visão que cada jogador online recebeu (só no servidor; ausente = NORMAL)
     private static final Map<UUID, Vision> VISION = new HashMap<>();
 
@@ -119,7 +119,7 @@ public final class OutOfDraft {
             stop(player);
             return;
         }
-        long remaining = remainingCooldown(player);
+        long remaining = COOLDOWN.remaining(player);
         if (remaining > 0) {
             player.displayClientMessage(Component.literal("Fora do Rascunho em recarga ("
                     + (remaining + 19) / 20 + "s)"), true);
@@ -145,7 +145,7 @@ public final class OutOfDraft {
         }
         FLED.forget(player);
         player.removeEffect(InacabadoRegistry.OUT_OF_DRAFT);
-        COOLDOWN_ENDS.put(player.getUUID(), player.level().getGameTime() + COOLDOWN_TICKS);
+        COOLDOWN.start(player, COOLDOWN_TICKS);
         fadeEffects(player, 1.2f);
         syncVision(player.server, null);
     }
@@ -201,11 +201,6 @@ public final class OutOfDraft {
 
     public static boolean isActive(Player player) {
         return ACTIVE.containsKey(player.getUUID());
-    }
-
-    private static long remainingCooldown(ServerPlayer player) {
-        Long end = COOLDOWN_ENDS.get(player.getUUID());
-        return end == null ? 0 : Math.max(0, end - player.level().getGameTime());
     }
 
     // Quem fica para trás vê o jogador se desfazer (ou se refazer) no lugar
@@ -367,11 +362,7 @@ public final class OutOfDraft {
     // 20s de recarga em cinza
     private static final int PRICE_CLOCK_TICKS = 20 * 60 * 20;
 
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         long now = player.level().getGameTime();
         long safeEnd = 0L;
         long priceEnd = 0L;
@@ -382,7 +373,7 @@ public final class OutOfDraft {
             priceEnd = enteredAt + SAFE_TICKS + PRICE_CLOCK_TICKS;
         }
         SkillClocks.sync(player, SkillClock.OUT_OF_DRAFT, ReturnTrace.isInacabado(player), safeEnd, SAFE_TICKS,
-                priceEnd, PRICE_CLOCK_TICKS, now + remainingCooldown(player), COOLDOWN_TICKS);
+                priceEnd, PRICE_CLOCK_TICKS, now + COOLDOWN.remaining(player), COOLDOWN_TICKS);
     }
 
     // Sair do servidor fora do rascunho o devolve ao mundo (sem recarga)
@@ -400,7 +391,6 @@ public final class OutOfDraft {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         ACTIVE.clear();
-        COOLDOWN_ENDS.clear();
         VISION.clear();
     }
 }

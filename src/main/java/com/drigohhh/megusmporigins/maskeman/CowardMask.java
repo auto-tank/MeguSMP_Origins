@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.maskeman;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.maskeman.Masks.Mask;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,10 +68,10 @@ public final class CowardMask {
     private static final double RECOIL = 1.0;
     private static final float CHARGED_ATTACK = 0.9f;
 
-    private static final ResourceLocation SPEED_ID = Masks.id("coward_speed");
-    private static final ResourceLocation JUMP_ID = Masks.id("coward_jump");
-    private static final ResourceLocation SAFE_FALL_ID = Masks.id("coward_safe_fall");
-    private static final ResourceLocation PUNCH_ID = Masks.id("coward_punch");
+    private static final ResourceLocation SPEED_ID = MeguSMPOrigins.id("coward_speed");
+    private static final ResourceLocation JUMP_ID = MeguSMPOrigins.id("coward_jump");
+    private static final ResourceLocation SAFE_FALL_ID = MeguSMPOrigins.id("coward_safe_fall");
+    private static final ResourceLocation PUNCH_ID = MeguSMPOrigins.id("coward_punch");
 
     // Recuo dos socos deste tick (quem socou → onde estava o alvo), aplicado depois do golpe: o vanilla freia quem
     // empurra ao acertar, e isso comeria o recuo (só no servidor)
@@ -95,25 +96,25 @@ public final class CowardMask {
         }
         Vec3 recoilFrom = PENDING_RECOIL.remove(player.getUUID());
         if (!isCoward(player)) {
-            Masks.removeModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID);
-            Masks.removeModifier(player, Attributes.JUMP_STRENGTH, JUMP_ID);
-            Masks.removeModifier(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID);
-            Masks.removeModifier(player, Attributes.ATTACK_KNOCKBACK, PUNCH_ID);
+            Modifiers.remove(player, Attributes.MOVEMENT_SPEED, SPEED_ID);
+            Modifiers.remove(player, Attributes.JUMP_STRENGTH, JUMP_ID);
+            Modifiers.remove(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID);
+            Modifiers.remove(player, Attributes.ATTACK_KNOCKBACK, PUNCH_ID);
             return;
         }
         // Velocidade: a máscara leva o total a 1,3x, a não ser que a poção já leve mais longe
         int speedLevels = potionLevels(player.getEffect(MobEffects.MOVEMENT_SPEED));
         double speed = Math.max(0.0, (1.0 + SPEED_BONUS) / (1.0 + SPEED_PER_POTION_LEVEL * speedLevels) - 1.0);
-        Masks.setOrRemoveModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, speed, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.setOrRemove(player, Attributes.MOVEMENT_SPEED, SPEED_ID, speed, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         // Super Pulo II: o mesmo pulo e a mesma queda segura da poção, menos o que a poção já der
         int jumpLevels = potionLevels(player.getEffect(MobEffects.JUMP));
         double jump = Math.max(0.0, JUMP_BONUS - JUMP_PER_POTION_LEVEL * jumpLevels);
         double safeFall = Math.max(0.0, SAFE_FALL_BONUS - SAFE_FALL_PER_POTION_LEVEL * jumpLevels);
-        Masks.setOrRemoveModifier(player, Attributes.JUMP_STRENGTH, JUMP_ID, jump, AttributeModifier.Operation.ADD_VALUE);
-        Masks.setOrRemoveModifier(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID, safeFall, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.setOrRemove(player, Attributes.JUMP_STRENGTH, JUMP_ID, jump, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.setOrRemove(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID, safeFall, AttributeModifier.Operation.ADD_VALUE);
         // O empurrão forte só de mão vazia
         double punch = player.getMainHandItem().isEmpty() ? PUNCH_KNOCKBACK : 0.0;
-        Masks.setOrRemoveModifier(player, Attributes.ATTACK_KNOCKBACK, PUNCH_ID, punch, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.setOrRemove(player, Attributes.ATTACK_KNOCKBACK, PUNCH_ID, punch, AttributeModifier.Operation.ADD_VALUE);
 
         if (recoilFrom != null) {
             player.knockback(RECOIL, recoilFrom.x - player.getX(), recoilFrom.z - player.getZ());

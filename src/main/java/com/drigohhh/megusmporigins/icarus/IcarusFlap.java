@@ -3,7 +3,6 @@ package com.drigohhh.megusmporigins.icarus;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.network.IcarusFlapPayload;
 import com.drigohhh.megusmporigins.registry.icarus.IcarusRegistry;
-import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -134,8 +133,6 @@ public final class IcarusFlap {
             LAST_CHARGES.remove(id);
             return;
         }
-        // O relógio do mundo pode ter voltado: as três nunca levam mais que 90s
-        SkillClocks.clampStoredTime(player, IcarusRegistry.FLAPS_FULL_AT, (long) MAX_CHARGES * CHARGE_TICKS);
         long fullAt = player.getData(IcarusRegistry.FLAPS_FULL_AT);
         Long sent = SENT.get(id);
         if (sent == null || sent != fullAt) {

@@ -3,8 +3,8 @@ package com.drigohhh.megusmporigins.phantomfantasia;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.compat.IronsSpellbooksCompat;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
-import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
@@ -38,7 +38,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
@@ -75,7 +74,7 @@ public final class MindlessDungeon {
     // A cor das partículas do feitiço (as do evocador, puxadas para o roxo)
     private static final ParticleOptions SPELL = ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0.45f, 0.2f, 0.6f);
 
-    private static final ResourceLocation CAST_ID = Poltergeist.id("mindless_cast_state");
+    private static final ResourceLocation CAST_ID = MeguSMPOrigins.id("mindless_cast_state");
 
     private static final class Cast {
         final UUID target;
@@ -96,7 +95,7 @@ public final class MindlessDungeon {
     private static final Map<UUID, Integer> COOLDOWN_PHASE = new HashMap<>();
     private static final Map<UUID, Long> PSYCHOSIS_ENDS = new HashMap<>();
     // Contagem de apertos de tecla de habilidade no último uso (ver WindUp): segurar a tecla não repete a habilidade
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
 
     private MindlessDungeon() {}
 
@@ -126,7 +125,7 @@ public final class MindlessDungeon {
     }
 
     private static void use(ServerPlayer player) {
-        if (!GhostlyComposition.isPhantom(player) || !freshPress(player) || CASTS.containsKey(player.getUUID())
+        if (!GhostlyComposition.isPhantom(player) || !KEY.isFresh(player) || CASTS.containsKey(player.getUUID())
                 || SpiritDuel.duelRole(player) != 0 || Poltergeist.isChanneling(player) || Psychosis.isInPsychosis(player)) {
             return;
         }
@@ -152,12 +151,6 @@ public final class MindlessDungeon {
         start(player, target);
     }
 
-    private static boolean freshPress(ServerPlayer player) {
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        return last == null || presses > last;
-    }
-
     // Por que esse jogador não pode ir (ou continuar indo) para a psicose; null se pode
     @Nullable
     private static String refusal(ServerPlayer target) {
@@ -181,11 +174,7 @@ public final class MindlessDungeon {
 
     // O relógio acima da fome (só do Phantom Fantasia, que tem a marca do Third Eye Tango): os 10s de conjuração e os 8s
     // do alvo na psicose em laranja, e depois a recarga em cinza (1 minuto, ou 10s se a conjuração caiu)
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         UUID id = player.getUUID();
         long now = player.server.overworld().getGameTime();
         long activeEnd = 0L;
@@ -423,7 +412,6 @@ public final class MindlessDungeon {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        LAST_PRESS.remove(player.getUUID());
         Cast cast = CASTS.get(player.getUUID());
         if (cast != null) {
             cancel(player, cast, "Você perdeu a concentração");
@@ -444,6 +432,5 @@ public final class MindlessDungeon {
         COOLDOWN_ENDS.clear();
         COOLDOWN_PHASE.clear();
         PSYCHOSIS_ENDS.clear();
-        LAST_PRESS.clear();
     }
 }

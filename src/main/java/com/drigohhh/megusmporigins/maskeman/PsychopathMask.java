@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.maskeman;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.maskeman.Masks.Mask;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -80,9 +81,9 @@ public final class PsychopathMask {
     private static final int IRRITATION_TICKS = 30 * 20;
     private static final ResourceLocation SPRINTING_ID = ResourceLocation.withDefaultNamespace("sprinting");
 
-    private static final ResourceLocation ATTACK_SPEED_ID = Masks.id("psycho_attack_speed");
-    private static final ResourceLocation ARMOR_ID = Masks.id("psycho_armor");
-    private static final ResourceLocation NO_SPEED_ID = Masks.id("psycho_no_speed");
+    private static final ResourceLocation ATTACK_SPEED_ID = MeguSMPOrigins.id("psycho_attack_speed");
+    private static final ResourceLocation ARMOR_ID = MeguSMPOrigins.id("psycho_armor");
+    private static final ResourceLocation NO_SPEED_ID = MeguSMPOrigins.id("psycho_no_speed");
 
     // O golpe da mão secundária deste tick (quem atacou → alvo e carga do ataque), dado depois do principal (só no
     // servidor)
@@ -105,13 +106,13 @@ public final class PsychopathMask {
         }
         OffhandHit offhand = PENDING_OFFHAND.remove(player.getUUID());
         if (!isPsycho(player)) {
-            Masks.removeModifier(player, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID);
-            Masks.removeModifier(player, Attributes.ARMOR, ARMOR_ID);
-            Masks.removeModifier(player, Attributes.MOVEMENT_SPEED, NO_SPEED_ID);
+            Modifiers.remove(player, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID);
+            Modifiers.remove(player, Attributes.ARMOR, ARMOR_ID);
+            Modifiers.remove(player, Attributes.MOVEMENT_SPEED, NO_SPEED_ID);
             return;
         }
-        Masks.setModifier(player, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID, ATTACK_SPEED_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        Masks.setModifier(player, Attributes.ARMOR, ARMOR_ID, ARMOR_CUT, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID, ATTACK_SPEED_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.ARMOR, ARMOR_ID, ARMOR_CUT, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         cancelSpeedBonuses(player);
         if (offhand != null) {
             offhandHit(player, offhand);
@@ -133,7 +134,7 @@ public final class PsychopathMask {
         double allowed = valueWith(speed, modifier -> !modifier.id().equals(NO_SPEED_ID)
                 && (modifier.amount() <= 0.0 || isAllowedSpeed(modifier.id())));
         double amount = current > 0.0 && allowed < current ? Math.round((allowed / current - 1.0) * 10000.0) / 10000.0 : 0.0;
-        Masks.setOrRemoveModifier(player, Attributes.MOVEMENT_SPEED, NO_SPEED_ID, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.setOrRemove(player, Attributes.MOVEMENT_SPEED, NO_SPEED_ID, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     private static boolean isAllowedSpeed(ResourceLocation id) {

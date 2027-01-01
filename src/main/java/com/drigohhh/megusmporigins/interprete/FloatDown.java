@@ -19,7 +19,6 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 // We all float down here (power megusmp_origins:interprete_dos_ventos/we_all_float_down_here, só no Intérprete dos
 // Ventos Evoluído, pelo comando /megusmp_origins_float_down): todos num raio de 67 blocos levitam por 5s (Levitação II).
@@ -50,7 +49,6 @@ public final class FloatDown {
                 || player.isSpectator() || player.isDeadOrDying()) {
             return;
         }
-        SkillClocks.clampStoredTime(player, InterpreteRegistry.FLOAT_DOWN_USED, 0L);
         if (SkillClocks.refuseIfCooling(player, player.getData(InterpreteRegistry.FLOAT_DOWN_USED), COOLDOWN_TICKS,
                 "We all float down here")) {
             return;
@@ -75,11 +73,7 @@ public final class FloatDown {
                 SoundSource.PLAYERS, 3.0f, 0.5f);
     }
 
-    @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         long used = player.getData(InterpreteRegistry.FLOAT_DOWN_USED);
         SkillClocks.sync(player, SkillClock.FLOAT_DOWN, WindFlight.isInterpreter(player), 0L, 0, 0L, 0,
                 used == 0L ? 0L : used + COOLDOWN_TICKS, COOLDOWN_TICKS);

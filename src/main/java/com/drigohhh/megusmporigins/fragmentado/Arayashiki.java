@@ -9,8 +9,9 @@ import com.drigohhh.megusmporigins.phantomfantasia.GhostlyComposition;
 import com.drigohhh.megusmporigins.phantomfantasia.Poltergeist;
 import com.drigohhh.megusmporigins.registry.fragmentado.FragmentadoRegistry;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
+import com.drigohhh.megusmporigins.util.Soulbound;
+import com.drigohhh.megusmporigins.util.WeaponStash;
 import com.drigohhh.megusmporigins.util.WeaponUpgrades;
-import com.drigohhh.megusmporigins.ygvar.YgvarRestriction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
@@ -270,7 +271,7 @@ public final class Arayashiki {
         if (player.isSpectator() || player.isDeadOrDying() || player.containerMenu != player.inventoryMenu) {
             return;
         }
-        giveBackStash(player, -1);
+        WeaponStash.giveBack(player, FragmentadoRegistry.STASH, -1);
         Inventory inventory = player.getInventory();
         int slot = inventory.selected;
         player.setData(FragmentadoRegistry.STASH, inventory.getItem(slot));
@@ -290,39 +291,15 @@ public final class Arayashiki {
         }
         Integer slot = DRAWN.remove(player.getUUID());
         removeCopies(player);
-        giveBackStash(player, slot == null ? -1 : slot);
+        WeaponStash.giveBack(player, FragmentadoRegistry.STASH, slot == null ? -1 : slot);
         if (withSound) {
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.ARMOR_EQUIP_GENERIC.value(), SoundSource.PLAYERS, 0.8f, 0.8f);
         }
     }
 
-    private static void giveBackStash(ServerPlayer player, int slot) {
-        ItemStack stash = player.getData(FragmentadoRegistry.STASH);
-        if (stash.isEmpty()) {
-            return;
-        }
-        player.setData(FragmentadoRegistry.STASH, ItemStack.EMPTY);
-        // Volta o que era dele: não conta como chegada proibida do Cristal de Ygvar
-        YgvarRestriction.allowArrivals(player);
-        Inventory inventory = player.getInventory();
-        if (slot >= 0 && slot < Inventory.getSelectionSize() && inventory.getItem(slot).isEmpty()) {
-            inventory.setItem(slot, stash);
-        } else {
-            inventory.placeItemBackInInventory(stash);
-        }
-    }
-
     private static void removeCopies(ServerPlayer player) {
-        Inventory inventory = player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (inventory.getItem(i).getItem() instanceof ArayashikiItem) {
-                inventory.setItem(i, ItemStack.EMPTY);
-            }
-        }
-        if (player.containerMenu.getCarried().getItem() instanceof ArayashikiItem) {
-            player.containerMenu.setCarried(ItemStack.EMPTY);
-        }
+        Soulbound.removeAll(player, stack -> stack.getItem() instanceof ArayashikiItem);
     }
 
     // O cliente tira o item da mão sozinho ao apertar Q: o espaço é marcado como diferente para ser reenviado
@@ -629,7 +606,7 @@ public final class Arayashiki {
     public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             removeCopies(player);
-            giveBackStash(player, -1);
+            WeaponStash.giveBack(player, FragmentadoRegistry.STASH, -1);
         }
     }
 

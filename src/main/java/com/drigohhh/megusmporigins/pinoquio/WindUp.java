@@ -5,8 +5,11 @@ import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.efeitos.EfeitosRegistry;
 import com.drigohhh.megusmporigins.registry.pinoquio.PinoquioRegistry;
+import com.drigohhh.megusmporigins.skillclock.Cooldowns;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.PlayerMemory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
@@ -41,7 +44,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -104,15 +106,15 @@ public final class WindUp {
         long expiresAt;
     }
 
-    private static final Map<UUID, Spring> WOUND = new HashMap<>();
+    private static final Map<UUID, Spring> WOUND = PlayerMemory.untilServerStops();
     // gameTime em que o superaquecimento e a recarga de cada jogador terminam (só no servidor)
-    private static final Map<UUID, Long> OVERHEAT_ENDS = new HashMap<>();
-    private static final Map<UUID, Long> COOLDOWN_ENDS = new HashMap<>();
+    private static final Map<UUID, Long> OVERHEAT_ENDS = PlayerMemory.untilServerStops();
+    private static final Cooldowns COOLDOWN = new Cooldowns();
     // Evoluído: falhas seguidas desde a última volta que pegou (cada uma soma 10% de chance)
-    private static final Map<UUID, Integer> FAILS = new HashMap<>();
+    private static final Map<UUID, Integer> FAILS = PlayerMemory.untilLogout();
     // Contagem de apertos de tecla de habilidade (SkillKeyPayload) no último uso: segurar a tecla gera repetições do
     // teclado que o NeoOrigins também entende como ativação, e sem isso uma tecla segura daria várias voltas seguidas
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
 
     private WindUp() {}
 
@@ -152,14 +154,12 @@ public final class WindUp {
             }
             return false;
         }
-        long remaining = remainingCooldown(player);
+        long remaining = COOLDOWN.remaining(player);
         if (remaining > 0) {
             player.displayClientMessage(Component.literal("Dar Corda em recarga (" + (remaining + 19) / 20 + "s)"), true);
             return false;
         }
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        return last == null || presses > last;
+        return KEY.isFresh(player);
     }
 
     // Uma volta na corda: guardada até soltar, ou, com a corda já solta, sobe o nível e renova o minuto
@@ -293,7 +293,7 @@ public final class WindUp {
     // A recarga começa e as peças de metal superaquecem
     private static void overheat(ServerPlayer player, int cooldownTicks) {
         long now = player.level().getGameTime();
-        COOLDOWN_ENDS.put(player.getUUID(), now + cooldownTicks);
+        COOLDOWN.start(player, cooldownTicks);
         OVERHEAT_ENDS.put(player.getUUID(), now + OVERHEAT_TICKS);
         // O primeiro dano já sai na hora, como no fogo vanilla; os outros vêm a cada segundo em onPlayerTick
         player.hurt(player.damageSources().source(OVERHEAT), OVERHEAT_DAMAGE);
@@ -411,26 +411,17 @@ public final class WindUp {
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, 1.0f);
     }
 
-    private static long remainingCooldown(ServerPlayer player) {
-        Long end = COOLDOWN_ENDS.get(player.getUUID());
-        return end == null ? 0 : Math.max(0, end - player.level().getGameTime());
-    }
-
     // Os relógios acima da fome, um por tecla:
     // - Dar Corda: numa falha, o superaquecimento em vermelho e o resto do minuto de recarga em cinza;
     // - Soltar a Corda: o minuto dos buffs em laranja (volta cheio quando uma volta o renova).
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean pinocchio = ClockworkBody.isClockwork(player);
         long now = player.level().getGameTime();
         Long overheatEnd = OVERHEAT_ENDS.get(player.getUUID());
         int cooldownTicks = PainBar.isEvolved(player) ? EVOLVED_COOLDOWN_TICKS : COOLDOWN_TICKS;
         SkillClocks.sync(player, SkillClock.WIND_UP, pinocchio, 0L, 0,
                 overheatEnd != null && overheatEnd > now ? overheatEnd : 0L, OVERHEAT_TICKS,
-                now + remainingCooldown(player), cooldownTicks - OVERHEAT_TICKS);
+                COOLDOWN.end(player), cooldownTicks - OVERHEAT_TICKS);
         Spring spring = WOUND.get(player.getUUID());
         long buffEnd = spring != null && spring.released && spring.expiresAt > now ? spring.expiresAt : 0L;
         SkillClocks.sync(player, SkillClock.WIND_UP_RELEASE, pinocchio, buffEnd, BUFF_TICKS, 0L, 0, 0L, 0);
@@ -454,12 +445,5 @@ public final class WindUp {
             WOUND.remove(event.getEntity().getUUID());
             OVERHEAT_ENDS.remove(event.getEntity().getUUID());
         }
-    }
-
-    // A contagem de apertos do SkillKeyPayload recomeça do zero no próximo login
-    @SubscribeEvent
-    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_PRESS.remove(event.getEntity().getUUID());
-        FAILS.remove(event.getEntity().getUUID());
     }
 }

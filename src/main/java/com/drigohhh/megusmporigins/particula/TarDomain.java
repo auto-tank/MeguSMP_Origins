@@ -7,6 +7,7 @@ import com.drigohhh.megusmporigins.registry.monarca.MonarcaRegistry;
 import com.drigohhh.megusmporigins.registry.particula.ParticulaRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
@@ -24,7 +25,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -39,7 +39,6 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
@@ -64,7 +63,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class TarDomain {
     public static final int DURATION_TICKS = 30 * 20;
-    private static final int COOLDOWN_TICKS = 60 * 20;
+    public static final int COOLDOWN_TICKS = 60 * 20;
     // A altura da área, a partir do Y de quem usou
     public static final int BELOW = 2;
     public static final int ABOVE = 5;
@@ -83,12 +82,12 @@ public final class TarDomain {
     private static final int BURST_WITHER_TICKS = 20 * 20;
     private static final int FREE_COAT_INTERVAL = 10;
 
-    private static final ResourceLocation DOMAIN_ID = id("tar_domain");
-    private static final ResourceLocation STATE_ID = id("tar_state");
-    private static final ResourceLocation MIRE_SPEED_ID = id("tar_mire_speed");
-    private static final ResourceLocation SINK_SPEED_ID = id("tar_sink_speed");
-    private static final ResourceLocation MIRE_JUMP_ID = id("tar_mire_jump");
-    private static final ResourceLocation CASTER_JUMP_ID = id("tar_domain_jump");
+    private static final ResourceLocation DOMAIN_ID = MeguSMPOrigins.id("tar_domain");
+    private static final ResourceLocation STATE_ID = MeguSMPOrigins.id("tar_state");
+    private static final ResourceLocation MIRE_SPEED_ID = MeguSMPOrigins.id("tar_mire_speed");
+    private static final ResourceLocation SINK_SPEED_ID = MeguSMPOrigins.id("tar_sink_speed");
+    private static final ResourceLocation MIRE_JUMP_ID = MeguSMPOrigins.id("tar_mire_jump");
+    private static final ResourceLocation CASTER_JUMP_ID = MeguSMPOrigins.id("tar_domain_jump");
 
     public static final int STATE_MIRED = 1;
     public static final int STATE_SUNK = 2;
@@ -103,10 +102,6 @@ public final class TarDomain {
     private static final Map<Mob, UUID> TAR_MOBS = new HashMap<>();
 
     private TarDomain() {}
-
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, path);
-    }
 
     // ===== Vale nos dois lados (atributos sincronizados) =====
 
@@ -155,8 +150,8 @@ public final class TarDomain {
         }
         TarStock.set(player, TarStock.tar(player) - spent);
         DOMAINS.put(player.getUUID(), new Domain(player.getUUID(), spent, now + DURATION_TICKS));
-        setModifier(player, ParticulaRegistry.TAR_DOMAIN, DOMAIN_ID, spent, AttributeModifier.Operation.ADD_VALUE);
-        setModifier(player, Attributes.JUMP_STRENGTH, CASTER_JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, ParticulaRegistry.TAR_DOMAIN, DOMAIN_ID, spent, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.set(player, Attributes.JUMP_STRENGTH, CASTER_JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         ServerLevel level = player.serverLevel();
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 1.5f, 0.6f);
         level.sendParticles(ParticleTypes.SQUID_INK, player.getX(), player.getY() + 0.2, player.getZ(),
@@ -179,8 +174,8 @@ public final class TarDomain {
         if (player == null) {
             return;
         }
-        removeModifier(player, ParticulaRegistry.TAR_DOMAIN, DOMAIN_ID);
-        removeModifier(player, Attributes.JUMP_STRENGTH, CASTER_JUMP_ID);
+        Modifiers.remove(player, ParticulaRegistry.TAR_DOMAIN, DOMAIN_ID);
+        Modifiers.remove(player, Attributes.JUMP_STRENGTH, CASTER_JUMP_ID);
         MobEffectInstance slowness = player.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
         if (slowness != null && slowness.getAmplifier() == 0 && slowness.getDuration() <= SLOWNESS_TICKS) {
             player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
@@ -269,14 +264,14 @@ public final class TarDomain {
     // ===== Atolados =====
 
     private static void mire(LivingEntity entity, int state) {
-        setModifier(entity, ParticulaRegistry.TAR_STATE, STATE_ID, state, AttributeModifier.Operation.ADD_VALUE);
-        setModifier(entity, Attributes.MOVEMENT_SPEED, MIRE_SPEED_ID, MIRE_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(entity, ParticulaRegistry.TAR_STATE, STATE_ID, state, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.set(entity, Attributes.MOVEMENT_SPEED, MIRE_SPEED_ID, MIRE_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         if (state == STATE_SUNK) {
-            setModifier(entity, Attributes.MOVEMENT_SPEED, SINK_SPEED_ID, SINK_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            Modifiers.set(entity, Attributes.MOVEMENT_SPEED, SINK_SPEED_ID, SINK_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         } else {
-            removeModifier(entity, Attributes.MOVEMENT_SPEED, SINK_SPEED_ID);
+            Modifiers.remove(entity, Attributes.MOVEMENT_SPEED, SINK_SPEED_ID);
         }
-        setModifier(entity, Attributes.JUMP_STRENGTH, MIRE_JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(entity, Attributes.JUMP_STRENGTH, MIRE_JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         MobEffectInstance weakness = entity.getEffect(MobEffects.WEAKNESS);
         if (weakness == null || (weakness.getAmplifier() == 0 && weakness.getDuration() < WEAKNESS_TICKS / 2)) {
             entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, WEAKNESS_TICKS, 0, false, true, true));
@@ -284,11 +279,11 @@ public final class TarDomain {
     }
 
     private static void release(LivingEntity entity) {
-        removeModifier(entity, Attributes.MOVEMENT_SPEED, MIRE_SPEED_ID);
-        removeModifier(entity, Attributes.MOVEMENT_SPEED, SINK_SPEED_ID);
-        removeModifier(entity, Attributes.JUMP_STRENGTH, MIRE_JUMP_ID);
+        Modifiers.remove(entity, Attributes.MOVEMENT_SPEED, MIRE_SPEED_ID);
+        Modifiers.remove(entity, Attributes.MOVEMENT_SPEED, SINK_SPEED_ID);
+        Modifiers.remove(entity, Attributes.JUMP_STRENGTH, MIRE_JUMP_ID);
         if (!(entity instanceof Mob mob && TAR_MOBS.containsKey(mob))) {
-            removeModifier(entity, ParticulaRegistry.TAR_STATE, STATE_ID);
+            Modifiers.remove(entity, ParticulaRegistry.TAR_STATE, STATE_ID);
         }
     }
 
@@ -304,7 +299,7 @@ public final class TarDomain {
     private static void turn(Mob mob, UUID caster) {
         release(mob);
         TAR_MOBS.put(mob, caster);
-        setModifier(mob, ParticulaRegistry.TAR_STATE, STATE_ID, STATE_TAR_MOB, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.set(mob, ParticulaRegistry.TAR_STATE, STATE_ID, STATE_TAR_MOB, AttributeModifier.Operation.ADD_VALUE);
         LivingEntity target = mob.getTarget();
         if (target != null && isFriendly(caster, target)) {
             mob.setTarget(null);
@@ -316,7 +311,7 @@ public final class TarDomain {
     }
 
     private static void revert(Mob mob) {
-        removeModifier(mob, ParticulaRegistry.TAR_STATE, STATE_ID);
+        Modifiers.remove(mob, ParticulaRegistry.TAR_STATE, STATE_ID);
     }
 
     private static void tickTarMobs() {
@@ -415,11 +410,7 @@ public final class TarDomain {
     }
 
     // O relógio acima da fome (o do Emissário do Piche): o Domínio em laranja e depois o minuto de recarga em cinza
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean particula = TarStock.isParticula(player);
         long domainEnd = 0L;
         long cooldownEnd = 0L;
@@ -428,8 +419,6 @@ public final class TarDomain {
             if (domain != null && domain.endsAt() > player.level().getGameTime()) {
                 domainEnd = domain.endsAt();
             }
-            // O relógio do mundo pode ter voltado: o fim da recarga nunca passa de 1 minuto à frente
-            SkillClocks.clampStoredTime(player, ParticulaRegistry.TAR_DOMAIN_COOLDOWN_END, COOLDOWN_TICKS);
             cooldownEnd = player.getData(ParticulaRegistry.TAR_DOMAIN_COOLDOWN_END);
         }
         SkillClocks.sync(player, SkillClock.TAR_EMISSARY, particula, domainEnd, DURATION_TICKS, 0L, 0, cooldownEnd,
@@ -450,26 +439,5 @@ public final class TarDomain {
         DOMAINS.clear();
         mired = new HashMap<>();
         TAR_MOBS.clear();
-    }
-
-    // ===== Modificadores =====
-
-    private static void setModifier(LivingEntity entity, Holder<Attribute> attribute, ResourceLocation id, double amount,
-                                    AttributeModifier.Operation operation) {
-        AttributeInstance instance = entity.getAttribute(attribute);
-        if (instance == null) {
-            return;
-        }
-        AttributeModifier current = instance.getModifier(id);
-        if (current == null || current.amount() != amount) {
-            instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, operation));
-        }
-    }
-
-    private static void removeModifier(LivingEntity entity, Holder<Attribute> attribute, ResourceLocation id) {
-        AttributeInstance instance = entity.getAttribute(attribute);
-        if (instance != null && instance.getModifier(id) != null) {
-            instance.removeModifier(id);
-        }
     }
 }

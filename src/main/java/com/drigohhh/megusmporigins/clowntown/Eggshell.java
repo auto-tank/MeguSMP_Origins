@@ -5,6 +5,7 @@ import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.clowntown.ClownTownRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -20,7 +21,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -55,7 +55,7 @@ import java.util.UUID;
 public final class Eggshell {
     public static final int POSE_TICKS = 30;
     private static final int MISS_COOLDOWN_TICKS = 15 * 20;
-    private static final int COUNTER_COOLDOWN_TICKS = 30 * 20;
+    public static final int COUNTER_COOLDOWN_TICKS = 30 * 20;
     private static final int DEBUFF_TICKS = 5 * 20;
     private static final int DEBUFF_AMPLIFIER = 1;
     // Lentidão II: -15% por nível, na velocidade final
@@ -102,32 +102,19 @@ public final class Eggshell {
         POSES.put(player.getUUID(), new Pose(now, now + POSE_TICKS));
         player.setData(ClownTownRegistry.EGGSHELL_COOLDOWN_END, now + MISS_COOLDOWN_TICKS);
         player.stopUsingItem();
-        setModifier(player.getAttribute(ClownTownRegistry.EGGSHELL_POSE), POSE_ID, 1.0,
+        Modifiers.set(player, ClownTownRegistry.EGGSHELL_POSE, POSE_ID, 1.0,
                 AttributeModifier.Operation.ADD_VALUE);
-        setModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), SLOW_ID, POSE_SLOW,
+        Modifiers.set(player, Attributes.MOVEMENT_SPEED, SLOW_ID, POSE_SLOW,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.EVOKER_CAST_SPELL,
                 SoundSource.PLAYERS, 0.8f, 1.5f);
     }
 
-    private static void setModifier(AttributeInstance attribute, ResourceLocation id, double amount,
-                                    AttributeModifier.Operation operation) {
-        if (attribute != null && attribute.getModifier(id) == null) {
-            attribute.addTransientModifier(new AttributeModifier(id, amount, operation));
-        }
-    }
-
-    private static void removeModifier(AttributeInstance attribute, ResourceLocation id) {
-        if (attribute != null) {
-            attribute.removeModifier(id);
-        }
-    }
-
     // Só no servidor: tira a pose (sem mexer na recarga)
     private static void end(ServerPlayer player) {
         POSES.remove(player.getUUID());
-        removeModifier(player.getAttribute(ClownTownRegistry.EGGSHELL_POSE), POSE_ID);
-        removeModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), SLOW_ID);
+        Modifiers.remove(player, ClownTownRegistry.EGGSHELL_POSE, POSE_ID);
+        Modifiers.remove(player, Attributes.MOVEMENT_SPEED, SLOW_ID);
     }
 
     // ===== O counter =====

@@ -4,7 +4,7 @@ import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
-import net.minecraft.core.Holder;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,8 +13,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
@@ -44,9 +42,9 @@ public final class ChainGuard {
     private static final int EVOLVED_COOLDOWN_TICKS = 20 * 20;
     private static final int RESISTANCE_AMPLIFIER = 2;
 
-    private static final ResourceLocation SPEED_ID = id("chain_guard_speed");
-    private static final ResourceLocation JUMP_ID = id("chain_guard_jump");
-    private static final ResourceLocation KNOCKBACK_ID = id("chain_guard_knockback");
+    private static final ResourceLocation SPEED_ID = MeguSMPOrigins.id("chain_guard_speed");
+    private static final ResourceLocation JUMP_ID = MeguSMPOrigins.id("chain_guard_jump");
+    private static final ResourceLocation KNOCKBACK_ID = MeguSMPOrigins.id("chain_guard_knockback");
 
     // Só no servidor: o gameTime em que a defesa de cada um acaba
     private static final Map<UUID, Long> GUARDING = new HashMap<>();
@@ -87,9 +85,9 @@ public final class ChainGuard {
 
         player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, GUARD_TICKS, 0, false, true, true));
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, GUARD_TICKS, RESISTANCE_AMPLIFIER, false, true, true));
-        setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        setModifier(player, Attributes.JUMP_STRENGTH, JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        setModifier(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.set(player, Attributes.MOVEMENT_SPEED, SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.JUMP_STRENGTH, JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
         if (player.isFallFlying()) {
             player.stopFallFlying();
         }
@@ -107,9 +105,9 @@ public final class ChainGuard {
 
     private static void end(ServerPlayer player) {
         GUARDING.remove(player.getUUID());
-        removeModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID);
-        removeModifier(player, Attributes.JUMP_STRENGTH, JUMP_ID);
-        removeModifier(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_ID);
+        Modifiers.remove(player, Attributes.MOVEMENT_SPEED, SPEED_ID);
+        Modifiers.remove(player, Attributes.JUMP_STRENGTH, JUMP_ID);
+        Modifiers.remove(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_ID);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.CHAIN_FALL,
                 SoundSource.PLAYERS, 0.8f, 1.0f);
     }
@@ -151,24 +149,5 @@ public final class ChainGuard {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         GUARDING.clear();
-    }
-
-    private static void setModifier(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id, double amount,
-                                    AttributeModifier.Operation operation) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance != null) {
-            instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, operation));
-        }
-    }
-
-    private static void removeModifier(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance != null) {
-            instance.removeModifier(id);
-        }
-    }
-
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, path);
     }
 }

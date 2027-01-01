@@ -8,6 +8,7 @@ import com.drigohhh.megusmporigins.network.DisguisePayload;
 import com.drigohhh.megusmporigins.phantomfantasia.PoltergeistDisguise.Disguise;
 import com.drigohhh.megusmporigins.pinoquio.ClockworkBody;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -86,11 +87,11 @@ public final class SpiritDuel {
     private static final int KEY_Z = 90;
     private static final String STASH_TAG = "megusmp_origins_poltergeist_stash";
 
-    private static final ResourceLocation DUEL_ID = Poltergeist.id("spirit_duel_state");
-    private static final ResourceLocation HIJACKED_ID = Poltergeist.id("hijacked_state");
-    private static final ResourceLocation HIJACKED_FLIGHT_ID = Poltergeist.id("hijacked_flight");
-    private static final ResourceLocation FROZEN_SPEED_ID = Poltergeist.id("spirit_duel_frozen_speed");
-    private static final ResourceLocation FROZEN_JUMP_ID = Poltergeist.id("spirit_duel_frozen_jump");
+    private static final ResourceLocation DUEL_ID = MeguSMPOrigins.id("spirit_duel_state");
+    private static final ResourceLocation HIJACKED_ID = MeguSMPOrigins.id("hijacked_state");
+    private static final ResourceLocation HIJACKED_FLIGHT_ID = MeguSMPOrigins.id("hijacked_flight");
+    private static final ResourceLocation FROZEN_SPEED_ID = MeguSMPOrigins.id("spirit_duel_frozen_speed");
+    private static final ResourceLocation FROZEN_JUMP_ID = MeguSMPOrigins.id("spirit_duel_frozen_jump");
 
     private static final class Duel {
         final UUID attacker;
@@ -194,13 +195,13 @@ public final class SpiritDuel {
 
     // Parados: sem andar nem pular (o cliente também segura os comandos, ver PoltergeistClient)
     private static void freeze(ServerPlayer player) {
-        Poltergeist.setModifier(player, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        Poltergeist.setModifier(player, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     private static void unfreeze(ServerPlayer player) {
-        Poltergeist.removeModifier(player, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID);
-        Poltergeist.removeModifier(player, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID);
+        Modifiers.remove(player, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID);
+        Modifiers.remove(player, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID);
         Poltergeist.setState(player, PhantomFantasiaRegistry.DUEL, DUEL_ID, 0);
     }
 
@@ -372,7 +373,7 @@ public final class SpiritDuel {
         attacker.resetFallDistance();
         attacker.teleportTo(level, pos.x, pos.y, pos.z, defender.getYRot(), defender.getXRot());
         Poltergeist.setBody(attacker, PhantomFantasiaRegistry.BODY_PLAYER);
-        Poltergeist.setModifier(attacker, Attributes.MAX_HEALTH, Poltergeist.HEALTH_ID,
+        Modifiers.set(attacker, Attributes.MAX_HEALTH, Poltergeist.HEALTH_ID,
                 defender.getMaxHealth() - Poltergeist.baseValue(attacker, Attributes.MAX_HEALTH), AttributeModifier.Operation.ADD_VALUE);
         attacker.setHealth(Math.min(defender.getHealth(), attacker.getMaxHealth()));
         Disguise disguise = new Disguise(PoltergeistDisguise.PLAYER, ResourceLocation.withDefaultNamespace("player"),
@@ -384,7 +385,7 @@ public final class SpiritDuel {
         // A vítima fica sem corpo: um fantasma (a forma espectral, sem tocar em nada) flutuando até 10 blocos do chão
         // (o limite fica no cliente, GhostFlightClient) até ele voltar
         Poltergeist.setState(defender, PhantomFantasiaRegistry.HIJACKED, HIJACKED_ID, 1);
-        Poltergeist.setModifier(defender, NeoForgeMod.CREATIVE_FLIGHT, HIJACKED_FLIGHT_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.set(defender, NeoForgeMod.CREATIVE_FLIGHT, HIJACKED_FLIGHT_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
         defender.getAbilities().flying = true;
         defender.onUpdateAbilities();
         SpectralForm.forgetTargets(defender);
@@ -431,7 +432,7 @@ public final class SpiritDuel {
         // A música da disputa tocou o tempo todo no corpo dela: para quando ele sai
         stopMusic(attacker);
 
-        Poltergeist.removeModifier(attacker, Attributes.MAX_HEALTH, Poltergeist.HEALTH_ID);
+        Modifiers.remove(attacker, Attributes.MAX_HEALTH, Poltergeist.HEALTH_ID);
         Poltergeist.setBody(attacker, PhantomFantasiaRegistry.BODY_GHOST);
         PoltergeistDisguise.setServer(attacker, null);
         DisguisePayload.broadcast(attacker, null);
@@ -485,7 +486,7 @@ public final class SpiritDuel {
 
     private static void restoreDefender(ServerPlayer defender) {
         Poltergeist.setState(defender, PhantomFantasiaRegistry.HIJACKED, HIJACKED_ID, 0);
-        Poltergeist.removeModifier(defender, NeoForgeMod.CREATIVE_FLIGHT, HIJACKED_FLIGHT_ID);
+        Modifiers.remove(defender, NeoForgeMod.CREATIVE_FLIGHT, HIJACKED_FLIGHT_ID);
         if (defender.getAbilities().flying && !defender.mayFly()) {
             defender.getAbilities().flying = false;
             defender.onUpdateAbilities();

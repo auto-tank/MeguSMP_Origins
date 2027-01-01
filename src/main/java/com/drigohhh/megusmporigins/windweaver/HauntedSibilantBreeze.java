@@ -5,6 +5,7 @@ import com.drigohhh.megusmporigins.dwemer.ForgeImpact;
 import com.drigohhh.megusmporigins.registry.windweaver.WindweaverRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -27,7 +28,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -104,16 +104,10 @@ public final class HauntedSibilantBreeze {
     }
 
     // O relógio acima da fome: a canalização e o vento em laranja, a exaustão em vermelho e o resto dos 30s em cinza
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean windweaver = isWindweaver(player);
         long used = 0L;
         if (player.hasData(WindweaverRegistry.BREEZE_USED)) {
-            // O relógio do mundo pode ter voltado: o uso nunca fica no futuro
-            SkillClocks.clampStoredTime(player, WindweaverRegistry.BREEZE_USED, 0);
             used = player.getData(WindweaverRegistry.BREEZE_USED);
         }
         long now = player.level().getGameTime();
@@ -163,15 +157,17 @@ public final class HauntedSibilantBreeze {
             play(player, SoundEvents.BREEZE_CHARGE, 1.0f, 0.8f);
         }
         double distance = RANGE * (1.0 - (double) tick / CHANNEL_TICKS);
+        ParticleBatch batch = new ParticleBatch(level);
         for (int corner = 0; corner < 4; corner++) {
             Vec3 direction = Vec3.directionFromRotation(0.0f, corner * 90.0f + tick * 6.0f);
             double x = origin.x + direction.x * distance;
             double z = origin.z + direction.z * distance;
-            level.sendParticles(ParticleTypes.CLOUD, x, origin.y + 1.0, z, 2, 0.15, 0.3, 0.15, 0.01);
+            batch.add(ParticleTypes.CLOUD, x, origin.y + 1.0, z, 2, 0.15, 0.3, 0.15, 0.01);
             if (tick % 4 == 0) {
-                level.sendParticles(ParticleTypes.SMALL_GUST, x, origin.y + 1.0, z, 1, 0.0, 0.0, 0.0, 0.0);
+                batch.add(ParticleTypes.SMALL_GUST, x, origin.y + 1.0, z, 1, 0.0, 0.0, 0.0, 0.0);
             }
         }
+        batch.send();
     }
 
     private static void blow(ServerPlayer player, Breeze breeze, int tick) {
@@ -250,10 +246,11 @@ public final class HauntedSibilantBreeze {
 
     // Os quatro ventos giram ao redor do Windweaver, arrastando os destroços do chão
     private static void whirl(ServerLevel level, Vec3 origin, int tick) {
+        ParticleBatch batch = new ParticleBatch(level);
         for (int corner = 0; corner < 4; corner++) {
             for (double distance = 1.5; distance <= RANGE; distance += 1.5) {
                 Vec3 direction = Vec3.directionFromRotation(0.0f, corner * 90.0f + tick * 12.0f + (float) distance * 20.0f);
-                level.sendParticles(ParticleTypes.CLOUD, origin.x + direction.x * distance, origin.y + 0.4,
+                batch.add(ParticleTypes.CLOUD, origin.x + direction.x * distance, origin.y + 0.4,
                         origin.z + direction.z * distance, 1, 0.1, 0.3, 0.1, 0.01);
             }
         }
@@ -263,14 +260,15 @@ public final class HauntedSibilantBreeze {
             double distance = 1.0 + random.nextDouble() * (RANGE - 1.0);
             double x = origin.x + Mth.cos(angle) * distance;
             double z = origin.z + Mth.sin(angle) * distance;
-            level.sendParticles(ParticleTypes.SMALL_GUST, x, origin.y + 0.5 + random.nextDouble(), z,
+            batch.add(ParticleTypes.SMALL_GUST, x, origin.y + 0.5 + random.nextDouble(), z,
                     1, 0.0, 0.0, 0.0, 0.0);
             BlockState ground = level.getBlockState(BlockPos.containing(x, origin.y - 0.2, z));
             if (!ground.isAir()) {
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), x, origin.y + 0.3, z,
+                batch.add(new BlockParticleOption(ParticleTypes.BLOCK, ground), x, origin.y + 0.3, z,
                         4, 0.2, 0.2, 0.2, 0.15);
             }
         }
+        batch.send();
     }
 
     private static void play(ServerPlayer player, SoundEvent sound, float volume, float pitch) {

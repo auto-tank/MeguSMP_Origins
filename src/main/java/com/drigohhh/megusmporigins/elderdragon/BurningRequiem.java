@@ -41,7 +41,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class BurningRequiem {
     public static final int DURATION_TICKS = 60 * 20;
-    private static final int PRICE_TICKS = 30 * 20;
+    public static final int PRICE_TICKS = 30 * 20;
     private static final int COOLDOWN_TICKS = 5 * 60 * 20;
     // A fase da recarga de quem passou pela forma e pelo preço inteiros
     private static final int COOLDOWN_PHASE_TICKS = COOLDOWN_TICKS - DURATION_TICKS - PRICE_TICKS;
@@ -181,7 +181,6 @@ public final class BurningRequiem {
             player.setData(ElderDragonRegistry.PRICE_END, 0L);
         }
     }
-
 
     private static void play(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);

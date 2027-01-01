@@ -4,6 +4,7 @@ import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.fragmentado.FragmentadoRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,7 +35,6 @@ public final class ErasingSlash {
         if (!Arayashiki.isUnsheathed(player) || !Arayashiki.inBody(player)) {
             return;
         }
-        SkillClocks.clampStoredTime(player, FragmentadoRegistry.ERASING_USED, 0L);
         if (SkillClocks.refuseIfCooling(player, player.getData(FragmentadoRegistry.ERASING_USED), COOLDOWN_TICKS,
                 "Erasing me Erasing you")) {
             return;
@@ -62,6 +62,7 @@ public final class ErasingSlash {
     private static void slashes(ServerLevel level, ServerPlayer player) {
         RandomSource random = player.getRandom();
         double y = player.getY() + player.getBbHeight() * 0.5;
+        ParticleBatch batch = new ParticleBatch(level);
         for (int ring = 1; ring <= 4; ring++) {
             double radius = RADIUS * ring / 4.0;
             int points = 6 + ring * 4;
@@ -70,11 +71,12 @@ public final class ErasingSlash {
                 double angle = offset + i * Mth.TWO_PI / points;
                 double x = player.getX() + Math.cos(angle) * radius;
                 double z = player.getZ() + Math.sin(angle) * radius;
-                level.sendParticles(ParticleTypes.SWEEP_ATTACK, x, y + (random.nextDouble() - 0.5), z, 1, 0.0, 0.0, 0.0, 0.0);
-                level.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0.2, 0.3, 0.2, 0.02);
+                batch.add(ParticleTypes.SWEEP_ATTACK, x, y + (random.nextDouble() - 0.5), z, 1, 0.0, 0.0, 0.0, 0.0);
+                batch.add(ParticleTypes.END_ROD, x, y, z, 1, 0.2, 0.3, 0.2, 0.02);
             }
         }
-        level.sendParticles(ParticleTypes.FLASH, player.getX(), y, player.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+        batch.add(ParticleTypes.FLASH, player.getX(), y, player.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+        batch.send();
         for (int i = 0; i < 3; i++) {
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
                     SoundSource.PLAYERS, 1.2f, 0.6f + i * 0.35f);

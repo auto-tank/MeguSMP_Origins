@@ -78,7 +78,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Repatriation {
     private static final int DURATION_TICKS = 60 * 20;
-    private static final int COOLDOWN_TICKS = 60 * 20;
+    public static final int COOLDOWN_TICKS = 60 * 20;
     // A réplica fica até 70 blocos para cada lado da chegada (em X e em Z), mas não colada nela, num chão entre a altura
     // da chegada e 15 blocos acima
     private static final int SEARCH_HALF = 70;

@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.bruxa;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.bruxa.BroomEntity;
 import com.drigohhh.megusmporigins.registry.bruxa.BruxaRegistry;
+import com.drigohhh.megusmporigins.skillclock.Cooldowns;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
@@ -25,7 +26,6 @@ import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -49,8 +49,8 @@ public final class SpectralBroom {
 
     // Quem está canalizando → tick do servidor em que começou
     private static final Map<UUID, Integer> CHANNELING = new HashMap<>();
-    // Quem foi derrubada → tick do servidor em que pode usar a skill de novo
-    private static final Map<UUID, Integer> COOLDOWN_ENDS = new HashMap<>();
+    // A recarga de quem foi derrubada
+    private static final Cooldowns COOLDOWN = new Cooldowns();
 
     private SpectralBroom() {}
 
@@ -76,7 +76,7 @@ public final class SpectralBroom {
         if (CHANNELING.containsKey(player.getUUID())) {
             return;
         }
-        int remaining = remainingCooldown(player);
+        long remaining = COOLDOWN.remaining(player);
         if (remaining > 0) {
             player.displayClientMessage(Component.literal("Sua vassoura ainda está se recompondo ("
                     + (remaining + 19) / 20 + "s)").withStyle(ChatFormatting.RED), true);
@@ -184,24 +184,11 @@ public final class SpectralBroom {
         broom.release();
         player.stopRiding();
         broom.vanish();
-        COOLDOWN_ENDS.put(player.getUUID(), player.server.getTickCount() + KNOCKED_OFF_COOLDOWN_TICKS);
+        COOLDOWN.start(player, KNOCKED_OFF_COOLDOWN_TICKS);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, 0.8f, 1.2f);
         player.displayClientMessage(Component.literal("Você foi derrubada da vassoura! (10s)")
                 .withStyle(ChatFormatting.RED), true);
-    }
-
-    private static int remainingCooldown(ServerPlayer player) {
-        Integer end = COOLDOWN_ENDS.get(player.getUUID());
-        if (end == null) {
-            return 0;
-        }
-        int remaining = end - player.server.getTickCount();
-        if (remaining <= 0) {
-            COOLDOWN_ENDS.remove(player.getUUID());
-            return 0;
-        }
-        return remaining;
     }
 
     // "Atingida": dano que veio de alguém ou de alguma coisa (golpe, flecha, poção arremessada, explosão...) e que tirou
@@ -251,14 +238,10 @@ public final class SpectralBroom {
         CHANNELING.remove(event.getEntity().getUUID());
     }
 
-    // O relógio acima da fome: só os 10s de recarga de quando ela é derrubada da vassoura (a recarga conta pelos ticks
-    // do servidor, que andam junto com o relógio do mundo; o fim é passado para o relógio do mundo)
-    @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            SkillClocks.sync(player, SkillClock.BROOM, BruxaCoracao.isWitch(player), 0L, 0, 0L, 0,
-                    player.level().getGameTime() + remainingCooldown(player), KNOCKED_OFF_COOLDOWN_TICKS);
-        }
+    // O relógio acima da fome: só os 10s de recarga de quando ela é derrubada da vassoura
+    public static void syncClock(ServerPlayer player) {
+        SkillClocks.sync(player, SkillClock.BROOM, BruxaCoracao.isWitch(player), 0L, 0, 0L, 0,
+                COOLDOWN.end(player), KNOCKED_OFF_COOLDOWN_TICKS);
     }
 
     @SubscribeEvent
@@ -269,6 +252,5 @@ public final class SpectralBroom {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         CHANNELING.clear();
-        COOLDOWN_ENDS.clear();
     }
 }

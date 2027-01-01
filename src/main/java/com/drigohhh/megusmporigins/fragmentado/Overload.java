@@ -2,9 +2,9 @@ package com.drigohhh.megusmporigins.fragmentado;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.network.OverloadClockPayload;
-import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.phantomfantasia.Poltergeist;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
@@ -22,7 +22,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -59,7 +58,7 @@ public final class Overload {
     // Só no servidor
     private static final Map<UUID, State> ACTIVE = new HashMap<>();
     // Contagem de apertos de tecla de habilidade no último uso (ver WindUp): segurar a tecla não repete a habilidade
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
 
     private Overload() {}
 
@@ -78,7 +77,7 @@ public final class Overload {
     }
 
     private static void use(ServerPlayer player) {
-        if (!SpectralForm.isFantasma(player) || !freshPress(player)) {
+        if (!SpectralForm.isFantasma(player) || !KEY.isFresh(player)) {
             return;
         }
         if (Poltergeist.body(player) != PhantomFantasiaRegistry.BODY_MOB) {
@@ -112,12 +111,6 @@ public final class Overload {
                 player.getZ(), 15 * state.level, 0.3, 0.5, 0.3, 0.02);
         player.displayClientMessage(Component.literal("Além do Limite " + roman(state.level) + "!")
                 .withStyle(ChatFormatting.DARK_RED), true);
-    }
-
-    private static boolean freshPress(ServerPlayer player) {
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        return last == null || presses > last;
     }
 
     private static String roman(int level) {
@@ -224,13 +217,7 @@ public final class Overload {
     }
 
     @SubscribeEvent
-    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_PRESS.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         ACTIVE.clear();
-        LAST_PRESS.clear();
     }
 }

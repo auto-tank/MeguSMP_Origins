@@ -4,8 +4,8 @@ import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.weaponmaster.ThrownWeaponEntity;
 import com.drigohhh.megusmporigins.item.weaponmaster.ArsenalWeaponItem;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
-import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import net.minecraft.ChatFormatting;
@@ -36,7 +36,6 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.EnumSet;
@@ -65,7 +64,7 @@ import java.util.UUID;
 public final class DullEdge {
     private static final int CHANNEL_TICKS = 20;
     private static final int ACTIVE_TICKS = 7 * 20;
-    private static final int COOLDOWN_TICKS = 30 * 20;
+    public static final int COOLDOWN_TICKS = 30 * 20;
     private static final int INTERRUPTED_COOLDOWN_TICKS = COOLDOWN_TICKS / 2;
     // 10% com uma arma e mais 5% por arma, até 30% com as cinco
     private static final double BASE_PROTECTION = 0.05;
@@ -91,7 +90,7 @@ public final class DullEdge {
 
     // Só no servidor
     private static final Map<UUID, Cast> CASTS = new HashMap<>();
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
     // A duração da última recarga de cada um (30s ou 15s), para o anel do relógio começar cheio
     private static final Map<UUID, Integer> COOLDOWN_PHASE = new HashMap<>();
     // O golpe que está liberando o medidor neste tick: quem bate → quem apanha (o medidor só esvazia se o golpe entrar)
@@ -131,14 +130,8 @@ public final class DullEdge {
                 }));
     }
 
-    private static boolean freshPress(ServerPlayer player) {
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        return last == null || presses > last;
-    }
-
     private static void use(ServerPlayer player) {
-        if (!BladeDomain.isWeaponMaster(player) || !freshPress(player) || isCasting(player)) {
+        if (!BladeDomain.isWeaponMaster(player) || !KEY.isFresh(player) || isCasting(player)) {
             return;
         }
         if (stored(player) > 0) {
@@ -244,11 +237,7 @@ public final class DullEdge {
 
     // O relógio acima da fome (o da 3ª tecla): a canalização e os 7s de proteção em laranja e depois a recarga em cinza
     // (30s, ou 15s se interrompida). O medidor continua embaixo da mira (DullEdgeClient).
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean weaponMaster = BladeDomain.isWeaponMaster(player);
         long now = player.server.overworld().getGameTime();
         long activeEnd = 0L;
@@ -259,8 +248,6 @@ public final class DullEdge {
         }
         long cooldownEnd = 0L;
         if (weaponMaster) {
-            // O relógio do mundo pode ter voltado: o fim da recarga nunca passa de 30s à frente
-            SkillClocks.clampStoredTime(player, WeaponMasterRegistry.DULL_EDGE_COOLDOWN_END, COOLDOWN_TICKS);
             cooldownEnd = player.getData(WeaponMasterRegistry.DULL_EDGE_COOLDOWN_END);
         }
         SkillClocks.sync(player, SkillClock.DULL_EDGE, weaponMaster, activeEnd, CHANNEL_TICKS + ACTIVE_TICKS, 0L, 0,
@@ -397,14 +384,12 @@ public final class DullEdge {
             if (CASTS.remove(player.getUUID()) != null) {
                 end(player, COOLDOWN_TICKS);
             }
-            LAST_PRESS.remove(player.getUUID());
         }
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         CASTS.clear();
-        LAST_PRESS.clear();
         RELEASING.clear();
     }
 }

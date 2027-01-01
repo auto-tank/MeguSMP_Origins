@@ -4,6 +4,8 @@ import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.pinoquio.ClockworkBody;
 import com.drigohhh.megusmporigins.registry.maskeman.MaskemanRegistry;
+import com.drigohhh.megusmporigins.util.Modifiers;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
@@ -83,10 +85,10 @@ public final class Lasso {
     private static final DustParticleOptions ROPE_DUST = new DustParticleOptions(
             new Vector3f((ROPE_COLOR >> 16 & 0xFF) / 255f, (ROPE_COLOR >> 8 & 0xFF) / 255f, (ROPE_COLOR & 0xFF) / 255f), 0.8f);
 
-    private static final ResourceLocation HELD_ID = Masks.id("lasso_held");
-    private static final ResourceLocation FROZEN_SPEED_ID = Masks.id("lasso_frozen_speed");
-    private static final ResourceLocation FROZEN_FLYING_ID = Masks.id("lasso_frozen_flying");
-    private static final ResourceLocation FROZEN_JUMP_ID = Masks.id("lasso_frozen_jump");
+    private static final ResourceLocation HELD_ID = MeguSMPOrigins.id("lasso_held");
+    private static final ResourceLocation FROZEN_SPEED_ID = MeguSMPOrigins.id("lasso_frozen_speed");
+    private static final ResourceLocation FROZEN_FLYING_ID = MeguSMPOrigins.id("lasso_frozen_flying");
+    private static final ResourceLocation FROZEN_JUMP_ID = MeguSMPOrigins.id("lasso_frozen_jump");
 
     private static final class Tether {
         final UUID holder;
@@ -202,7 +204,7 @@ public final class Lasso {
             mob.setTarget(null);
             mob.getNavigation().stop();
         }
-        Masks.setModifier(target, MaskemanRegistry.LASSOED_BY, HELD_ID, holder.getId() + 1, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.set(target, MaskemanRegistry.LASSOED_BY, HELD_ID, holder.getId() + 1, AttributeModifier.Operation.ADD_VALUE);
         freeze(target);
 
         target.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.LEASH_KNOT_PLACE,
@@ -216,18 +218,18 @@ public final class Lasso {
 
     // Parado: sem andar, voar ou pular; o jogador laçado só dá o pulinho da fuga
     private static void freeze(LivingEntity target) {
-        Masks.setModifier(target, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        Masks.setModifier(target, Attributes.FLYING_SPEED, FROZEN_FLYING_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(target, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(target, Attributes.FLYING_SPEED, FROZEN_FLYING_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         double jump = target.getAttributeValue(Attributes.JUMP_STRENGTH);
         double factor = target instanceof Player && jump > 0 ? ESCAPE_JUMP / jump - 1 : -1.0;
-        Masks.setModifier(target, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID, factor, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(target, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID, factor, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     private static void unfreeze(LivingEntity target) {
-        Masks.removeModifier(target, MaskemanRegistry.LASSOED_BY, HELD_ID);
-        Masks.removeModifier(target, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID);
-        Masks.removeModifier(target, Attributes.FLYING_SPEED, FROZEN_FLYING_ID);
-        Masks.removeModifier(target, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID);
+        Modifiers.remove(target, MaskemanRegistry.LASSOED_BY, HELD_ID);
+        Modifiers.remove(target, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID);
+        Modifiers.remove(target, Attributes.FLYING_SPEED, FROZEN_FLYING_ID);
+        Modifiers.remove(target, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID);
     }
 
     // Soltar: o Laço volta para quem segurava (giveBack) ou cai onde estava o laçado
@@ -295,7 +297,7 @@ public final class Lasso {
 
     private static void tickTether(ServerPlayer holder, LivingEntity target, Tether tether) {
         // O id de rede muda quando alguém volta de outra dimensão: a corda acompanha
-        Masks.setModifier(target, MaskemanRegistry.LASSOED_BY, HELD_ID, holder.getId() + 1, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.set(target, MaskemanRegistry.LASSOED_BY, HELD_ID, holder.getId() + 1, AttributeModifier.Operation.ADD_VALUE);
         if (target.tickCount % ESCAPE_DECAY_TICKS == 0 && tether.escape > 0) {
             tether.escape--;
             if (target instanceof ServerPlayer player) {
@@ -330,11 +332,13 @@ public final class Lasso {
         Vec3 end = holder.getRopeHoldPosition(1.0f);
         Vec3 span = end.subtract(start);
         ServerLevel level = holder.serverLevel();
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < PARTICLES_PER_BURST; i++) {
             float t = target.getRandom().nextFloat();
-            level.sendParticles(ROPE_DUST, start.x + span.x * t, start.y + sag((float) span.y, t), start.z + span.z * t,
+            batch.add(ROPE_DUST, start.x + span.x * t, start.y + sag((float) span.y, t), start.z + span.z * t,
                     1, 0.02, 0.02, 0.02, 0.0);
         }
+        batch.send();
     }
 
     // Onde a corda prende em quem foi laçado (o mesmo ponto do Laço vanilla, girado com o corpo)

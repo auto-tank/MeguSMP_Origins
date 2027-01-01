@@ -11,6 +11,7 @@ import com.drigohhh.megusmporigins.phantomfantasia.Psychosis;
 import com.drigohhh.megusmporigins.registry.darkslayer.DarkSlayerRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -360,18 +361,20 @@ public final class YamatoPortal {
         Vec3 hand = Yamato.handPosition(player);
         double progress = ticks / (double) CHANNEL_TICKS;
         double radius = 1.6 * (1.0 - progress) + 0.3;
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < 3; i++) {
             double angle = ticks * 0.45 + i * Math.PI * 2 / 3;
             double x = hand.x + Math.cos(angle) * radius;
             double z = hand.z + Math.sin(angle) * radius;
             double y = hand.y + Math.sin(angle * 2) * 0.3;
-            level.sendParticles(DarkSlayer.CYAN_DUST, x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
+            batch.add(DarkSlayer.CYAN_DUST, x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
         }
         // Com contagem 0, o "deslocamento" é a velocidade: as faíscas vão para a mão
         Vec3 from = hand.add(new Vec3(player.getRandom().nextGaussian(), player.getRandom().nextGaussian(),
                 player.getRandom().nextGaussian()).normalize().scale(1.5));
         Vec3 toHand = hand.subtract(from).scale(0.12);
-        level.sendParticles(ParticleTypes.END_ROD, from.x, from.y, from.z, 0, toHand.x, toHand.y, toHand.z, 1.0);
+        batch.add(ParticleTypes.END_ROD, from.x, from.y, from.z, 0, toHand.x, toHand.y, toHand.z, 1.0);
+        batch.send();
         if (ticks % 8 == 0) {
             DarkSlayer.sound(level, player.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 0.7f,
                     (float) (0.8 + progress * 0.9));

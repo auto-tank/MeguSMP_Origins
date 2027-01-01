@@ -11,6 +11,7 @@ import com.drigohhh.megusmporigins.pinoquio.HeartRecords.Record;
 import com.drigohhh.megusmporigins.pinoquio.compat.CpmCompat;
 import com.drigohhh.megusmporigins.registry.pinoquio.PinoquioRegistry;
 import com.drigohhh.megusmporigins.sculkdemon.SubterraneanHaunt;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import com.drigohhh.megusmporigins.util.PymScaling;
 import com.drigohhh.megusmporigins.util.ReviveHealing;
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -123,15 +124,15 @@ public final class ClockworkBody {
     static final float BURST_VOLUME = 4.0f;
     private static final String HARMLESS_FIREWORK_TAG = "megusmp_origins_harmless_firework";
 
-    private static final ResourceLocation STATE_ID = id("clockwork_state");
-    private static final ResourceLocation FROZEN_SPEED_ID = id("clockwork_frozen_speed");
-    private static final ResourceLocation FROZEN_JUMP_ID = id("clockwork_frozen_jump");
-    private static final ResourceLocation FROZEN_SWIM_ID = id("clockwork_frozen_swim");
-    private static final ResourceLocation HEART_HEALTH_ID = id("clockwork_heart_health");
-    private static final ResourceLocation HEART_STEP_ID = id("clockwork_heart_step");
-    private static final ResourceLocation HEART_ENTITY_REACH_ID = id("clockwork_heart_entity_reach");
-    private static final ResourceLocation HEART_BLOCK_REACH_ID = id("clockwork_heart_block_reach");
-    private static final ResourceLocation HEART_SAFE_FALL_ID = id("clockwork_heart_safe_fall");
+    private static final ResourceLocation STATE_ID = MeguSMPOrigins.id("clockwork_state");
+    private static final ResourceLocation FROZEN_SPEED_ID = MeguSMPOrigins.id("clockwork_frozen_speed");
+    private static final ResourceLocation FROZEN_JUMP_ID = MeguSMPOrigins.id("clockwork_frozen_jump");
+    private static final ResourceLocation FROZEN_SWIM_ID = MeguSMPOrigins.id("clockwork_frozen_swim");
+    private static final ResourceLocation HEART_HEALTH_ID = MeguSMPOrigins.id("clockwork_heart_health");
+    private static final ResourceLocation HEART_STEP_ID = MeguSMPOrigins.id("clockwork_heart_step");
+    private static final ResourceLocation HEART_ENTITY_REACH_ID = MeguSMPOrigins.id("clockwork_heart_entity_reach");
+    private static final ResourceLocation HEART_BLOCK_REACH_ID = MeguSMPOrigins.id("clockwork_heart_block_reach");
+    private static final ResourceLocation HEART_SAFE_FALL_ID = MeguSMPOrigins.id("clockwork_heart_safe_fall");
 
     // Forma de coração esperando o CPM ficar pronto depois do login (só no servidor)
     private static final Set<UUID> PENDING_MODEL = new HashSet<>();
@@ -224,17 +225,17 @@ public final class ClockworkBody {
 
     // Parado: sem andar, nadar ou pular. Depois dos 20s, o pulo mínimo que avisa o espaço.
     private static void applyFreeze(ServerPlayer player, boolean canBecomeHeart) {
-        setModifier(player, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        setModifier(player, NeoForgeMod.SWIM_SPEED, FROZEN_SWIM_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, NeoForgeMod.SWIM_SPEED, FROZEN_SWIM_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         double jump = valueWithout(player, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID);
         double factor = canBecomeHeart && jump > 0 ? BECOME_HEART_JUMP / jump - 1 : -1.0;
-        setModifier(player, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID, factor, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID, factor, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     private static void removeFreeze(ServerPlayer player) {
-        removeModifier(player, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID);
-        removeModifier(player, NeoForgeMod.SWIM_SPEED, FROZEN_SWIM_ID);
-        removeModifier(player, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID);
+        Modifiers.remove(player, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID);
+        Modifiers.remove(player, NeoForgeMod.SWIM_SPEED, FROZEN_SWIM_ID);
+        Modifiers.remove(player, Attributes.JUMP_STRENGTH, FROZEN_JUMP_ID);
     }
 
     // ===== Reviver =====
@@ -358,18 +359,18 @@ public final class ClockworkBody {
             player.getPersistentData().putBoolean(HEART_PYM_TAG, true);
         } else {
             double shrink = HEART_HEIGHT_FACTOR - 1.0;
-            setModifier(player, Attributes.STEP_HEIGHT, HEART_STEP_ID, shrink, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-            setModifier(player, Attributes.ENTITY_INTERACTION_RANGE, HEART_ENTITY_REACH_ID, shrink,
+            Modifiers.set(player, Attributes.STEP_HEIGHT, HEART_STEP_ID, shrink, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            Modifiers.set(player, Attributes.ENTITY_INTERACTION_RANGE, HEART_ENTITY_REACH_ID, shrink,
                     AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-            setModifier(player, Attributes.BLOCK_INTERACTION_RANGE, HEART_BLOCK_REACH_ID, shrink,
+            Modifiers.set(player, Attributes.BLOCK_INTERACTION_RANGE, HEART_BLOCK_REACH_ID, shrink,
                     AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-            setModifier(player, Attributes.SAFE_FALL_DISTANCE, HEART_SAFE_FALL_ID, shrink,
+            Modifiers.set(player, Attributes.SAFE_FALL_DISTANCE, HEART_SAFE_FALL_ID, shrink,
                     AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
         player.refreshDimensions();
         double maxHealth = valueWithout(player, Attributes.MAX_HEALTH, HEART_HEALTH_ID);
         if (maxHealth > 0) {
-            setModifier(player, Attributes.MAX_HEALTH, HEART_HEALTH_ID, HEART_MAX_HEALTH / maxHealth - 1,
+            Modifiers.set(player, Attributes.MAX_HEALTH, HEART_HEALTH_ID, HEART_MAX_HEALTH / maxHealth - 1,
                     AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
         player.setHealth(player.getMaxHealth());
@@ -379,11 +380,11 @@ public final class ClockworkBody {
     // A hitbox e os olhos de jogador voltam quando o estado deixa de ser a forma de coração (ver revive)
     private static void leaveHeartForm(ServerPlayer player) {
         resetHeartPym(player);
-        removeModifier(player, Attributes.MAX_HEALTH, HEART_HEALTH_ID);
-        removeModifier(player, Attributes.STEP_HEIGHT, HEART_STEP_ID);
-        removeModifier(player, Attributes.ENTITY_INTERACTION_RANGE, HEART_ENTITY_REACH_ID);
-        removeModifier(player, Attributes.BLOCK_INTERACTION_RANGE, HEART_BLOCK_REACH_ID);
-        removeModifier(player, Attributes.SAFE_FALL_DISTANCE, HEART_SAFE_FALL_ID);
+        Modifiers.remove(player, Attributes.MAX_HEALTH, HEART_HEALTH_ID);
+        Modifiers.remove(player, Attributes.STEP_HEIGHT, HEART_STEP_ID);
+        Modifiers.remove(player, Attributes.ENTITY_INTERACTION_RANGE, HEART_ENTITY_REACH_ID);
+        Modifiers.remove(player, Attributes.BLOCK_INTERACTION_RANGE, HEART_BLOCK_REACH_ID);
+        Modifiers.remove(player, Attributes.SAFE_FALL_DISTANCE, HEART_SAFE_FALL_ID);
         player.removeEffect(MobEffects.MOVEMENT_SPEED);
         PENDING_MODEL.remove(player.getUUID());
         CpmCompat.resetModel(player);
@@ -757,34 +758,15 @@ public final class ClockworkBody {
 
     private static void setState(ServerPlayer player, int state) {
         if (state == NORMAL) {
-            removeModifier(player, PinoquioRegistry.CLOCKWORK_STATE, STATE_ID);
+            Modifiers.remove(player, PinoquioRegistry.CLOCKWORK_STATE, STATE_ID);
         } else {
-            setModifier(player, PinoquioRegistry.CLOCKWORK_STATE, STATE_ID, state, AttributeModifier.Operation.ADD_VALUE);
+            Modifiers.set(player, PinoquioRegistry.CLOCKWORK_STATE, STATE_ID, state, AttributeModifier.Operation.ADD_VALUE);
         }
     }
 
     private static double valueWithout(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id) {
-        removeModifier(player, attribute, id);
+        Modifiers.remove(player, attribute, id);
         AttributeInstance instance = player.getAttribute(attribute);
         return instance == null ? 0 : instance.getValue();
-    }
-
-    private static void setModifier(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id, double amount,
-                                    AttributeModifier.Operation operation) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance != null) {
-            instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, operation));
-        }
-    }
-
-    private static void removeModifier(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance != null) {
-            instance.removeModifier(id);
-        }
-    }
-
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, path);
     }
 }

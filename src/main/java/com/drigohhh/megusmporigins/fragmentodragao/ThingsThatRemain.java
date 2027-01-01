@@ -5,6 +5,7 @@ import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.fragmentodragao.FragmentoDragaoRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -252,10 +253,12 @@ public final class ThingsThatRemain {
     // A vida correndo do alvo até o peito do Fragmento
     private static void trail(ServerLevel level, Vec3 from, Vec3 to, ParticleOptions particle) {
         int points = Math.max(4, (int) Math.ceil(from.distanceTo(to) * 1.5));
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i <= points; i++) {
             Vec3 point = from.lerp(to, (double) i / points);
-            level.sendParticles(particle, point.x, point.y, point.z, 1, 0.04, 0.04, 0.04, 0.0);
+            batch.add(particle, point.x, point.y, point.z, 1, 0.04, 0.04, 0.04, 0.0);
         }
+        batch.send();
     }
 
     private static String formatHearts(float health) {

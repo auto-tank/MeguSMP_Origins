@@ -32,7 +32,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 
@@ -75,7 +74,7 @@ public final class DreamLance {
     private static final int WHIP_MAX_TICKS = 40;
     private static final float WHIP_DAMAGE = 4.0f;
     private static final double SMASH_RADIUS = 3.5;
-    private static final int COOLDOWN_TICKS = 630;
+    public static final int COOLDOWN_TICKS = 630;
     private static final int MISS_COOLDOWN_TICKS = COOLDOWN_TICKS / 2;
     private static final DustParticleOptions LIGHT = new DustParticleOptions(new Vector3f(1.0f, 1.0f, 1.0f), 1.0f);
 
@@ -126,7 +125,6 @@ public final class DreamLance {
             }
             return;
         }
-        SkillClocks.clampStoredTime(player, SkybornRegistry.LANCE_COOLDOWN_END, COOLDOWN_TICKS);
         if (SkillClocks.refuseIfCooling(player, player.getData(SkybornRegistry.LANCE_COOLDOWN_END), 0,
                 "Paradeiro dos Sonhos")) {
             return;
@@ -399,17 +397,12 @@ public final class DreamLance {
     }
 
     // O relógio acima da fome: com a corrente presa, o tempo dela em laranja; depois, a recarga em cinza
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean skyborn = Skyborn.isSkyborn(player);
         Lance lance = LANCES.get(player.getUUID());
         long activeEnd = lance != null && lance.target != null ? lance.latchedAt + LATCHED_TICKS : 0L;
         long cooldownEnd = 0L;
         if (skyborn) {
-            SkillClocks.clampStoredTime(player, SkybornRegistry.LANCE_COOLDOWN_END, COOLDOWN_TICKS);
             cooldownEnd = player.getData(SkybornRegistry.LANCE_COOLDOWN_END);
         }
         SkillClocks.sync(player, SkillClock.DREAM_LANCE, skyborn, activeEnd, LATCHED_TICKS, 0L, 0, cooldownEnd,

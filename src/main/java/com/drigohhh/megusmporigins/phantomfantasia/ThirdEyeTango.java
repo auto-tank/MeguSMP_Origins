@@ -4,6 +4,7 @@ import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.InsanityPayload;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,8 +63,8 @@ public final class ThirdEyeTango {
     // atrás do outro
     private static final int STUN_COOLDOWN_TICKS = 30 * 20;
 
-    private static final ResourceLocation STUN_SPEED_ID = Poltergeist.id("insanity_stun_speed");
-    private static final ResourceLocation STUN_JUMP_ID = Poltergeist.id("insanity_stun_jump");
+    private static final ResourceLocation STUN_SPEED_ID = MeguSMPOrigins.id("insanity_stun_speed");
+    private static final ResourceLocation STUN_JUMP_ID = MeguSMPOrigins.id("insanity_stun_jump");
 
     private static final class State {
         float value;
@@ -126,6 +127,9 @@ public final class ThirdEyeTango {
                     staredBy.put(target.getUUID(), starer.getUUID());
                 }
             }
+        }
+        if (staredBy.isEmpty() && STATES.isEmpty()) {
+            return;
         }
 
         Set<UUID> involved = new HashSet<>(STATES.keySet());
@@ -205,14 +209,14 @@ public final class ThirdEyeTango {
     // Parado por um instante (sem dano), coçando os vermes que só ele sente
     private static void stun(ServerPlayer player, State state, long now, int ticks) {
         player.playNotifySound(SoundEvents.SILVERFISH_AMBIENT, SoundSource.PLAYERS, 1.0f, 0.7f);
-        Poltergeist.setModifier(player, Attributes.MOVEMENT_SPEED, STUN_SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        Poltergeist.setModifier(player, Attributes.JUMP_STRENGTH, STUN_JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.MOVEMENT_SPEED, STUN_SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Modifiers.set(player, Attributes.JUMP_STRENGTH, STUN_JUMP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         state.stunUntil = Math.max(state.stunUntil, now + ticks);
     }
 
     private static void unstun(ServerPlayer player) {
-        Poltergeist.removeModifier(player, Attributes.MOVEMENT_SPEED, STUN_SPEED_ID);
-        Poltergeist.removeModifier(player, Attributes.JUMP_STRENGTH, STUN_JUMP_ID);
+        Modifiers.remove(player, Attributes.MOVEMENT_SPEED, STUN_SPEED_ID);
+        Modifiers.remove(player, Attributes.JUMP_STRENGTH, STUN_JUMP_ID);
     }
 
     // Só a Fraqueza II que veio daqui (a curta, renovada): uma de outra fonte, mais forte ou mais longa, fica

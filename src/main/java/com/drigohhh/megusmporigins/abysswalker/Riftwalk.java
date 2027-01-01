@@ -7,6 +7,7 @@ import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -27,7 +28,6 @@ import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 
@@ -73,7 +73,7 @@ public final class Riftwalk {
     private static final Map<UUID, Open> OPEN = new HashMap<>();
     private static final Map<UUID, Integer> COOLDOWN_PHASE = new HashMap<>();
     // A maior recarga possível: fenda aberta pelo máximo (60s) + os 30s depois que ela fecha
-    private static final long MAX_COOLDOWN_TICKS = MAX_CHANNEL_TICKS + COOLDOWN_TICKS;
+    public static final long MAX_COOLDOWN_TICKS = MAX_CHANNEL_TICKS + COOLDOWN_TICKS;
 
     private Riftwalk() {}
 
@@ -224,10 +224,11 @@ public final class Riftwalk {
 
         // Com contagem 0, o "deslocamento" vira o vetor de onde a partícula de portal nasce até o ponto onde converge
         int pulls = 1 + (int) (progress * 5);
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < pulls; i++) {
             Vec3 from = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian())
                     .normalize().scale(PULL_RADIUS);
-            level.sendParticles(ParticleTypes.PORTAL, center.x, center.y, center.z, 0, from.x, from.y, from.z, 1.0);
+            batch.add(ParticleTypes.PORTAL, center.x, center.y, center.z, 0, from.x, from.y, from.z, 1.0);
         }
 
         int points = 3 + (int) (progress * 9);
@@ -235,9 +236,10 @@ public final class Riftwalk {
         double radius = RING_RADIUS * (1 - 0.4 * progress);
         for (int i = 0; i < points; i++) {
             double angle = spin + 2 * Math.PI * i / points;
-            level.sendParticles(RING_DUST, player.getX() + radius * Math.cos(angle), player.getY() + 0.1,
+            batch.add(RING_DUST, player.getX() + radius * Math.cos(angle), player.getY() + 0.1,
                     player.getZ() + radius * Math.sin(angle), 1, 0, 0, 0, 0);
         }
+        batch.send();
     }
 
     // A recarga fica salva com o jogador (AbysswalkerRegistry.RIFTWALK_COOLDOWN_END)
@@ -272,11 +274,7 @@ public final class Riftwalk {
 
     // O relógio acima da fome: a fenda aberta em laranja (o tempo canalizado) e depois a recarga em cinza. Canalizando,
     // nada: a barra embaixo da mira já mostra (RiftwalkHudLayer)
-    @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         UUID id = player.getUUID();
         long now = player.level().getGameTime();
         long cooldownEnd = now + remainingCooldown(player);

@@ -7,6 +7,7 @@ import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import com.drigohhh.megusmporigins.skyborn.Skyborn;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -18,8 +19,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
@@ -71,8 +70,6 @@ public final class HakkaiSatsu {
                 || !SuperiorUm.canAct(player)) {
             return;
         }
-        SkillClocks.clampStoredTime(player, SuperiorUmRegistry.HAKKAI_USED, 0L);
-        SkillClocks.clampStoredTime(player, SuperiorUmRegistry.HAKKAI_END, DURATION_TICKS);
         if (SkillClocks.refuseIfCooling(player, player.getData(SuperiorUmRegistry.HAKKAI_USED), COOLDOWN_TICKS, NAME)
                 || SuperiorUm.refuseUnlessNight(player, NAME)) {
             return;
@@ -118,22 +115,10 @@ public final class HakkaiSatsu {
     }
 
     private static void setReach(ServerPlayer player, boolean on) {
-        setModifier(player, Attributes.ENTITY_INTERACTION_RANGE, ENTITY_REACH_ID, on);
-        setModifier(player, Attributes.BLOCK_INTERACTION_RANGE, BLOCK_REACH_ID, on);
-    }
-
-    private static void setModifier(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id, boolean on) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance == null) {
-            return;
-        }
-        if (on) {
-            if (!instance.hasModifier(id)) {
-                instance.addTransientModifier(new AttributeModifier(id, EXTRA_REACH, AttributeModifier.Operation.ADD_VALUE));
-            }
-        } else {
-            instance.removeModifier(id);
-        }
+        Modifiers.setOrRemove(player, Attributes.ENTITY_INTERACTION_RANGE, ENTITY_REACH_ID, on ? EXTRA_REACH : 0.0,
+                AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.setOrRemove(player, Attributes.BLOCK_INTERACTION_RANGE, BLOCK_REACH_ID, on ? EXTRA_REACH : 0.0,
+                AttributeModifier.Operation.ADD_VALUE);
     }
 
     // Enquanto a técnica durar (também depois de sair e voltar): o alcance e os efeitos. Acabou: o alcance volta.

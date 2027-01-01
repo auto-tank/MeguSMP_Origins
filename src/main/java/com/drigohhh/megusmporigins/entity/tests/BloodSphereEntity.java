@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins.entity.tests;
 
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -173,18 +174,20 @@ public class BloodSphereEntity extends Entity {
         double spin = this.tickCount * 0.05;
         int start = (this.tickCount * POINTS_PER_TICK) % SPHERE_POINTS;
 
+        ParticleBatch batch = new ParticleBatch(serverLevel);
         for (int n = 0; n < POINTS_PER_TICK; n++) {
             int i = start + n;
             double y = 1 - 2 * (i + 0.5) / SPHERE_POINTS;
             double ring = Math.sqrt(1 - y * y);
             double theta = i * GOLDEN_ANGLE + spin;
 
-            serverLevel.sendParticles(BLOOD_DUST,
+            batch.add(BLOOD_DUST,
                     this.getX() + RADIUS * ring * Math.cos(theta),
                     centerY + RADIUS * y,
                     this.getZ() + RADIUS * ring * Math.sin(theta),
                     1, 0, 0, 0, 0);
         }
+        batch.send();
     }
 
     private void burst(ParticleOptions particle, int count, double speed) {

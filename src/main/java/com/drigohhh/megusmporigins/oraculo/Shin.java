@@ -89,7 +89,7 @@ public final class Shin {
 
     // O cansaço: Fraqueza I e Mining Fatigue I por 30s, e 1 minuto sem encher a barra
     private static final int FATIGUE_TICKS = 30 * 20;
-    private static final int TIRED_TICKS = 60 * 20;
+    public static final int TIRED_TICKS = 60 * 20;
 
     private static final DustParticleOptions GOLD_DUST = new DustParticleOptions(new Vector3f(1.0f, 0.78f, 0.2f), 1.4f);
 
@@ -296,9 +296,6 @@ public final class Shin {
                 setState(player, NORMAL);
             }
         } else {
-            // O relógio do mundo pode ter voltado: o fim do cansaço e o último golpe nunca ficam no futuro
-            SkillClocks.clampStoredTime(player, OraculoRegistry.SHIN_TIRED_END, TIRED_TICKS);
-            SkillClocks.clampStoredTime(player, OraculoRegistry.SHIN_LAST_HIT, 0);
             long now = player.level().getGameTime();
             switch (state(player)) {
                 case ACTIVE -> activeTick(player);

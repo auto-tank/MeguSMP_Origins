@@ -6,6 +6,7 @@ import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -157,17 +158,19 @@ public final class RiftAnchor {
     // Partículas de portal sendo puxadas para os pés do Abysswalker e um anel roxo girando no chão; um pulso por segundo
     private static void castEffects(ServerLevel level, BlockPos pos, int ticks, RandomSource random) {
         Vec3 center = new Vec3(pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5);
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < 2; i++) {
             Vec3 from = new Vec3(random.nextGaussian(), Math.abs(random.nextGaussian()), random.nextGaussian())
                     .normalize().scale(1.5);
-            level.sendParticles(ParticleTypes.PORTAL, center.x, center.y, center.z, 0, from.x, from.y, from.z, 1.0);
+            batch.add(ParticleTypes.PORTAL, center.x, center.y, center.z, 0, from.x, from.y, from.z, 1.0);
         }
         double spin = ticks * 0.25;
         for (int i = 0; i < 4; i++) {
             double angle = spin + Math.PI / 2 * i;
-            level.sendParticles(ANCHOR_DUST, center.x + 0.45 * Math.cos(angle), center.y, center.z + 0.45 * Math.sin(angle),
+            batch.add(ANCHOR_DUST, center.x + 0.45 * Math.cos(angle), center.y, center.z + 0.45 * Math.sin(angle),
                     1, 0, 0, 0, 0);
         }
+        batch.send();
         if (ticks % 20 == 0) {
             level.playSound(null, center.x, center.y, center.z,
                     SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 0.8f, 0.6f + ticks / 20 * 0.2f);
@@ -313,11 +316,7 @@ public final class RiftAnchor {
 
     // O relógio acima da fome: os 3s de fixar e a âncora de 1h em laranja (ela existe e vence quando o anel esvaziar),
     // depois de usá-la a recarga de 10min em cinza
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         long now = player.level().getGameTime();
         long activeEnd = 0L;
         int activeTicks = 0;

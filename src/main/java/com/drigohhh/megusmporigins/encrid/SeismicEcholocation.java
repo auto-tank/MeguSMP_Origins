@@ -4,6 +4,7 @@ import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.registry.encrid.EncridRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import com.drigohhh.megusmporigins.util.PrivateGlowTracker;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
@@ -29,7 +30,6 @@ import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -144,16 +144,18 @@ public final class SeismicEcholocation {
     // Um anel de poeira no raio dado, na altura do golpe: só onde há chão embaixo
     private static void ring(ServerLevel level, Vec3 origin, double radius) {
         int points = Math.max(8, (int) Math.ceil(2 * Math.PI * radius / RING_SPACING));
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < points; i++) {
             double angle = 2 * Math.PI * i / points;
             double x = origin.x + Math.cos(angle) * radius;
             double z = origin.z + Math.sin(angle) * radius;
             BlockState ground = level.getBlockState(BlockPos.containing(x, origin.y - 0.2, z));
             if (!ground.isAir()) {
-                level.sendParticles(new BlockParticleOption(ParticleTypes.DUST_PILLAR, ground), x, origin.y + 0.1, z,
+                batch.add(new BlockParticleOption(ParticleTypes.DUST_PILLAR, ground), x, origin.y + 0.1, z,
                         1, 0.05, 0.0, 0.05, 0.0);
             }
         }
+        batch.send();
     }
 
     private static void shatter(ServerLevel level, ServerPlayer player) {
@@ -235,11 +237,7 @@ public final class SeismicEcholocation {
     }
 
     // O relógio do fragmento de ametista: o pulso e depois os 20s da recarga
-    @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         Pulse pulse = ACTIVE.get(player.getUUID());
         long from = player.getData(EncridRegistry.ECHO_COOLDOWN_FROM);
         SkillClocks.sync(player, SkillClock.SEISMIC_ECHO, isEncrid(player), pulse == null ? 0L : pulse.endsAt(),

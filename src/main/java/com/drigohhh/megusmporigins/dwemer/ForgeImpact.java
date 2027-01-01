@@ -5,6 +5,7 @@ import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.dwemer.DwemerRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -26,7 +27,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 // Impacto de Forja: o poder do NeoOrigins só roda /megusmp_origins_forge_impact (a recarga de 15s fica aqui). O Dwemer golpeia o
 // chão e a onda de choque corre num cone de 90° à frente dele, até 4 blocos: quem ela pega leva 2 corações de dano e
@@ -59,15 +59,9 @@ public final class ForgeImpact {
     }
 
     // O relógio acima da fome: só os 15s de recarga, em cinza, desde o uso (o golpe é instantâneo)
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         long used = 0L;
         if (player.hasData(DwemerRegistry.FORGE_IMPACT_USED)) {
-            // O relógio do mundo pode ter voltado: o uso nunca fica no futuro
-            SkillClocks.clampStoredTime(player, DwemerRegistry.FORGE_IMPACT_USED, 0);
             used = player.getData(DwemerRegistry.FORGE_IMPACT_USED);
         }
         SkillClocks.sync(player, SkillClock.FORGE_IMPACT, isDwemer(player), 0L, 0, 0L, 0,
@@ -141,6 +135,7 @@ public final class ForgeImpact {
     private static void shockwave(ServerLevel level, ServerPlayer player, Vec3 origin) {
         level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.0f, 0.6f);
         level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.4f, 1.4f);
+        ParticleBatch batch = new ParticleBatch(level);
         for (double angle = -HALF_ANGLE; angle <= HALF_ANGLE; angle += 15.0) {
             Vec3 direction = Vec3.directionFromRotation(0.0f, player.getYRot() + (float) angle);
             for (double distance = 1.0; distance <= RANGE; distance += 0.75) {
@@ -148,14 +143,15 @@ public final class ForgeImpact {
                 double z = origin.z + direction.z * distance;
                 BlockState ground = level.getBlockState(BlockPos.containing(x, origin.y - 0.2, z));
                 if (!ground.isAir()) {
-                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), x, origin.y + 0.1, z,
+                    batch.add(new BlockParticleOption(ParticleTypes.BLOCK, ground), x, origin.y + 0.1, z,
                             4, 0.15, 0.05, 0.15, 0.15);
                 }
                 // Poeira na frente da onda e ao longo do meio do cone
                 if (distance + 0.75 > RANGE || Math.abs(angle) < 1.0e-3) {
-                    level.sendParticles(ParticleTypes.POOF, x, origin.y + 0.2, z, 1, 0.1, 0.05, 0.1, 0.02);
+                    batch.add(ParticleTypes.POOF, x, origin.y + 0.2, z, 1, 0.1, 0.05, 0.1, 0.02);
                 }
             }
         }
+        batch.send();
     }
 }

@@ -4,6 +4,7 @@ import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.BeastMenuPayload;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -79,7 +80,7 @@ public final class BeastOrders {
 
     private static final Map<UUID, State> STATES = new HashMap<>();
     private static final Map<UUID, Press> PRESSES = new HashMap<>();
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
     // Quem estava na mira quando o menu abriu
     private static final Map<UUID, UUID> MENU_TARGETS = new HashMap<>();
 
@@ -140,7 +141,7 @@ public final class BeastOrders {
     }
 
     private static void press(ServerPlayer owner) {
-        if (!PossessionCaster.isMonarca(owner) || owner.isSpectator() || !freshPress(owner)
+        if (!PossessionCaster.isMonarca(owner) || owner.isSpectator() || !KEY.isFresh(owner)
                 || PRESSES.containsKey(owner.getUUID())) {
             return;
         }
@@ -151,12 +152,6 @@ public final class BeastOrders {
         } else {
             tap(owner, targetId);
         }
-    }
-
-    private static boolean freshPress(ServerPlayer owner) {
-        int presses = SkillKeyPayload.presses(owner);
-        Integer last = LAST_PRESS.put(owner.getUUID(), presses);
-        return last == null || presses > last;
     }
 
     @SubscribeEvent
@@ -398,7 +393,6 @@ public final class BeastOrders {
         UUID id = event.getEntity().getUUID();
         STATES.remove(id);
         PRESSES.remove(id);
-        LAST_PRESS.remove(id);
         MENU_TARGETS.remove(id);
     }
 
@@ -406,7 +400,6 @@ public final class BeastOrders {
     public static void onServerStopping(ServerStoppingEvent event) {
         STATES.clear();
         PRESSES.clear();
-        LAST_PRESS.clear();
         MENU_TARGETS.clear();
     }
 }

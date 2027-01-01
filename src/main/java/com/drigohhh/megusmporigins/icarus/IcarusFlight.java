@@ -20,7 +20,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -122,14 +121,11 @@ public final class IcarusFlight {
     }
 
     // O relógio da elytra: o voo e depois o que falta da recarga
-    @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            long used = player.getData(IcarusRegistry.FLIGHT_USED);
-            SkillClocks.sync(player, SkillClock.ICARUS_FLIGHT, player.getAttributeValue(IcarusRegistry.METAL_WINGS) >= 1,
-                    ACTIVE.getOrDefault(player.getUUID(), 0L), DURATION_TICKS, 0L, 0,
-                    used == 0L ? 0L : used + COOLDOWN_TICKS, COOLDOWN_PHASE_TICKS);
-        }
+    public static void syncClock(ServerPlayer player) {
+        long used = player.getData(IcarusRegistry.FLIGHT_USED);
+        SkillClocks.sync(player, SkillClock.ICARUS_FLIGHT, player.getAttributeValue(IcarusRegistry.METAL_WINGS) >= 1,
+                ACTIVE.getOrDefault(player.getUUID(), 0L), DURATION_TICKS, 0L, 0,
+                used == 0L ? 0L : used + COOLDOWN_TICKS, COOLDOWN_PHASE_TICKS);
     }
 
     @SubscribeEvent

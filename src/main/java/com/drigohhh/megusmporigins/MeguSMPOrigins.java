@@ -1,5 +1,6 @@
 package com.drigohhh.megusmporigins;
 
+import net.minecraft.resources.ResourceLocation;
 import com.drigohhh.megusmporigins.compat.FtbQuestsCompat;
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.megusmporigins.registry.aversaozelo.AversaoZeloRegistry;
@@ -54,6 +55,11 @@ import org.slf4j.Logger;
 public class MeguSMPOrigins {
     public static final String MODID = "megusmp_origins";
     public static final Logger LOGGER = LogUtils.getLogger();
+
+    // megusmp_origins:<path>
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+    }
 
     public MeguSMPOrigins(IEventBus modEventBus, ModContainer modContainer) {
         LOGGER.info("[MeguSMP Origins] Inicializando registros modulares...");

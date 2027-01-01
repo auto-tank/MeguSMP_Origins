@@ -6,6 +6,8 @@ import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import com.drigohhh.megusmporigins.skyborn.Skyborn;
+import com.drigohhh.megusmporigins.util.Modifiers;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
@@ -21,8 +23,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
@@ -33,7 +33,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -60,7 +59,7 @@ public final class AbyssalEchoes {
     private static final float DRY_DAMAGE = 12.0f;
     private static final int HIT_INTERVAL = 20;
     private static final int CHANNEL_TICKS = 10 * 20;
-    private static final int COOLDOWN_TICKS = 60 * 20;
+    public static final int COOLDOWN_TICKS = 60 * 20;
     private static final int DRY_COOLDOWN_TICKS = 30 * 20;
     // As mãos para a frente no disparo único
     private static final int DRY_POSE_TICKS = 10;
@@ -106,21 +105,20 @@ public final class AbyssalEchoes {
             stop(player);
             return;
         }
-        SkillClocks.clampStoredTime(player, MegalodonRegistry.ECHO_COOLDOWN_END, COOLDOWN_TICKS);
         if (SkillClocks.refuseIfCooling(player, player.getData(MegalodonRegistry.ECHO_COOLDOWN_END), 0, NAME)) {
             return;
         }
         if (Megalodon.isWet(player)) {
             CHANNELS.put(player.getUUID(), new Channel());
-            setModifier(player, Attributes.MOVEMENT_SPEED, SLOW_ID, SLOW, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-            setModifier(player, MegalodonRegistry.ECHO_CASTING, POSE_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
+            Modifiers.set(player, Attributes.MOVEMENT_SPEED, SLOW_ID, SLOW, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            Modifiers.set(player, MegalodonRegistry.ECHO_CASTING, POSE_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
             sound(player, SoundEvents.WARDEN_SONIC_CHARGE, 1.5f, 1.2f);
             sound(player, SoundEvents.CONDUIT_ACTIVATE, 1.2f, 1.0f);
             sound(player, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.0f, 0.7f);
             return;
         }
         // No seco: um disparo só, com a água do corpo
-        setModifier(player, MegalodonRegistry.ECHO_CASTING, POSE_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
+        Modifiers.set(player, MegalodonRegistry.ECHO_CASTING, POSE_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
         DRY_POSE.put(player.getUUID(), player.level().getGameTime() + DRY_POSE_TICKS);
         Beam beam = beam(player);
         rings(player.serverLevel(), beam, 0.0, false);
@@ -132,8 +130,8 @@ public final class AbyssalEchoes {
 
     private static void stop(ServerPlayer player) {
         CHANNELS.remove(player.getUUID());
-        removeModifier(player, Attributes.MOVEMENT_SPEED, SLOW_ID);
-        removeModifier(player, MegalodonRegistry.ECHO_CASTING, POSE_ID);
+        Modifiers.remove(player, Attributes.MOVEMENT_SPEED, SLOW_ID);
+        Modifiers.remove(player, MegalodonRegistry.ECHO_CASTING, POSE_ID);
         sound(player, SoundEvents.CONDUIT_DEACTIVATE, 1.2f, 1.0f);
         startCooldown(player, COOLDOWN_TICKS);
     }
@@ -165,15 +163,17 @@ public final class AbyssalEchoes {
     // Os anéis a cada bloco (com offset, para no feixe contínuo eles parecerem correr para a frente) e a água
     private static void rings(ServerLevel level, Beam beam, double offset, boolean water) {
         double length = beam.from.distanceTo(beam.to);
+        ParticleBatch batch = new ParticleBatch(level);
         for (double d = offset; d < length; d += 1.0) {
             Vec3 at = beam.from.add(beam.direction.scale(d));
-            level.sendParticles(MegalodonRegistry.ABYSSAL_ECHO.get(), at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+            batch.add(MegalodonRegistry.ABYSSAL_ECHO.get(), at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
         for (int i = 0; i < 4; i++) {
             Vec3 at = beam.from.add(beam.direction.scale(level.random.nextDouble() * length));
             ParticleOptions particle = water ? ParticleTypes.BUBBLE : (i % 2 == 0 ? ParticleTypes.SPLASH : ParticleTypes.FALLING_WATER);
-            level.sendParticles(particle, at.x, at.y, at.z, 3, 0.3, 0.3, 0.3, 0.05);
+            batch.add(particle, at.x, at.y, at.z, 3, 0.3, 0.3, 0.3, 0.05);
         }
+        batch.send();
     }
 
     // Quem está no feixe leva o dano (lastHit = null: o disparo único, cada um uma vez)
@@ -217,7 +217,7 @@ public final class AbyssalEchoes {
                 if (player == null || player.level().getGameTime() >= entry.getValue()) {
                     DRY_POSE.remove(entry.getKey());
                     if (player != null && !CHANNELS.containsKey(player.getUUID())) {
-                        removeModifier(player, MegalodonRegistry.ECHO_CASTING, POSE_ID);
+                        Modifiers.remove(player, MegalodonRegistry.ECHO_CASTING, POSE_ID);
                     }
                 }
             }
@@ -249,18 +249,13 @@ public final class AbyssalEchoes {
         }
     }
 
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean megalodon = Megalodon.isMegalodon(player);
         Channel channel = CHANNELS.get(player.getUUID());
         long now = player.level().getGameTime();
         long activeEnd = channel != null ? now + Math.max(1, CHANNEL_TICKS - channel.ticks) : 0L;
         long cooldownEnd = 0L;
         if (megalodon) {
-            SkillClocks.clampStoredTime(player, MegalodonRegistry.ECHO_COOLDOWN_END, COOLDOWN_TICKS);
             cooldownEnd = player.getData(MegalodonRegistry.ECHO_COOLDOWN_END);
         }
         SkillClocks.sync(player, SkillClock.ABYSSAL_ECHOES, megalodon, activeEnd, CHANNEL_TICKS, 0L, 0, cooldownEnd,
@@ -271,21 +266,6 @@ public final class AbyssalEchoes {
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
     }
 
-    private static void setModifier(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id, double amount,
-                                    AttributeModifier.Operation operation) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance != null) {
-            instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, operation));
-        }
-    }
-
-    private static void removeModifier(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance != null) {
-            instance.removeModifier(id);
-        }
-    }
-
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
@@ -293,7 +273,7 @@ public final class AbyssalEchoes {
                 stop(player);
             }
             DRY_POSE.remove(player.getUUID());
-            removeModifier(player, MegalodonRegistry.ECHO_CASTING, POSE_ID);
+            Modifiers.remove(player, MegalodonRegistry.ECHO_CASTING, POSE_ID);
         }
     }
 

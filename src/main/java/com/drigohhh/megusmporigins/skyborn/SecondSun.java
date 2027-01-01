@@ -28,7 +28,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -52,7 +51,7 @@ public final class SecondSun {
     private static final int CAST_TICKS = 3 * 20;
     private static final double RISE = 4.0;
     private static final double RISE_SPEED = 0.6;
-    private static final int COOLDOWN_TICKS = 42 * 20;
+    public static final int COOLDOWN_TICKS = 42 * 20;
     private static final int CANCELLED_COOLDOWN_TICKS = COOLDOWN_TICKS / 2;
     private static final float CANCEL_DAMAGE = 10.0f;
     private static final int SLOWNESS_TICKS = 10;
@@ -109,7 +108,6 @@ public final class SecondSun {
                 || player.isSpectator() || player.isDeadOrDying()) {
             return;
         }
-        SkillClocks.clampStoredTime(player, SkybornRegistry.SUN_COOLDOWN_END, COOLDOWN_TICKS);
         if (SkillClocks.refuseIfCooling(player, player.getData(SkybornRegistry.SUN_COOLDOWN_END), 0, "Segundo Sol")) {
             return;
         }
@@ -290,18 +288,13 @@ public final class SecondSun {
     }
 
     // O relógio acima da fome: a canalização em laranja e depois a recarga em cinza
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean skyborn = Skyborn.isSkyborn(player);
         long now = player.level().getGameTime();
         Cast cast = CASTS.get(player.getUUID());
         long activeEnd = cast != null ? now + Math.max(1, CAST_TICKS - cast.ticks) : 0L;
         long cooldownEnd = 0L;
         if (skyborn) {
-            SkillClocks.clampStoredTime(player, SkybornRegistry.SUN_COOLDOWN_END, COOLDOWN_TICKS);
             cooldownEnd = player.getData(SkybornRegistry.SUN_COOLDOWN_END);
         }
         SkillClocks.sync(player, SkillClock.SECOND_SUN, skyborn, activeEnd, CAST_TICKS, 0L, 0, cooldownEnd,

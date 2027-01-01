@@ -7,6 +7,7 @@ import com.drigohhh.megusmporigins.monarca.PossessionHud;
 import com.drigohhh.megusmporigins.network.PossessionHudPayload;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.monarca.MonarcaRegistry;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -191,11 +192,13 @@ public class PossessionSpellEntity extends Entity {
 
         Vec3 from = this.position();
         Vec3 to = from.add(delta.scale(SPEED / distance));
+        ParticleBatch batch = new ParticleBatch(serverLevel());
         for (int i = 0; i < 3; i++) {
             Vec3 point = from.lerp(to, i / 3.0);
-            serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, point.x, point.y, point.z, 1, 0.05, 0.05, 0.05, 0);
+            batch.add(ParticleTypes.SOUL_FIRE_FLAME, point.x, point.y, point.z, 1, 0.05, 0.05, 0.05, 0);
         }
-        serverLevel().sendParticles(ParticleTypes.SCULK_SOUL, to.x, to.y, to.z, 1, 0.1, 0.1, 0.1, 0.01);
+        batch.add(ParticleTypes.SCULK_SOUL, to.x, to.y, to.z, 1, 0.1, 0.1, 0.1, 0.01);
+        batch.send();
         this.setPos(to);
     }
 
@@ -229,14 +232,16 @@ public class PossessionSpellEntity extends Entity {
         int flames = 2 + this.chargeTicks / 20;
         double spin = this.chargeTicks * 0.3;
         double height = this.caster.getBbHeight() * 0.5;
+        ParticleBatch batch = new ParticleBatch(serverLevel());
         for (int i = 0; i < flames; i++) {
             double angle = spin + 2 * Math.PI * i / flames;
-            serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+            batch.add(ParticleTypes.SOUL_FIRE_FLAME,
                     this.getX() + ORBIT_RADIUS * Math.cos(angle),
                     this.getY() + height + 0.3 * Math.sin(angle * 2),
                     this.getZ() + ORBIT_RADIUS * Math.sin(angle),
                     1, 0, 0, 0, 0);
         }
+        batch.send();
     }
 
     // Usado pelo playSound do vanilla: os sons da magia tocam na categoria "Jogadores"

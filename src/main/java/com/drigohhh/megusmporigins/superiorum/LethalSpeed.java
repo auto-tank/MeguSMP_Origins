@@ -59,7 +59,6 @@ public final class LethalSpeed {
                 || !SuperiorUm.canAct(player)) {
             return;
         }
-        SkillClocks.clampStoredTime(player, SuperiorUmRegistry.LETHAL_SPEED_USED, 0L);
         if (SkillClocks.refuseIfCooling(player, player.getData(SuperiorUmRegistry.LETHAL_SPEED_USED), COOLDOWN_TICKS, NAME)
                 || SuperiorUm.refuseUnlessNight(player, NAME)) {
             return;

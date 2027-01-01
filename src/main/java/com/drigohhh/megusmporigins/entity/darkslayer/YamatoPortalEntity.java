@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.entity.darkslayer;
 import com.drigohhh.megusmporigins.darkslayer.DarkSlayer;
 import com.drigohhh.megusmporigins.darkslayer.YamatoPortal;
 import com.drigohhh.megusmporigins.registry.darkslayer.DarkSlayerRegistry;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -201,15 +202,17 @@ public class YamatoPortalEntity extends Entity {
     private void sparkle(ServerLevel level, Vec3 center, float openness) {
         double yaw = Math.toRadians(getYRot());
         Vec3 side = new Vec3(Math.cos(yaw), 0.0, Math.sin(yaw));
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < 3; i++) {
             double s = this.random.nextDouble() * 2.0 - 1.0;
             double width = HALF_WIDTH * openness * Math.pow(Math.cos(s * Math.PI / 2), 0.8);
             double edge = this.random.nextBoolean() ? width : -width;
             Vec3 at = center.add(side.scale(edge)).add(0.0, s * HEIGHT / 2, 0.0);
-            level.sendParticles(DarkSlayer.CYAN_DUST, at.x, at.y, at.z, 1, 0.02, 0.02, 0.02, 0.0);
+            batch.add(DarkSlayer.CYAN_DUST, at.x, at.y, at.z, 1, 0.02, 0.02, 0.02, 0.0);
         }
-        level.sendParticles(ParticleTypes.END_ROD, center.x, center.y, center.z, 1, HALF_WIDTH * 0.4, HEIGHT * 0.3,
+        batch.add(ParticleTypes.END_ROD, center.x, center.y, center.z, 1, HALF_WIDTH * 0.4, HEIGHT * 0.3,
                 HALF_WIDTH * 0.4, 0.01);
+        batch.send();
     }
 
     // O dono, encostando na fenda (nas coordenadas do plano dela, que gira com a yaw dele), atravessa. Mais ninguém.

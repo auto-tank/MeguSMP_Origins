@@ -6,6 +6,7 @@ import com.drigohhh.megusmporigins.item.weaponmaster.ArsenalWeaponItem;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import com.drigohhh.megusmporigins.util.WeaponUpgrades;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
@@ -110,9 +111,9 @@ public final class BladeDomain {
 
     private static final Map<UUID, Domain> DOMAINS = new HashMap<>();
     // Contagem de apertos de tecla de habilidade no último arremesso (ver WindUp): segurar a tecla não repete
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
     // O mesmo para a tecla do Blade Domain
-    private static final Map<UUID, Integer> LAST_DOMAIN_PRESS = new HashMap<>();
+    private static final KeyPress DOMAIN_KEY = new KeyPress();
     // Quem está com a tecla do Blade Domain segura, ainda sem saber se é toque ou menu: há quantos ticks
     private static final Map<UUID, Integer> HOLDING = new HashMap<>();
 
@@ -182,16 +183,10 @@ public final class BladeDomain {
                 }));
     }
 
-    private static boolean freshPress(ServerPlayer player, Map<UUID, Integer> lastPresses) {
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = lastPresses.put(player.getUUID(), presses);
-        return last == null || presses > last;
-    }
-
     // ===== A tecla do Blade Domain: toque ou segurar =====
 
     private static void pressDomain(ServerPlayer player) {
-        if (!isWeaponMaster(player) || !freshPress(player, LAST_DOMAIN_PRESS) || isUpgrading(player)) {
+        if (!isWeaponMaster(player) || !DOMAIN_KEY.isFresh(player) || isUpgrading(player)) {
             return;
         }
         // Num toque rápido a tecla já chega solta aqui (ver SkillKeyPayload)
@@ -354,7 +349,7 @@ public final class BladeDomain {
     // ===== Arremessar =====
 
     private static void throwHeld(ServerPlayer player) {
-        if (!isWeaponMaster(player) || !freshPress(player, LAST_PRESS) || isUpgrading(player)) {
+        if (!isWeaponMaster(player) || !KEY.isFresh(player) || isUpgrading(player)) {
             return;
         }
         if (DullEdge.isCasting(player)) {
@@ -597,8 +592,6 @@ public final class BladeDomain {
         if (event.getEntity() instanceof ServerPlayer player) {
             store(player, false);
             DOMAINS.remove(player.getUUID());
-            LAST_PRESS.remove(player.getUUID());
-            LAST_DOMAIN_PRESS.remove(player.getUUID());
             HOLDING.remove(player.getUUID());
         }
     }
@@ -606,8 +599,6 @@ public final class BladeDomain {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         DOMAINS.clear();
-        LAST_PRESS.clear();
-        LAST_DOMAIN_PRESS.clear();
         HOLDING.clear();
     }
 }

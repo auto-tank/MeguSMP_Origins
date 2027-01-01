@@ -7,6 +7,7 @@ import com.drigohhh.megusmporigins.network.ParasiteTrackerPayload;
 import com.drigohhh.megusmporigins.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.Modifiers;
 import com.drigohhh.megusmporigins.util.PrivateGlowTracker;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
@@ -96,8 +97,8 @@ public final class Parasitism {
     private static final int SPREAD_SECONDS = 5;
     private static final int EFFECT_TICKS = 40;
     private static final int TRACKER_INTERVAL = 10;
-    private static final ResourceLocation STATE_ID = id("parasite_state");
-    private static final ResourceLocation HEALTH_ID = id("parasite_health");
+    private static final ResourceLocation STATE_ID = MeguSMPOrigins.id("parasite_state");
+    private static final ResourceLocation HEALTH_ID = MeguSMPOrigins.id("parasite_health");
     private static final double PHASE3_HEALTH = -0.2;
 
     // Os brilhos que só o hospedeiro vê, um por cor
@@ -165,7 +166,6 @@ public final class Parasitism {
         if (!isEvolved(host) || !SkillClocks.freshPress(host, SkillClock.PARASITISM)) {
             return;
         }
-        SkillClocks.clampStoredTime(host, AversaoZeloRegistry.PARASITISM_USED, 0L);
         if (SkillClocks.refuseIfCooling(host, host.getData(AversaoZeloRegistry.PARASITISM_USED), COOLDOWN_TICKS,
                 "Parasitismo")) {
             return;
@@ -271,7 +271,7 @@ public final class Parasitism {
             return;
         }
         player.setData(AversaoZeloRegistry.PARASITE_DATA, new CompoundTag());
-        setModifier(player, AversaoZeloRegistry.PARASITE_STATE, STATE_ID, 0);
+        Modifiers.setOrRemove(player, AversaoZeloRegistry.PARASITE_STATE, STATE_ID, 0, AttributeModifier.Operation.ADD_VALUE);
         removeHealthPenalty(player);
         LAST_EXHAUSTION.remove(player.getUUID());
         if (message) {
@@ -284,7 +284,7 @@ public final class Parasitism {
     // O atributo visto pelos clientes e a vida máxima da Fase 3
     private static void applyState(ServerPlayer player, CompoundTag tag) {
         int state = state(tag);
-        setModifier(player, AversaoZeloRegistry.PARASITE_STATE, STATE_ID, state);
+        Modifiers.setOrRemove(player, AversaoZeloRegistry.PARASITE_STATE, STATE_ID, state, AttributeModifier.Operation.ADD_VALUE);
         if (state == 3) {
             AttributeInstance health = player.getAttribute(Attributes.MAX_HEALTH);
             if (health != null && health.getModifier(HEALTH_ID) == null) {
@@ -624,32 +624,9 @@ public final class Parasitism {
 
     // ===== O relógio =====
 
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         long used = player.getData(AversaoZeloRegistry.PARASITISM_USED);
         SkillClocks.sync(player, SkillClock.PARASITISM, isEvolved(player), 0L, 0, 0L, 0,
                 used == 0L ? 0L : used + COOLDOWN_TICKS, COOLDOWN_TICKS);
-    }
-
-    // ===== Modificadores =====
-
-    private static void setModifier(ServerPlayer player, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
-                                    ResourceLocation id, double amount) {
-        AttributeInstance instance = player.getAttribute(attribute);
-        if (instance == null) {
-            return;
-        }
-        if (amount == 0) {
-            instance.removeModifier(id);
-        } else {
-            instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_VALUE));
-        }
-    }
-
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, path);
     }
 }

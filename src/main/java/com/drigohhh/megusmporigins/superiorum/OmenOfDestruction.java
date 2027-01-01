@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.superiorum;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.item.oath.DivineAppleItem;
 import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -210,11 +211,13 @@ public final class OmenOfDestruction {
             Vec3 from = victim.getBoundingBox().getCenter();
             Vec3 to = killer.position().add(0.0, killer.getBbHeight() * 0.6, 0.0);
             int points = (int) Math.min(24, Math.max(4, from.distanceTo(to) * 2));
+            ParticleBatch batch = new ParticleBatch(level);
             for (int i = 0; i <= points; i++) {
                 Vec3 at = from.lerp(to, (double) i / points);
-                level.sendParticles(SuperiorUm.BLOOD_DUST, at.x, at.y, at.z, 1, 0.05, 0.05, 0.05, 0.0);
+                batch.add(SuperiorUm.BLOOD_DUST, at.x, at.y, at.z, 1, 0.05, 0.05, 0.05, 0.0);
             }
-            level.sendParticles(SuperiorUm.CRIMSON_DUST, to.x, to.y, to.z, 8, 0.25, 0.3, 0.25, 0.0);
+            batch.add(SuperiorUm.CRIMSON_DUST, to.x, to.y, to.z, 8, 0.25, 0.3, 0.25, 0.0);
+            batch.send();
             level.playSound(null, killer.getX(), killer.getY(), killer.getZ(), SoundEvents.GENERIC_DRINK,
                     SoundSource.PLAYERS, 0.8f, 0.5f);
         }

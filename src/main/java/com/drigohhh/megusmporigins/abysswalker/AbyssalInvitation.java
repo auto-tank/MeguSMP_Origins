@@ -30,7 +30,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -119,7 +118,6 @@ public final class AbyssalInvitation {
             notice(player, text("pending"));
             return false;
         }
-        SkillClocks.clampStoredTime(player, AbysswalkerRegistry.ABYSSAL_INVITATION_USED, 0L);
         if (SkillClocks.refuseIfCooling(player, player.getData(AbysswalkerRegistry.ABYSSAL_INVITATION_USED), COOLDOWN_TICKS, NAME)) {
             return false;
         }
@@ -337,13 +335,10 @@ public final class AbyssalInvitation {
         return player.level() == target;
     }
 
-    @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            long used = player.getData(AbysswalkerRegistry.ABYSSAL_INVITATION_USED);
-            SkillClocks.sync(player, SkillClock.ABYSSAL_INVITATION, VoidKeyCrafting.isEvolved(player), 0L, 0, 0L, 0,
-                    used == 0L ? 0L : used + COOLDOWN_TICKS, COOLDOWN_TICKS);
-        }
+    public static void syncClock(ServerPlayer player) {
+        long used = player.getData(AbysswalkerRegistry.ABYSSAL_INVITATION_USED);
+        SkillClocks.sync(player, SkillClock.ABYSSAL_INVITATION, VoidKeyCrafting.isEvolved(player), 0L, 0, 0L, 0,
+                used == 0L ? 0L : used + COOLDOWN_TICKS, COOLDOWN_TICKS);
     }
 
     @SubscribeEvent

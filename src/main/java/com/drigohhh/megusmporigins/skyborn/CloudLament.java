@@ -36,7 +36,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -73,7 +72,7 @@ public final class CloudLament {
     private static final double AIM_RANGE = 100.0;
     private static final float BOLT_DAMAGE = 5.0f;
     private static final float BOLT_FIRE_SECONDS = 8.0f;
-    private static final int COOLDOWN_TICKS = 63 * 20;
+    public static final int COOLDOWN_TICKS = 63 * 20;
     private static final double RISE = 4.0;
     private static final double RISE_SPEED = 0.6;
     private static final int SLOWNESS_TICKS = 10;
@@ -120,7 +119,6 @@ public final class CloudLament {
                 || STORMS.containsKey(player.getUUID()) || player.isSpectator() || player.isDeadOrDying()) {
             return;
         }
-        SkillClocks.clampStoredTime(player, SkybornRegistry.LAMENT_COOLDOWN_END, COOLDOWN_TICKS);
         if (SkillClocks.refuseIfCooling(player, player.getData(SkybornRegistry.LAMENT_COOLDOWN_END), 0,
                 "Lamento das Nuvens")) {
             return;
@@ -327,11 +325,7 @@ public final class CloudLament {
     }
 
     // O relógio acima da fome: o windup e a tempestade em laranja e depois a recarga em cinza
-    @SubscribeEvent
-    public static void onClockTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void syncClock(ServerPlayer player) {
         boolean skyborn = Skyborn.isSkyborn(player);
         long now = player.level().getGameTime();
         Storm storm = STORMS.get(player.getUUID());
@@ -343,7 +337,6 @@ public final class CloudLament {
         }
         long cooldownEnd = 0L;
         if (skyborn) {
-            SkillClocks.clampStoredTime(player, SkybornRegistry.LAMENT_COOLDOWN_END, COOLDOWN_TICKS);
             cooldownEnd = player.getData(SkybornRegistry.LAMENT_COOLDOWN_END);
         }
         SkillClocks.sync(player, SkillClock.CLOUD_LAMENT, skyborn, activeEnd, activeTicks, 0L, 0, cooldownEnd,

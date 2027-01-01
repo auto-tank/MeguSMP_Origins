@@ -6,6 +6,7 @@ import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
@@ -76,7 +77,6 @@ public final class AbyssEcho {
                     .withStyle(ChatFormatting.LIGHT_PURPLE), true);
             return;
         }
-        SkillClocks.clampStoredTime(player, SculkDemonRegistry.ABYSS_ECHO_USED, 0L);
         if (SkillClocks.refuseIfCooling(player, player.getData(SculkDemonRegistry.ABYSS_ECHO_USED), COOLDOWN_TICKS,
                 "Eco do Abismo")) {
             return;
@@ -100,15 +100,17 @@ public final class AbyssEcho {
                 SoundSource.PLAYERS, 3.0f, 0.8f);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_NEARBY_CLOSEST,
                 SoundSource.PLAYERS, 2.0f, 0.9f);
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < 4; i++) {
-            level.sendParticles(new ShriekParticleOption(i * 5), player.getX(), player.getY() + 0.5, player.getZ(),
+            batch.add(new ShriekParticleOption(i * 5), player.getX(), player.getY() + 0.5, player.getZ(),
                     1, 0.0, 0.0, 0.0, 0.0);
         }
         for (int i = 0; i < 32; i++) {
             double angle = i * Mth.TWO_PI / 32;
-            level.sendParticles(ParticleTypes.SCULK_SOUL, player.getX() + Math.cos(angle) * 2.5, player.getY() + 0.3,
+            batch.add(ParticleTypes.SCULK_SOUL, player.getX() + Math.cos(angle) * 2.5, player.getY() + 0.3,
                     player.getZ() + Math.sin(angle) * 2.5, 1, 0.0, 0.05, 0.0, 0.02);
         }
+        batch.send();
     }
 
     // Pressa II enquanto ela está em combate e alguém sob o Eco está perto; o relógio a cada tick

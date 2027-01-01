@@ -1,13 +1,13 @@
 package com.drigohhh.megusmporigins.elderdragon;
 
-import com.drigohhh.megusmporigins.ygvar.YgvarRestriction;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.elderdragon.ThrownIgnidracoEntity;
 import com.drigohhh.megusmporigins.item.elderdragon.IgnidracoItem;
 import com.drigohhh.megusmporigins.network.IgnidracoSyncPayload;
-import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.elderdragon.ElderDragonRegistry;
+import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import com.drigohhh.megusmporigins.util.Soulbound;
+import com.drigohhh.megusmporigins.util.WeaponStash;
 import com.drigohhh.megusmporigins.util.WeaponUpgrades;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
@@ -86,7 +86,7 @@ public final class Ignidraco {
     }
 
     private static final Map<UUID, Holster> HOLSTERS = new HashMap<>();
-    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+    private static final KeyPress KEY = new KeyPress();
 
     private Ignidraco() {}
 
@@ -143,15 +143,8 @@ public final class Ignidraco {
                 }));
     }
 
-    // Contagem de apertos de tecla de habilidade no último uso (ver WindUp): segurar a tecla não repete
-    private static boolean freshPress(ServerPlayer player) {
-        int presses = SkillKeyPayload.presses(player);
-        Integer last = LAST_PRESS.put(player.getUUID(), presses);
-        return last == null || presses > last;
-    }
-
     private static void press(ServerPlayer player) {
-        if (!isChooser(player) || !freshPress(player)) {
+        if (!isChooser(player) || !KEY.isFresh(player)) {
             return;
         }
         Holster holster = holster(player);
@@ -190,7 +183,7 @@ public final class Ignidraco {
             return;
         }
         // Sobra de antes (não deveria existir): volta para o inventário antes de guardar outro
-        giveBackStash(player, -1);
+        WeaponStash.giveBack(player, ElderDragonRegistry.STASH, -1);
         Inventory inventory = player.getInventory();
         int slot = inventory.selected;
         player.setData(ElderDragonRegistry.STASH, inventory.getItem(slot));
@@ -212,37 +205,12 @@ public final class Ignidraco {
         }
         removeCopies(player);
         holster.inHand = false;
-        giveBackStash(player, holster.slot);
+        WeaponStash.giveBack(player, ElderDragonRegistry.STASH, holster.slot);
         holster.slot = -1;
     }
 
-    // O item guardado volta para o espaço (se ele estiver vazio) ou para onde couber no inventário
-    private static void giveBackStash(ServerPlayer player, int slot) {
-        ItemStack stash = player.getData(ElderDragonRegistry.STASH);
-        if (stash.isEmpty()) {
-            return;
-        }
-        player.setData(ElderDragonRegistry.STASH, ItemStack.EMPTY);
-        // Volta o que era dele: não conta como chegada proibida do Cristal de Ygvar
-        YgvarRestriction.allowArrivals(player);
-        Inventory inventory = player.getInventory();
-        if (slot >= 0 && slot < Inventory.getSelectionSize() && inventory.getItem(slot).isEmpty()) {
-            inventory.setItem(slot, stash);
-        } else {
-            inventory.placeItemBackInInventory(stash);
-        }
-    }
-
     private static void removeCopies(ServerPlayer player) {
-        Inventory inventory = player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (inventory.getItem(i).getItem() instanceof IgnidracoItem) {
-                inventory.setItem(i, ItemStack.EMPTY);
-            }
-        }
-        if (player.containerMenu.getCarried().getItem() instanceof IgnidracoItem) {
-            player.containerMenu.setCarried(ItemStack.EMPTY);
-        }
+        Soulbound.removeAll(player, stack -> stack.getItem() instanceof IgnidracoItem);
     }
 
     // O cliente tira o item da mão sozinho ao apertar Q: o espaço é marcado como diferente para ser reenviado
@@ -291,7 +259,7 @@ public final class Ignidraco {
             inventory.setItem(holster.slot, createSpear(player));
             holster.inHand = true;
         } else {
-            giveBackStash(player, holster.slot);
+            WeaponStash.giveBack(player, ElderDragonRegistry.STASH, holster.slot);
             holster.slot = -1;
         }
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -307,7 +275,7 @@ public final class Ignidraco {
         holster.thrown = null;
         ServerPlayer player = server == null ? null : server.getPlayerList().getPlayer(owner);
         if (player != null) {
-            giveBackStash(player, holster.slot);
+            WeaponStash.giveBack(player, ElderDragonRegistry.STASH, holster.slot);
         }
         holster.slot = -1;
     }
@@ -350,7 +318,7 @@ public final class Ignidraco {
                 && (inventory.selected != holster.slot || !inventory.getItem(holster.slot).isEmpty())) {
             // Arremessada e ele foi para outro espaço (ou algo caiu no espaço vazio): a lança volta para o espaço
             // exclusivo, e o item guardado já volta agora
-            giveBackStash(player, holster.slot);
+            WeaponStash.giveBack(player, ElderDragonRegistry.STASH, holster.slot);
             holster.slot = -1;
         }
         if (holster.thrown != null && holster.thrown.isRemoved()) {
@@ -410,7 +378,7 @@ public final class Ignidraco {
             holster.thrown = null;
             thrown.discard();
         }
-        giveBackStash(player, holster.slot);
+        WeaponStash.giveBack(player, ElderDragonRegistry.STASH, holster.slot);
         holster.slot = -1;
     }
 
@@ -558,7 +526,6 @@ public final class Ignidraco {
             if (holster != null) {
                 release(player, holster);
             }
-            LAST_PRESS.remove(player.getUUID());
         }
     }
 
@@ -567,13 +534,12 @@ public final class Ignidraco {
     public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             removeCopies(player);
-            giveBackStash(player, -1);
+            WeaponStash.giveBack(player, ElderDragonRegistry.STASH, -1);
         }
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         HOLSTERS.clear();
-        LAST_PRESS.clear();
     }
 }

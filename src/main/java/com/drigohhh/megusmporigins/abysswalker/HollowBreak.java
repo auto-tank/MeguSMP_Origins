@@ -17,6 +17,7 @@ import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.megusmporigins.registry.monarca.MonarcaRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.ParticleBatch;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
@@ -250,7 +251,6 @@ public final class HollowBreak {
             }
             return;
         }
-        SkillClocks.clampStoredTime(player, AbysswalkerRegistry.HOLLOW_BREAK_COOLDOWN_END, ARENA_TICKS + COOLDOWN_TICKS);
         if (SkillClocks.refuseIfCooling(player, player.getData(AbysswalkerRegistry.HOLLOW_BREAK_COOLDOWN_END) - COOLDOWN_TICKS,
                 COOLDOWN_TICKS, NAME) || EnderLock.refuse(player)) {
             return;
@@ -319,11 +319,13 @@ public final class HollowBreak {
         // Um segundo anel, que se abre em volta dele conforme o Hollow cede
         double progress = ticks / (double) CHANNEL_TICKS;
         double radius = 1.5 + 5.0 * progress;
+        ParticleBatch batch = new ParticleBatch(level);
         for (int i = 0; i < 10; i++) {
             double angle = -ticks * 0.08 + 2 * Math.PI * i / 10;
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX() + radius * Math.cos(angle), player.getY() + 0.2,
+            batch.add(ParticleTypes.REVERSE_PORTAL, player.getX() + radius * Math.cos(angle), player.getY() + 0.2,
                     player.getZ() + radius * Math.sin(angle), 1, 0.0, 0.1, 0.0, 0.02);
         }
+        batch.send();
         if (ticks % 20 == 0) {
             int seconds = ticks / 20;
             player.displayClientMessage(Component.translatable("message.megusmp_origins.hollow_break.channeling",
@@ -440,17 +442,14 @@ public final class HollowBreak {
     // Uma onda de partículas no raio, vista de longe (o normal do vanilla é só até 32 blocos)
     private static void drawRing(ServerLevel level, Vec3 center, double radius) {
         int points = 24 + (int) (radius * 2.0);
-        for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(center) > 96.0 * 96.0) {
-                continue;
-            }
-            for (int i = 0; i < points; i++) {
-                double angle = 2 * Math.PI * i / points;
-                double x = center.x + radius * Math.cos(angle);
-                double z = center.z + radius * Math.sin(angle);
-                level.sendParticles(viewer, i % 2 == 0 ? RING_DUST : VOID_DUST, true, x, center.y + 0.6, z, 2, 0.1, 0.6, 0.1, 0.0);
-            }
+        ParticleBatch batch = ParticleBatch.far(level, 96.0);
+        for (int i = 0; i < points; i++) {
+            double angle = 2 * Math.PI * i / points;
+            double x = center.x + radius * Math.cos(angle);
+            double z = center.z + radius * Math.sin(angle);
+            batch.add(i % 2 == 0 ? RING_DUST : VOID_DUST, x, center.y + 0.6, z, 2, 0.1, 0.6, 0.1, 0.0);
         }
+        batch.send();
     }
 
     private static boolean canCarry(LivingEntity being) {
