@@ -1,11 +1,13 @@
 package com.drigohhh.megusmporigins.entity.abysswalker;
 
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
+import com.drigohhh.megusmporigins.abysswalker.AbyssalInvitation;
 import com.drigohhh.megusmporigins.abysswalker.RiftParticles;
 import com.drigohhh.megusmporigins.abysswalker.TheHollow;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -25,10 +27,17 @@ import java.util.UUID;
 // É uma elipse em pé desenhada com partículas pelo servidor (o cliente não renderiza nada, ver RiftParticles). Abre
 // crescendo, fica aberta pelo mesmo tempo que o Abysswalker canalizou e se fecha encolhendo. Quem atravessa enquanto
 // ela está aberta vai para o The Hollow.
+// A do Abyssal Invitation (openBehind) é igual, mas fica onde quem viajou estava e leva para o outro lado da conexão (Exit).
 public class RiftPortalEntity extends Entity {
     private static final int GROW_TICKS = 10;
     private static final double FORWARD_DISTANCE = 2.0;
 
+    // O outro lado de uma fenda do Abyssal Invitation
+    public record Exit(ResourceKey<Level> dimension, Vec3 pos, float yaw) {}
+
+    // null: leva ao The Hollow (Riftwalk)
+    @Nullable
+    private Exit exit;
     @Nullable
     private UUID owner;
     // gameTime do mundo em que a fenda fecha. O relógio do mundo anda mesmo quando o chunk da fenda para de ser
@@ -52,18 +61,34 @@ public class RiftPortalEntity extends Entity {
         Vec3 forward = Vec3.directionFromRotation(0, owner.getYRot()).scale(FORWARD_DISTANCE);
         portal.setPos(owner.getX() + forward.x, owner.getY(), owner.getZ() + forward.z);
         portal.setYRot(owner.getYRot());
-        portal.lifetime = lifetimeTicks;
-        portal.closesAt = owner.level().getGameTime() + lifetimeTicks;
-        if (!owner.level().addFreshEntity(portal)) {
+        portal.start(lifetimeTicks);
+    }
+
+    // A fenda que fica onde o viajante do Abyssal Invitation estava (ele já passou por ela)
+    public static void openBehind(ServerLevel level, Vec3 pos, float yaw, ServerPlayer owner, ServerPlayer traveler, Exit exit,
+                                  int lifetimeTicks) {
+        RiftPortalEntity portal = new RiftPortalEntity(AbysswalkerRegistry.RIFT_PORTAL.get(), level);
+        portal.owner = owner.getUUID();
+        portal.exit = exit;
+        portal.transported.add(traveler.getUUID());
+        portal.setPos(pos);
+        portal.setYRot(yaw);
+        portal.start(lifetimeTicks);
+    }
+
+    private void start(int lifetimeTicks) {
+        this.lifetime = lifetimeTicks;
+        this.closesAt = this.level().getGameTime() + lifetimeTicks;
+        if (!this.level().addFreshEntity(this)) {
             return;
         }
 
-        Vec3 center = portal.center();
-        portal.serverLevel().sendParticles(ParticleTypes.REVERSE_PORTAL, center.x, center.y, center.z,
+        Vec3 center = center();
+        serverLevel().sendParticles(ParticleTypes.REVERSE_PORTAL, center.x, center.y, center.z,
                 60, 0.4, 0.8, 0.4, 0.15);
-        portal.serverLevel().sendParticles(ParticleTypes.FLASH, center.x, center.y, center.z, 1, 0, 0, 0, 0);
-        portal.playSound(SoundEvents.END_PORTAL_SPAWN, 0.6f, 1.4f);
-        portal.playSound(SoundEvents.PORTAL_AMBIENT, 1.0f, 0.5f);
+        serverLevel().sendParticles(ParticleTypes.FLASH, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+        playSound(SoundEvents.END_PORTAL_SPAWN, 0.6f, 1.4f);
+        playSound(SoundEvents.PORTAL_AMBIENT, 1.0f, 0.5f);
     }
 
     @Nullable
@@ -101,7 +126,7 @@ public class RiftPortalEntity extends Entity {
         transportPlayers();
     }
 
-    // Qualquer jogador que encostar na fenda (o Abysswalker ou quem estiver com ele) vai para o The Hollow.
+    // Qualquer jogador que encostar na fenda (o Abysswalker ou quem estiver com ele) vai para o outro lado dela.
     // A fenda é fina e gira com a yaw de quem abriu, então a checagem é feita nas coordenadas do plano dela.
     // Só vale com ela pelo menos meio aberta.
     private void transportPlayers() {
@@ -125,7 +150,11 @@ public class RiftPortalEntity extends Entity {
                     && Math.abs(offset.dot(side)) <= RiftParticles.RADIUS_X * scale + halfWidth
                     && Math.abs(offset.y) <= RiftParticles.RADIUS_Y * scale + player.getBbHeight() / 2) {
                 this.transported.add(player.getUUID());
-                TheHollow.bringIn(player);
+                if (this.exit == null) {
+                    TheHollow.bringIn(player);
+                } else {
+                    AbyssalInvitation.cross(player, this.exit);
+                }
             }
         }
     }

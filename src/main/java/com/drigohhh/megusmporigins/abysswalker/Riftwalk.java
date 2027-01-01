@@ -96,6 +96,10 @@ public final class Riftwalk {
             }
             return;
         }
+        // Rompendo o Hollow (Hollow Break): uma canalização de cada vez
+        if (HollowBreak.isChanneling(player)) {
+            return;
+        }
         long remaining = remainingCooldown(player);
         if (remaining > 0) {
             player.displayClientMessage(Component.literal("Riftwalk em recarga (" + (remaining + 19) / 20 + "s)"), true);
@@ -210,8 +214,9 @@ public final class Riftwalk {
     }
 
     // Partículas de portal sendo puxadas para o Abysswalker (mais quanto mais perto de ficar pronta)
-    // e um anel girando no chão que vai se fechando conforme a fenda se forma; depois dos 5s ficam no máximo
-    private static void spawnChannelParticles(ServerPlayer player, int ticks) {
+    // e um anel girando no chão que vai se fechando conforme a fenda se forma; depois dos 5s ficam no máximo. O Hollow
+    // Break usa as mesmas
+    static void spawnChannelParticles(ServerPlayer player, int ticks) {
         ServerLevel level = player.serverLevel();
         RandomSource random = player.getRandom();
         double progress = Math.min(1, ticks / (double) MIN_CHANNEL_TICKS);

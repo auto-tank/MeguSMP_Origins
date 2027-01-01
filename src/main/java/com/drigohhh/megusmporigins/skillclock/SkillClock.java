@@ -44,9 +44,12 @@ public enum SkillClock {
     BLADE_TELEPORT(Items.CHORUS_FRUIT, 2),
     TRICKSTER(Items.ENDER_PEARL, 4),
     // Abysswalker (o Riftwalk: a fenda aberta e depois a recarga; o Rift Anchor: os 3s de fixar, a âncora de 1h e a
-    // recarga depois de usá-la; o Abyss Veil, a skill 2, não tem relógio: a barra de combustível já mostra o tempo)
+    // recarga depois de usá-la; o Abyss Veil, a skill 2, não tem relógio: a barra de combustível já mostra o tempo. No
+    // Evoluído, o Abyssal Invitation: só a recarga; o Hollow Break: os 5 min da arena e depois a recarga)
     RIFTWALK(Items.ENDER_EYE, 1),
     RIFT_ANCHOR(Items.RESPAWN_ANCHOR, 3),
+    ABYSSAL_INVITATION(Items.CHORUS_FRUIT, 4),
+    HOLLOW_BREAK(Items.END_CRYSTAL, 5),
     // Bruxa do Coração (a Locomotiva Espectral: só os 10s de recarga de quando ela é derrubada da vassoura; o Pacto com
     // Familiar: o minuto até o gato morto voltar)
     BROOM(Items.FEATHER, 1),

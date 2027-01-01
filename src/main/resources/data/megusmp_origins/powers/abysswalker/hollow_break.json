@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:end_crystal",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_hollow_break"
+  },
+  "name": "Hollow Break",
+  "description": "\"Se o mundo não cabe no vazio, o vazio se abre até caber.\" Canalize por 5s (com Lentidão III) para romper o The Hollow: uma ruptura se expande por 40 blocos e arrasta todos os seres próximos para uma arena isolada de 40x40 dentro dele. Todos os jogadores levados, inclusive você, recebem Ender Lock, que bloqueia teleportes, mobilidade dimensional e qualquer outra forma de fuga. Enquanto estiver na arena, você tem Força I e Resistência I. A arena dura 5min, ou até você usar a habilidade de novo, morrer ou sair do jogo; no fim, todos voltam para onde estavam. Qualquer dano durante a canalização a interrompe, com 1min de recarga. Recarga: 15min depois que a arena acaba."
+}

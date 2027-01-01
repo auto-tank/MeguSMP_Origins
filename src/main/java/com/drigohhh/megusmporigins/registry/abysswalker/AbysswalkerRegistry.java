@@ -43,7 +43,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
-// Registros do Abysswalker (Riftwalk, Abyss Veil, Rift Anchor, The Hollow e Void Key)
+// Registros do Abysswalker (Riftwalk, Abyss Veil, Rift Anchor, The Hollow e Void Key; no Evoluído, o Abyssal Invitation e
+// o Hollow Break)
 public class AbysswalkerRegistry {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, MeguSMPOrigins.MODID);
@@ -57,6 +58,12 @@ public class AbysswalkerRegistry {
     public static final DeferredHolder<Attribute, Attribute> ABYSSWALKER = ATTRIBUTES.register(
             "abysswalker",
             () -> new RangedAttribute("attribute.megusmp_origins.abysswalker", 0.0, 0.0, 1.0).setSyncable(true)
+    );
+
+    // 1 = Abysswalker Evoluído (o power escondido abysswalker/evoluido): o Abyssal Invitation e o Hollow Break conferem
+    public static final DeferredHolder<Attribute, Attribute> ABYSSWALKER_EVOLVED = ATTRIBUTES.register(
+            "abysswalker_evolved",
+            () -> new RangedAttribute("attribute.megusmp_origins.abysswalker_evolved", 0.0, 0.0, 1.0).setSyncable(true)
     );
 
     // Combustível do Abyss Veil, em ticks (até 30s). O valor base é a reserva: fica salvo com o jogador e chega ao
@@ -82,6 +89,17 @@ public class AbysswalkerRegistry {
     public static final DeferredHolder<MobEffect, MobEffect> ABYSS_VEIL = EFFECTS.register(
             "abyss_veil",
             () -> new MobEffect(MobEffectCategory.NEUTRAL, 0x8C3FD9) {
+                @Override
+                public void fillEffectCures(Set<EffectCure> cures, MobEffectInstance effectInstance) {
+                }
+            }
+    );
+
+    // Quem está preso na arena do Hollow Break (ver EnderLock). Dura o tempo que falta da arena, então o relógio do efeito
+    // é o relógio dela. Só o HollowBreak tira: leite não cura.
+    public static final DeferredHolder<MobEffect, MobEffect> ENDER_LOCK = EFFECTS.register(
+            "ender_lock",
+            () -> new MobEffect(MobEffectCategory.HARMFUL, 0x5B1FA8) {
                 @Override
                 public void fillEffectCures(Set<EffectCure> cures, MobEffectInstance effectInstance) {
                 }
@@ -150,6 +168,9 @@ public class AbysswalkerRegistry {
     public static final Supplier<AttachmentType<Long>> RIFTWALK_COOLDOWN_END = cooldownEnd("riftwalk_cooldown_end");
     public static final Supplier<AttachmentType<Long>> RIFT_ANCHOR_COOLDOWN_END = cooldownEnd("rift_anchor_cooldown_end");
     public static final Supplier<AttachmentType<Long>> ABYSS_VEIL_COOLDOWN_END = cooldownEnd("abyss_veil_cooldown_end");
+    public static final Supplier<AttachmentType<Long>> HOLLOW_BREAK_COOLDOWN_END = cooldownEnd("hollow_break_cooldown_end");
+    // Este guarda o uso, e não o fim: a recarga é sempre a mesma
+    public static final Supplier<AttachmentType<Long>> ABYSSAL_INVITATION_USED = cooldownEnd("abyssal_invitation_used");
 
     private static Supplier<AttachmentType<Long>> cooldownEnd(String name) {
         return ATTACHMENTS.register(name,
@@ -176,6 +197,7 @@ public class AbysswalkerRegistry {
 
     private static void onAttributeModification(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, ABYSSWALKER);
+        event.add(EntityType.PLAYER, ABYSSWALKER_EVOLVED);
         event.add(EntityType.PLAYER, VEIL_FUEL);
         event.add(EntityType.PLAYER, HEAD_PERCH);
     }

@@ -502,6 +502,18 @@ public final class ClockworkBody {
         }
     }
 
+    // A estátua foi levada para outro lugar (o fim do Hollow Break a devolve com o dono): anota onde ela está agora
+    public static void onStatueMoved(PinocchioStatueEntity statue) {
+        MinecraftServer server = statue.getServer();
+        UUID owner = statue.getOwnerUUID();
+        Record record = server == null || owner == null ? null : HeartRecords.get(server).get(owner);
+        if (record != null && record.heartForm && statue.getUUID().equals(record.statue)) {
+            record.statueDimension = statue.level().dimension();
+            record.statuePosition = statue.position();
+            HeartRecords.get(server).setDirty();
+        }
+    }
+
     // A estátua caiu no vazio ou levou /kill: o dono morre de vez no próximo tick em que estiver online
     public static void onStatueLost(PinocchioStatueEntity statue) {
         MinecraftServer server = statue.getServer();

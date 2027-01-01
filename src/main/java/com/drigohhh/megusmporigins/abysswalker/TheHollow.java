@@ -22,6 +22,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -65,6 +66,8 @@ import java.util.UUID;
 // - de dentro do cubo só se sai para o Overworld ou para a Pocket Dimension (spells, itens, portais e mods para outras
 //   dimensões são cancelados);
 //   o portal do Ponto Zero ainda devolve a quem veio do Nether ou do End, e comandos de OP continuam livres.
+// Bem longe do cubo, na mesma dimensão, ficam as arenas do Hollow Break (HollowArena): as regras do cubo não valem
+// nelas, que têm as próprias.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class TheHollow {
     public static final ResourceKey<Level> LEVEL =
@@ -138,6 +141,10 @@ public final class TheHollow {
             MeguSMPOrigins.LOGGER.error("[MeguSMP Origins] Dimensão {} não carregou: confira os JSONs de dimension/dimension_type", LEVEL.location());
             return;
         }
+        // Troca a border por uma que também aceita as arenas do Hollow Break (ver HollowBorder)
+        HollowBorder border = new HollowBorder();
+        border.setAbsoluteMaxSize(server.getAbsoluteMaxWorldSize());
+        hollow.worldBorder = border;
         applyBorder(hollow);
         // O vanilla repassa toda mudança da border do Overworld (/worldborder) para as outras dimensões; este listener
         // vem depois do repasse e devolve a border do The Hollow ao tamanho dela
@@ -155,9 +162,12 @@ public final class TheHollow {
         border.setWarningTime(0);
     }
 
-    // O vanilla manda para o cliente sempre a border do Overworld; quem está no The Hollow precisa receber a dele
-    private static void sendBorder(ServerPlayer player) {
-        player.connection.send(new ClientboundInitializeBorderPacket(player.serverLevel().getWorldBorder()));
+    // O vanilla manda para o cliente sempre a border do Overworld; quem está no The Hollow precisa receber a dele: a do
+    // cubo ou, numa arena do Hollow Break, uma em volta dela
+    static void sendBorder(ServerPlayer player) {
+        WorldBorder border = HollowArena.isIn(player) ? HollowArena.clientBorder(player.getX())
+                : player.serverLevel().getWorldBorder();
+        player.connection.send(new ClientboundInitializeBorderPacket(border));
     }
 
     private static void buildFloorOnce(ServerLevel hollow) {
@@ -217,7 +227,9 @@ public final class TheHollow {
     // com a border atrás, ele não teria para onde sair
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !isHollow(player.level()) || player.isSpectator()) {
+        // Nas arenas quem o segura é o HollowBreak
+        if (!(event.getEntity() instanceof ServerPlayer player) || !isHollow(player.level()) || player.isSpectator()
+                || HollowArena.isIn(player)) {
             return;
         }
         Visit visit = visit(player);
@@ -257,7 +269,7 @@ public final class TheHollow {
         if (event.isCanceled() || event instanceof EntityTeleportEvent.TeleportCommand
                 || event instanceof EntityTeleportEvent.SpreadPlayersCommand
                 || !(event.getEntity() instanceof ServerPlayer player) || !isHollow(player.level())
-                || player.isSpectator()) {
+                || player.isSpectator() || HollowArena.isIn(player)) {
             return;
         }
         Vec3 target = clampInside(player, event.getTargetX(), event.getTargetY(), event.getTargetZ());
@@ -334,9 +346,9 @@ public final class TheHollow {
     // portal do Ponto Zero (que devolve ao ponto de retorno, mesmo no Nether ou no End) e por comandos de OP
     @SubscribeEvent
     public static void onLeave(EntityTravelToDimensionEvent event) {
-        if (event.isCanceled() || ownTravel || !(event.getEntity() instanceof ServerPlayer player)
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player) || isFreeTravel(player.server)
                 || !isHollow(player.level()) || event.getDimension() == Level.OVERWORLD || event.getDimension() == LEVEL
-                || event.getDimension() == POCKET_DIMENSION || player.server.getTickCount() <= commandFreeUntil) {
+                || event.getDimension() == POCKET_DIMENSION) {
             return;
         }
         event.setCanceled(true);
@@ -347,6 +359,11 @@ public final class TheHollow {
             player.displayClientMessage(Component.literal("Do The Hollow só se sai para o Overworld.")
                     .withStyle(ChatFormatting.DARK_PURPLE), true);
         }
+    }
+
+    // A viagem de agora é do próprio mod (leaveFreely) ou de um comando de OP: nada a prende (nem o Ender Lock)
+    static boolean isFreeTravel(MinecraftServer server) {
+        return ownTravel || server.getTickCount() <= commandFreeUntil;
     }
 
     // Viagem que não é bloqueada mesmo saindo do cubo: a do próprio Hollow e as forçadas de outras mecânicas do mod,
@@ -442,7 +459,7 @@ public final class TheHollow {
     }
 
     // De volta ao ponto de retorno ou, se ele não servir (ver canReturnTo), ao spawn do Overworld: sempre há uma saída
-    private static void sendBack(ServerPlayer player) {
+    static void sendBack(ServerPlayer player) {
         MinecraftServer server = player.server;
         ReturnPoint point = player.getExistingData(AbysswalkerRegistry.RETURN_POINT)
                 .filter(saved -> canReturnTo(server, saved)).orElse(null);
@@ -460,10 +477,12 @@ public final class TheHollow {
     // bloco naquela coluna: quem saiu caindo ou voando sobre o void voltaria só para morrer nele
     private static boolean canReturnTo(MinecraftServer server, ReturnPoint point) {
         ServerLevel level = isReturnDimension(point.dimension()) ? server.getLevel(point.dimension()) : null;
-        if (level == null) {
-            return false;
-        }
-        BlockPos pos = BlockPos.containing(point.position());
+        return level != null && hasGroundBelow(level, point.position());
+    }
+
+    // Dentro do mundo e com algum bloco naquela coluna (carrega o chunk)
+    static boolean hasGroundBelow(ServerLevel level, Vec3 position) {
+        BlockPos pos = BlockPos.containing(position);
         if (pos.getY() < level.getMinBuildHeight() || !level.getWorldBorder().isWithinBounds(pos)) {
             return false;
         }
@@ -488,7 +507,7 @@ public final class TheHollow {
 
     // Teleporte com partículas e som nas duas pontas. A recarga de portal do vanilla evita que o jogador
     // seja mandado de volta logo de cara se chegar encostado num portal.
-    private static void travel(ServerPlayer player, ServerLevel target, Vec3 destination, float yRot, float xRot) {
+    static void travel(ServerPlayer player, ServerLevel target, Vec3 destination, float yRot, float xRot) {
         ServerLevel from = player.serverLevel();
         Vec3 departure = player.position();
         leaveFreely(() -> player.teleportTo(target, destination.x, destination.y, destination.z, yRot, xRot));
@@ -505,30 +524,30 @@ public final class TheHollow {
         travelEffects(target, destination, 0.8f);
     }
 
-    private static void travelEffects(ServerLevel level, Vec3 pos, float pitch) {
+    static void travelEffects(ServerLevel level, Vec3 pos, float pitch) {
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.x, pos.y + 1.0, pos.z, 30, 0.3, 0.6, 0.3, 0.1);
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, pitch);
     }
 
-    // A posição exata, se couber; senão o bloco de cima, e o de cima, até achar onde o jogador (em pé) caiba sem
+    // A posição exata, se couber; senão o bloco de cima, e o de cima, até achar onde o jogador (ou o mob, em pé) caiba sem
     // ficar dentro de blocos, de lava ou de fogo. No Nether a busca para no teto de bedrock (a não ser que ele já
     // estivesse em cima dele), para não o deixar preso lá em cima: aí procura para baixo, em cima de algum bloco. Se a
     // coluna inteira estiver tomada, vai para o topo dela.
-    private static Vec3 findSafeSpot(ServerLevel level, ServerPlayer player, Vec3 position) {
-        AABB body = player.getDimensions(Pose.STANDING).makeBoundingBox(position);
+    static Vec3 findSafeSpot(ServerLevel level, Entity traveler, Vec3 position) {
+        AABB body = traveler.getDimensions(Pose.STANDING).makeBoundingBox(position);
         loadChunks(level, body);
         int roof = level.getMinBuildHeight() + level.getLogicalHeight();
         boolean underRoof = level.dimensionType().hasCeiling() && position.y < roof;
         double top = (underRoof ? roof : level.getMaxBuildHeight()) - body.getYsize();
         for (double y = position.y; y <= top; y = Math.floor(y) + 1) {
-            if (isSafe(level, player, body.move(0, y - position.y, 0))) {
+            if (isSafe(level, traveler, body.move(0, y - position.y, 0))) {
                 return new Vec3(position.x, y, position.z);
             }
         }
         if (underRoof) {
             for (double y = Math.floor(position.y) - 1; y > level.getMinBuildHeight(); y--) {
                 AABB box = body.move(0, y - position.y, 0);
-                if (isSafe(level, player, box) && !level.noBlockCollision(player, box.move(0, -1, 0))) {
+                if (isSafe(level, traveler, box) && !level.noBlockCollision(traveler, box.move(0, -1, 0))) {
                     return new Vec3(position.x, y, position.z);
                 }
             }
@@ -537,8 +556,8 @@ public final class TheHollow {
         return new Vec3(position.x, surface.getY(), position.z);
     }
 
-    private static boolean isSafe(ServerLevel level, ServerPlayer player, AABB box) {
-        return level.noCollision(player, box) && level.getBlockStatesIfLoaded(box)
+    private static boolean isSafe(ServerLevel level, Entity traveler, AABB box) {
+        return level.noCollision(traveler, box) && level.getBlockStatesIfLoaded(box)
                 .noneMatch(state -> state.getFluidState().is(FluidTags.LAVA) || state.is(BlockTags.FIRE));
     }
 

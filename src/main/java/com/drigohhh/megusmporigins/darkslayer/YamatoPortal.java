@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.darkslayer;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.abysswalker.EnderLock;
 import com.drigohhh.megusmporigins.abysswalker.TheHollow;
 import com.drigohhh.megusmporigins.entity.darkslayer.YamatoPortalEntity;
 import com.drigohhh.megusmporigins.network.YamatoPortalMenuPayload;
@@ -181,9 +182,9 @@ public final class YamatoPortal {
     }
 
     // Quem está numa psicose ou na Repatriação não usa nem atravessa o portal, para lugar nenhum: essas viagens têm a
-    // volta delas (o corpo, o inventário guardado)
+    // volta delas (o corpo, o inventário guardado). Nem quem está preso na arena do Hollow Break (EnderLock)
     public static boolean sealed(ServerPlayer player) {
-        return Psychosis.hasTrip(player) || Repatriation.isRepatriating(player);
+        return Psychosis.hasTrip(player) || Repatriation.isRepatriating(player) || EnderLock.isLocked(player);
     }
 
     // Ele pode ir para esse destino agora (nunca durante uma psicose ou a Repatriação)
@@ -295,11 +296,11 @@ public final class YamatoPortal {
         player.displayClientMessage(Component.translatable(message).withStyle(ChatFormatting.GRAY), true);
     }
 
-    // O jogador, se o portal pode levar até ele agora (no jogo, vivo e fora do modo espectador)
+    // O jogador, se o portal pode levar até ele agora (no jogo, vivo, fora do modo espectador e da arena do Hollow Break)
     @Nullable
     private static ServerPlayer reachable(MinecraftServer server, UUID id) {
         ServerPlayer target = server.getPlayerList().getPlayer(id);
-        return target == null || !target.isAlive() || target.isSpectator() ? null : target;
+        return target == null || !target.isAlive() || target.isSpectator() || EnderLock.isLocked(target) ? null : target;
     }
 
     private static void channel(ServerPlayer player, Channel channel, Component name) {
@@ -548,7 +549,7 @@ public final class YamatoPortal {
     // A até NEAR_RADIUS blocos do jogador, com chão embaixo: de preferência à vista dele (não do outro lado de uma parede) e
     // a uns 2,5 blocos. As alturas partem da dele, para servir também em lajes e tapetes. Sem lugar (voando, num túnel
     // apertado), onde ele mesmo está, que sempre cabe um jogador.
-    private static Vec3 findNearPlayer(ServerPlayer target) {
+    public static Vec3 findNearPlayer(ServerPlayer target) {
         ServerLevel level = target.serverLevel();
         Vec3 center = target.position();
         int radius = (int) NEAR_RADIUS;

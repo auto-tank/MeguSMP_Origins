@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:chorus_fruit",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_abyssal_invitation"
+  },
+  "name": "Abyssal Invitation",
+  "description": "\"O vazio não conhece distância, só a vontade de quem atende ao chamado.\" Aperte para abrir o menu: escolha qualquer jogador do servidor, escolha Ir (você vai até ele) ou Chamar (ele vem até você) e envie o convite. O jogador recebe o pedido no chat e tem 30s para aceitar ou recusar. Aceito, a conexão é canalizada por 5s e quem viaja aparece ao lado do outro, em qualquer dimensão, deixando para trás uma fenda aberta por 5s que leva ao mesmo lugar. Não funciona se um dos dois estiver em combate, e entrar em combate no meio desfaz a conexão. Recarga: 5min, só depois de um transporte que deu certo; recusar ou deixar o pedido vencer não gasta nada."
+}

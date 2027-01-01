@@ -30,6 +30,10 @@ public final class VoidKeyCrafting {
         return player.getAttributeValue(AbysswalkerRegistry.ABYSSWALKER) > 0;
     }
 
+    public static boolean isEvolved(Player player) {
+        return player.getAttributeValue(AbysswalkerRegistry.ABYSSWALKER_EVOLVED) > 0;
+    }
+
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || isAbysswalker(player)) {

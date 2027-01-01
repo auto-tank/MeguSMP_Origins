@@ -63,7 +63,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class CombatLogRestore {
     // O corpo do mod Corpse (pelo nome da entidade, sem depender do mod)
-    private static final ResourceLocation CORPSE = ResourceLocation.fromNamespaceAndPath("corpse", "corpse");
+    public static final ResourceLocation CORPSE = ResourceLocation.fromNamespaceAndPath("corpse", "corpse");
     // Tempo para as entidades do chunk do corpo carregarem antes de desistir
     private static final int FIND_TICKS = 5 * 20;
     // Diferença máxima entre a hora anotada na morte no void e a do histórico do Corpse (ele anota logo depois)
@@ -111,6 +111,20 @@ public final class CombatLogRestore {
         if (dyingCorpse != null) {
             records(player.server).add(player.getUUID(), dyingCorpse);
             dyingCorpse = null;
+        }
+    }
+
+    // Um corpo foi levado para outro lugar (o fim do Hollow Break o devolve com o dono): se era de um combat log, anota
+    // onde ele está agora, para o restore ainda o achar
+    public static void onCorpseMoved(MinecraftServer server, Entity entity) {
+        Records records = records(server);
+        for (List<Corpse> corpses : records.byPlayer.values()) {
+            for (int i = 0; i < corpses.size(); i++) {
+                if (corpses.get(i).id().equals(entity.getUUID())) {
+                    corpses.set(i, new Corpse(entity.getUUID(), entity.level().dimension(), entity.blockPosition()));
+                    records.setDirty();
+                }
+            }
         }
     }
 

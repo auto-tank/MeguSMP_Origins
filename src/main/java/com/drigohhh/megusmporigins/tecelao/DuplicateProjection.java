@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.tecelao;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.abysswalker.EnderLock;
 import com.drigohhh.megusmporigins.entity.tecelao.IllusionCloneEntity;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.tecelao.TecelaoRegistry;
@@ -81,7 +82,8 @@ public final class DuplicateProjection {
     private static void cast(ServerPlayer player) {
         Projection projection = ACTIVE.get(player.getUUID());
         if (projection != null) {
-            if (!projection.swapped && SkillKeyPayload.presses(player) > projection.pressesAtCast) {
+            // O Ender Lock do Abysswalker prende o jogador onde está: a duplicata fica, sem a troca
+            if (!projection.swapped && SkillKeyPayload.presses(player) > projection.pressesAtCast && !EnderLock.refuse(player)) {
                 swap(player, projection);
             }
             return;

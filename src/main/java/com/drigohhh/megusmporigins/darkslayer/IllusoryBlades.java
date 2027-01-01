@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.darkslayer;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.abysswalker.EnderLock;
 import com.drigohhh.megusmporigins.entity.darkslayer.BladeRingEntity;
 import com.drigohhh.megusmporigins.entity.darkslayer.IllusoryBladeEntity;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
@@ -231,6 +232,10 @@ public final class IllusoryBlades {
     // O teleporte: para 1 bloco do alvo, do lado de onde o Dark Slayer vem (ou o primeiro lado livre em volta dele),
     // olhando para ele
     private static void teleportToMark(ServerPlayer player, Mark mark) {
+        // O Ender Lock do Abysswalker não deixa ninguém se teleportar
+        if (EnderLock.refuse(player)) {
+            return;
+        }
         LivingEntity target = mark.target;
         if (player.distanceTo(target) > TELEPORT_MAX_DISTANCE) {
             player.displayClientMessage(Component.translatable("message.megusmp_origins.illusory_blade.too_far")

@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.pinoquio;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.abysswalker.HollowBreak;
 import com.drigohhh.megusmporigins.util.SafeSlots;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -128,7 +129,8 @@ public final class ClockworkRules {
 
     @SubscribeEvent
     public static void onTravel(EntityTravelToDimensionEvent event) {
-        if (event.getEntity() instanceof Player player && ClockworkBody.isPetrified(player)) {
+        // O fim do Hollow Break devolve todo mundo de onde veio, até as estátuas
+        if (event.getEntity() instanceof Player player && ClockworkBody.isPetrified(player) && !HollowBreak.isReturning()) {
             event.setCanceled(true);
         }
     }
