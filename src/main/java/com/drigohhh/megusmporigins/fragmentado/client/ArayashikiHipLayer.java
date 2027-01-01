@@ -20,7 +20,8 @@ import net.minecraft.world.item.component.CustomModelData;
 import javax.annotation.Nullable;
 
 // A Arayashiki no lado esquerdo da cintura do Fragmentado Evoluído (como a Yamato e a Espada da Inveja), para todo mundo
-// ver, só num corpo tomado pela Errante: o cabo para a frente e para cima, a bainha para trás e para baixo.
+// ver: o cabo para a frente e para cima, a bainha para trás e para baixo. Aparece num corpo tomado pela Errante e também
+// na forma espectral (aí sempre na bainha, translúcida junto com ele, ver SpectralFormClient).
 // - guardada (no espaço exclusivo): a katana inteira na bainha;
 // - desembainhada (a lâmina na mão): só a bainha vazia (o modelo arayashiki_scabbard, pelo custom_model_data 1);
 // - selada na mão: nada (ela inteira está na mão).
@@ -29,10 +30,11 @@ public class ArayashikiHipLayer extends RenderLayer<AbstractClientPlayer, Player
     private static final float HIP_X = 0.34f;
     private static final float HIP_Y = 0.62f;
     private static final float HIP_Z = 0.0f;
-    private static final float TILT = 25.0f;
-    private static final float SCALE = 1.1f;
-    // A cintura passa pela bainha logo depois da tsuba (a um quarto do modelo, a partir do cabo)
-    private static final float GRIP_SHIFT = 0.27f;
+    // A inclinação na boca da bainha, em graus: a curva já leva a ponta mais para baixo, sem encostar no chão
+    private static final float TILT = 14.0f;
+    private static final float SCALE = 0.8f;
+    // A cintura passa pela bainha logo depois da tsuba, na amarração vermelha (o modelo vai de y -11 a 28)
+    private static final float GRIP_SHIFT = 0.42f;
 
     private final ItemRenderer itemRenderer;
     @Nullable
@@ -50,7 +52,7 @@ public class ArayashikiHipLayer extends RenderLayer<AbstractClientPlayer, Player
     public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, AbstractClientPlayer player,
                        float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw,
                        float headPitch) {
-        if (player.isInvisible() || player.isSpectator() || !Arayashiki.inBody(player)) {
+        if (player.isInvisible() || player.isSpectator() || !Arayashiki.isEvolved(player)) {
             return;
         }
         ItemStack shown;
