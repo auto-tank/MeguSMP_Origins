@@ -55,7 +55,8 @@ public final class TricksterShadowClient {
     }
 
     // Os outros jogadores não veem nada; o próprio invisível em terceira pessoa fica como na Invisibilidade vanilla.
-    // A duplicata da Projeção de Duplicatas (que é desenhada como um jogador com o mesmo UUID) continua visível.
+    // Só some o jogador de verdade (o que está na lista de jogadores do mundo): a duplicata da Projeção de Duplicatas e
+    // o corpo caído do mod Corpse, que são desenhados como um jogador com o mesmo UUID, continuam visíveis.
     @SubscribeEvent
     public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
         if (!TricksterShadowState.anyHidden()) {
@@ -65,7 +66,7 @@ public final class TricksterShadowClient {
         if (player instanceof CloneDummyPlayer || player == Minecraft.getInstance().player) {
             return;
         }
-        if (TricksterShadowState.isHidden(player.getUUID())) {
+        if (TricksterShadowState.isHidden(player.getUUID()) && player.level().getPlayerByUUID(player.getUUID()) == player) {
             event.setCanceled(true);
         }
     }
