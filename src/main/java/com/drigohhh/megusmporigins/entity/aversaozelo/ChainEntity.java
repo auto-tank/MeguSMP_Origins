@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.entity.aversaozelo;
 
 import com.drigohhh.megusmporigins.aversaozelo.AversionZeal;
+import com.drigohhh.megusmporigins.aversaozelo.Parasitism;
 import com.drigohhh.megusmporigins.aversaozelo.StoredHearts;
 import com.drigohhh.megusmporigins.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.megusmporigins.util.Fling;
@@ -423,9 +424,10 @@ public class ChainEntity extends Entity {
         ServerLevel serverLevel = (ServerLevel) level();
         float missing = receptor.getMaxHealth() - receptor.getHealth();
         if (missing > EPSILON) {
-            // Só gasta o que falta curar (2 guardados por coração curado)
-            double spend = StoredHearts.spend(owner, Math.min(TRANSFER, missing * 2.0));
-            receptor.heal((float) (spend / 2.0));
+            // Só gasta o que falta curar (2 guardados por coração curado; no Evoluído, 1 por coração)
+            double ratio = Parasitism.isEvolved(owner) ? 1.0 : 2.0;
+            double spend = StoredHearts.spend(owner, Math.min(TRANSFER, missing * ratio));
+            receptor.heal((float) (spend / ratio));
             serverLevel.sendParticles(ParticleTypes.HEART, receptor.getX(), receptor.getY(1.0) + 0.3, receptor.getZ(),
                     1, 0.3, 0.2, 0.3, 0.0);
             level().playSound(null, receptor.getX(), receptor.getY(), receptor.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME,

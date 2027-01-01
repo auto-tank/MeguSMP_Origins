@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:fermented_spider_eye",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_parasitism"
+  },
+  "name": "Parasitismo",
+  "description": "\"A Apatia não quer nada, e por isso entra em qualquer um.\" Lança um pedaço da Apatia no jogador que você mira (até 32 blocos), que o persegue por até 6s. Quem tem a origem Aversão e Zelo nunca é parasitado. Até 3 parasitados ao mesmo tempo. Os sintomas começam de 10 a 30s depois e pioram a cada 1min30-2min. Fase 1: Fraqueza I, fome mais rápida (x1,2) e tosse. Fase 2: Fraqueza II, fome x1,5, alucinações, e ele passa uma variante mais fraca a quem encostar nele num golpe ou ficar a até 5 blocos por 5s (todos, até os aliados); o dano que ele toma enche os seus corações roubados (a variante, pela metade). Fase 3, até ser curado: Fraqueza III, fome x1,7, mais tosse, cura pela metade, 1/5 da vida máxima a menos, chance de levar 1,5 coração que atravessa a armadura, e ele não reconhece mais ninguém (os nomes somem e as skins se embaralham). Você vê os parasitados brilhando através das paredes e a lista deles no canto da tela. Cura: comer uma maçã dourada e uma cenoura dourada, uma até 10s depois da outra. Recarga: 45s."
+}

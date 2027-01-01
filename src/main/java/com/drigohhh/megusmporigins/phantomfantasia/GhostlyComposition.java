@@ -16,6 +16,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -26,11 +27,13 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -61,7 +64,8 @@ import java.util.UUID;
 // - a vida dele é a do espírito (atributo megusmp_origins:spirit_health, barra azul em SpiritBarHud), não os corações vanilla,
 //   que ficam sempre cheios na forma fantasmagórica. Só um golpe com uma arma com Julgamento o atinge: ele fica tangível
 //   por 5s (renovados a cada golpe), e nesse tempo qualquer dano e os mobs o alcançam (SpectralForm.isUntouchable),
-//   sempre na barra do espírito, e ele não flutua. Num corpo, o Julgamento fere o corpo (normal) e o espírito igual.
+//   sempre na barra do espírito, e ele não flutua. Num corpo, o Julgamento fere o corpo (normal) e o espírito igual,
+//   os dois protegidos pela armadura que o corpo veste e pelo efeito Resistência.
 // - depois de 10s sem dano no espírito, ele recupera meio coração a cada 5s. Zerado, ele morre de verdade e direto,
 //   sem passar pelo estado de caído do PlayerRevive (ver spiritDeath).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
@@ -178,9 +182,37 @@ public final class GhostlyComposition {
             // (soma Muga, 1 por nível)
             Arayashiki.onSmiteHit(player, smiteLevel(player, source));
         } else if (smite) {
-            // Num corpo: o corpo leva o golpe normalmente e o espírito, o mesmo tanto (com a invencibilidade dele)
-            hurtSpirit(player, source, afterInvulnerability(player, source, event.getAmount()));
+            // Num corpo: o corpo leva o golpe normalmente e o espírito, o mesmo tanto depois da armadura e da
+            // Resistência do corpo (com a invencibilidade dele)
+            hurtSpirit(player, source, afterInvulnerability(player, source, afterBodyArmor(player, source, event.getAmount())));
         }
+    }
+
+    // A proteção do corpo protege o espírito também: os pontos de armadura e a resistência dela, o efeito Resistência
+    // e os encantamentos de Proteção das peças, com as mesmas contas e na mesma ordem do vanilla
+    // (LivingEntity.getDamageAfterArmorAbsorb e getDamageAfterMagicAbsorb; o valor deste evento vem antes delas)
+    private static float afterBodyArmor(ServerPlayer player, DamageSource source, float amount) {
+        if (amount <= 0) {
+            return amount;
+        }
+        float reduced = amount;
+        if (!source.is(DamageTypeTags.BYPASSES_ARMOR)) {
+            reduced = CombatRules.getDamageAfterAbsorb(player, reduced, source, player.getArmorValue(),
+                    (float) player.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+        }
+        MobEffectInstance resistance = player.getEffect(MobEffects.DAMAGE_RESISTANCE);
+        if (resistance != null && !source.is(DamageTypeTags.BYPASSES_RESISTANCE)) {
+            // 20% a menos por nível, como no vanilla
+            int blocked = (resistance.getAmplifier() + 1) * 5;
+            reduced = Math.max(reduced * (25 - blocked) / 25.0f, 0.0f);
+        }
+        if (reduced > 0 && !source.is(DamageTypeTags.BYPASSES_ENCHANTMENTS)) {
+            float protection = EnchantmentHelper.getDamageProtection(player.serverLevel(), player, source);
+            if (protection > 0) {
+                reduced = CombatRules.getDamageAfterMagicAbsorb(reduced, protection);
+            }
+        }
+        return reduced;
     }
 
     // A invencibilidade de meio segundo depois de um dano no espírito, como a vanilla. Na forma fantasmagórica o dano

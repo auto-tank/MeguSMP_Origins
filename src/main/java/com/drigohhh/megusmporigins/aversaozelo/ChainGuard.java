@@ -40,6 +40,8 @@ import java.util.UUID;
 public final class ChainGuard {
     private static final int GUARD_TICKS = 2 * 20;
     private static final int COOLDOWN_TICKS = 30 * 20;
+    // No Evoluído (a Apatia), a proteção volta mais rápido
+    private static final int EVOLVED_COOLDOWN_TICKS = 20 * 20;
     private static final int RESISTANCE_AMPLIFIER = 2;
 
     private static final ResourceLocation SPEED_ID = id("chain_guard_speed");
@@ -68,10 +70,14 @@ public final class ChainGuard {
         }
         long now = player.level().getGameTime();
         long used = player.getData(AversaoZeloRegistry.GUARD_USED);
-        if (used != 0L && now < used + COOLDOWN_TICKS) {
+        if (used != 0L && now < used + cooldown(player)) {
             return;
         }
         activate(player, now);
+    }
+
+    private static int cooldown(ServerPlayer player) {
+        return Parasitism.isEvolved(player) ? EVOLVED_COOLDOWN_TICKS : COOLDOWN_TICKS;
     }
 
     private static void activate(ServerPlayer player, long now) {
@@ -121,9 +127,10 @@ public final class ChainGuard {
             guardEnd = null;
         }
         long used = player.getData(AversaoZeloRegistry.GUARD_USED);
+        int cooldown = cooldown(player);
         SkillClocks.sync(player, SkillClock.CHAIN_GUARD, AversionZeal.isAversaoZelo(player),
                 guardEnd == null ? 0L : guardEnd, GUARD_TICKS, 0L, 0,
-                used == 0L ? 0L : used + COOLDOWN_TICKS, COOLDOWN_TICKS - GUARD_TICKS);
+                used == 0L ? 0L : used + cooldown, cooldown - GUARD_TICKS);
     }
 
     @SubscribeEvent

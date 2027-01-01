@@ -22,6 +22,8 @@ public enum SkillClock {
     AVERSION(Items.CHAIN, 1),
     ZEAL(Items.GLISTERING_MELON_SLICE, 2),
     CHAIN_GUARD(Items.CHAINMAIL_CHESTPLATE, 3),
+    // No Evoluído: o Parasitismo (só a recarga; a tecla 4)
+    PARASITISM(Items.FERMENTED_SPIDER_EYE, 4),
     // Clown Town (o presente: só a recarga; a Casca de Ovo: a pose e depois a recarga)
     DELUSIONS_GIFT(Items.CHEST, 1),
     EGGSHELL(Items.EGG, 2),

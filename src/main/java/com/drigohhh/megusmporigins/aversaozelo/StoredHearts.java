@@ -110,6 +110,10 @@ public final class StoredHearts {
         if (!player.isAlive() || player.isSpectator()) {
             return;
         }
+        // Evoluído: enquanto a Apatia estiver em alguém (o Parasitismo), a Aversão não tem sede
+        if (Parasitism.hasActiveInfected(player)) {
+            return;
+        }
         long ticks = player.getData(AversaoZeloRegistry.THIRST_TICKS) + 1;
         player.setData(AversaoZeloRegistry.THIRST_TICKS, ticks);
         if (ticks == THIRST_AFTER_TICKS) {

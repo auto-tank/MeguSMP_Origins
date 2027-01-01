@@ -12,9 +12,19 @@
     {
       "tier": 1,
       "add": [
-        "megusmp_origins:aversao_e_zelo/assimilacao_de_magias"
+        "megusmp_origins:aversao_e_zelo/assimilacao_de_magias",
+        "megusmp_origins:aversao_e_zelo/aversao_evoluida",
+        "megusmp_origins:aversao_e_zelo/zelo_evoluido",
+        "megusmp_origins:aversao_e_zelo/receptor_do_zelo_evoluido",
+        "megusmp_origins:aversao_e_zelo/protecao_de_corrente_evoluida",
+        "megusmp_origins:aversao_e_zelo/parasitismo"
       ],
-      "remove": []
+      "remove": [
+        "megusmp_origins:aversao_e_zelo/aversao",
+        "megusmp_origins:aversao_e_zelo/zelo",
+        "megusmp_origins:aversao_e_zelo/receptor_do_zelo",
+        "megusmp_origins:aversao_e_zelo/protecao_de_corrente"
+      ]
     }
   ],
   "icon": {
