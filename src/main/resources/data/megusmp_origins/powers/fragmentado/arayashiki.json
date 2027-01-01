@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:netherite_sword",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_arayashiki"
+  },
+  "name": "Arayashiki",
+  "description": "\"Uma espada que nunca deveria ser desembainhada.\" A lâmina capaz de fragmentar um ser, guardada num espaço só dela (ao lado da hotbar e no inventário). Só existe num corpo tomado pela Errante: aperte (ou clique no espaço) para sacar ou guardar. Selada, na bainha afiada, ela dá 9 de dano e bloqueia como um escudo. Pode receber encantamentos de espada na bigorna."
+}

@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.phantomfantasia;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.fragmentado.Overload;
 import com.drigohhh.megusmporigins.fragmentado.SpectralForm;
+import com.drigohhh.megusmporigins.registry.fragmentado.FragmentadoRegistry;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.monarca.Spectres;
 import com.drigohhh.megusmporigins.network.DisguisePayload;
@@ -93,7 +94,8 @@ import java.util.function.Predicate;
 //   negar) e ele volta à forma fantasmagórica. Qualquer saída deixa 1 minuto de recarga. Sair do jogo (ou o servidor
 //   desligar ou cair) não tira ele do corpo: o corpo fica guardado nos dados do jogador e, ao entrar de novo, ele
 //   continua no mesmo mob (saveBody); só com o Além do Limite ativo o corpo vira pó, como em qualquer saída.
-// - Num jogador: a disputa espiritual e os 10s no corpo dele (SpiritDuel), com toque ou segurando.
+// - Num jogador: a disputa espiritual e os 10s no corpo dele (SpiritDuel), com toque ou segurando. A Errante do
+//   Fragmentado Evoluído (marca megusmp_origins:fragmentado_evolved) só toma corpos de mobs: os jogadores nem entram na mira.
 // Ele só morre de verdade quando o espírito zera (GhostlyComposition); aí o corpo morre junto.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Poltergeist {
@@ -232,7 +234,7 @@ public final class Poltergeist {
             player.displayClientMessage(Component.literal(skillName(player) + " em recarga (" + (remaining + 19) / 20 + "s)"), true);
             return;
         }
-        LivingEntity target = raycast(player);
+        LivingEntity target = raycast(player, onlyMobs(player));
         if (target == null) {
             player.displayClientMessage(Component.literal("Nenhum corpo ao seu alcance"), true);
             return;
@@ -278,9 +280,15 @@ public final class Poltergeist {
         return last == null || presses > last;
     }
 
+    // O Fragmentado Evoluído não possui mais jogadores (a Errante dele só mira mobs); o Poltergeist continua igual
+    private static boolean onlyMobs(ServerPlayer player) {
+        return ERRANTE.equals(skillName(player))
+                && player.getAttributeValue(FragmentadoRegistry.FRAGMENTADO_EVOLVED) > 0;
+    }
+
     @Nullable
-    private static LivingEntity raycast(ServerPlayer player) {
-        return raycast(player, RANGE, entity -> entity instanceof Mob || entity instanceof Player);
+    private static LivingEntity raycast(ServerPlayer player, boolean onlyMobs) {
+        return raycast(player, RANGE, entity -> entity instanceof Mob || (!onlyMobs && entity instanceof Player));
     }
 
     // A primeira entidade na mira, até range blocos, sem atravessar blocos (também a do Mindless Dungeon)

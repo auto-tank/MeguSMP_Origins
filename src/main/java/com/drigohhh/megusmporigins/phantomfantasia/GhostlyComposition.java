@@ -3,7 +3,9 @@ package com.drigohhh.megusmporigins.phantomfantasia;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.compat.IronsSpellbooksCompat;
 import com.drigohhh.megusmporigins.compat.PlayerReviveCompat;
+import com.drigohhh.megusmporigins.fragmentado.Arayashiki;
 import com.drigohhh.megusmporigins.fragmentado.SpectralForm;
+import com.drigohhh.megusmporigins.registry.fragmentado.FragmentadoRegistry;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -171,6 +173,10 @@ public final class GhostlyComposition {
                 makeTangible(player, "O Julgamento te tornou tangível!");
             }
             hurtSpirit(player, source, afterInvulnerability(player, source, event.getAmount()));
+        } else if (smite && Arayashiki.isUnsheathed(player)) {
+            // A Arayashiki desembainhada (Fragmentado Evoluído): o Julgamento não fere o espírito, mas apaga um pouco dele
+            // (soma Muga, 1 por nível)
+            Arayashiki.onSmiteHit(player, smiteLevel(player, source));
         } else if (smite) {
             // Num corpo: o corpo leva o golpe normalmente e o espírito, o mesmo tanto (com a invencibilidade dele)
             hurtSpirit(player, source, afterInvulnerability(player, source, event.getAmount()));
@@ -202,6 +208,16 @@ public final class GhostlyComposition {
         SPIRIT_HIT_AT.put(id, now);
         LAST_SPIRIT_HIT.put(id, amount);
         return amount;
+    }
+
+    // O nível do Julgamento da arma do golpe (0 = sem)
+    private static int smiteLevel(ServerPlayer player, DamageSource source) {
+        ItemStack weapon = source.getWeaponItem();
+        if (weapon == null || weapon.isEmpty()) {
+            return 0;
+        }
+        return player.level().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolder(Enchantments.SMITE)
+                .map(weapon::getEnchantmentLevel).orElse(0);
     }
 
     // Uma arma com Julgamento (de jogador ou de mob)
@@ -281,6 +297,27 @@ public final class GhostlyComposition {
             }
         }
         DYING.clear();
+    }
+
+    // Apagado (a Muga da Arayashiki chegou a 100 em combate): o espírito zera e ele morre de verdade, com a mensagem de
+    // apagado (e o último adversário, se houver). Pelo tipo de dano do PlayerRevive quando ele está instalado, como a
+    // morte do espírito
+    public static void erase(ServerPlayer player) {
+        setSpirit(player, 0.0);
+        Registry<DamageType> types = player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
+        Holder<DamageType> type = PlayerReviveCompat.bledToDeath(player.level())
+                .<Holder<DamageType>>map(holder -> holder)
+                .orElseGet(() -> types.getHolderOrThrow(FragmentadoRegistry.ERASED));
+        LivingEntity opponent = player.getKillCredit();
+        player.hurt(new DamageSource(type, opponent) {
+            @Override
+            public Component getLocalizedDeathMessage(LivingEntity killed) {
+                Entity attacker = getEntity();
+                return attacker != null
+                        ? Component.translatable("death.attack.megusmp_origins.erased.player", killed.getDisplayName(), attacker.getDisplayName())
+                        : Component.translatable("death.attack.megusmp_origins.erased", killed.getDisplayName());
+            }
+        }, Float.MAX_VALUE);
     }
 
     // A morte de verdade. O PlayerRevive sempre deixa morrer de vez (sem ficar caído nem deixar corpo) quem morre pelo

@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.fragmentado;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.compat.PlayerReviveCompat;
+import com.drigohhh.megusmporigins.item.fragmentado.ArayashikiItem;
 import com.drigohhh.megusmporigins.phantomfantasia.Poltergeist;
 import com.drigohhh.megusmporigins.registry.fragmentado.FragmentadoRegistry;
 import com.drigohhh.megusmporigins.registry.phantomfantasia.PhantomFantasiaRegistry;
@@ -22,6 +23,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 //   morte de verdade dele (a do espírito), e não o corpo dele morrendo no lugar.
 // - Mob: só a morte confirmada (não cancelada por outro mod).
 // LOWEST e recebendo as mortes canceladas: o PlayerRevive cancela a morte antes, com prioridade HIGHEST.
+// No Evoluído, a kill com a Arayashiki não cura: recupera parte da Muga (Arayashiki.onKill). Com outra arma, cura igual.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class SoulMend {
     private static final float PLAYER_HEAL = 6.0f;
@@ -40,12 +42,22 @@ public final class SoulMend {
         if (victim == killer) {
             return;
         }
+        boolean blade = event.getSource().getWeaponItem() != null
+                && event.getSource().getWeaponItem().getItem() instanceof ArayashikiItem;
         if (victim instanceof ServerPlayer player) {
             if (playerFell(player, event.getSource(), event.isCanceled())) {
-                killer.heal(PLAYER_HEAL);
+                if (blade) {
+                    Arayashiki.onKill(killer, true);
+                } else {
+                    killer.heal(PLAYER_HEAL);
+                }
             }
         } else if (victim instanceof Mob && !event.isCanceled()) {
-            killer.heal(MOB_HEAL);
+            if (blade) {
+                Arayashiki.onKill(killer, false);
+            } else {
+                killer.heal(MOB_HEAL);
+            }
         }
     }
 

@@ -52,6 +52,8 @@ public enum SkillClock {
     // Fragmentado e Phantom Fantasia: o Errante e o Poltergeist (o mesmo código, Poltergeist), só a recarga depois de
     // sair de um corpo. O Além do Limite do Fragmentado tem o relógio próprio (OverloadClockHud)
     ERRANTE(Items.PHANTOM_MEMBRANE, 1),
+    // Fragmentado Evoluído: a recarga do Erasing me Erasing you (o clique direito com a Arayashiki desembainhada)
+    ERASING(Items.NETHERITE_SWORD, 3),
     POLTERGEIST(Items.GHAST_TEAR, 1),
     // Inacabado (o Traço de Retorno: os 5s de imunidade e depois o resto dos 30s de recarga; o Fora do Rascunho: os 5s
     // seguros, o vermelho enquanto ele se desfaz e os 20s de recarga ao sair)

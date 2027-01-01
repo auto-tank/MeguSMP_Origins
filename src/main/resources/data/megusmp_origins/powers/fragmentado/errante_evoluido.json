@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:phantom_membrane",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_fragmentado_errante"
+  },
+  "name": "Errante",
+  "description": "\"Um fragmento de alma não descansa: só procura onde se encaixar.\" Só na forma espectral, mirando num mob a até 5 blocos com no máximo 40 de vida máxima. Num mob: depois de 0,5s o Fragmentado entra no corpo dele, sem nenhum comportamento do mob e sem as limitações da forma espectral, usando o próprio inventário. Com um TOQUE na tecla, você fica na versão física: a sua própria aparência, tamanho e velocidade, só com a vida do mob. SEGURANDO a tecla, você vira o mob: a aparência, o tamanho, a vida e a velocidade dele (nunca mais lento que você; o dano e a repulsão das suas mãos continuam os seus); num mob que voa, você flutua como na forma espectral e não leva dano de queda. Mobs aquáticos e as bestas invocadas pelo Monarca não servem de corpo. Nas duas versões, fique o quanto quiser; depois de 10s, aperte de novo para sair e o mob volta vivo. Se o corpo morrer, só o mob morre. Qualquer saída deixa 1 minuto de recarga. Sair do jogo dentro de um mob não te tira dele: ao voltar, você continua no mesmo corpo. Com a lâmina, seu espírito não toma mais o corpo de jogadores: só o de mobs. Não funciona com os seus aliados (time do FTB Teams) nem com os pets deles."
+}

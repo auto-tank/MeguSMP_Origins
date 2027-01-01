@@ -47,7 +47,8 @@ import java.util.List;
 //   puxão). Clicar no espaço na tela do inventário saca ou guarda a lança;
 // - o puxão até a lança cravada: o movimento do jogador é do cliente, então é aqui que ele voa até ela (o servidor só
 //   liga o puxão na lança, ver ThrownIgnidracoEntity);
-// - a forma dracônica (DragonFormLayer) no desenho dos dois tipos de jogador (braço largo e fino).
+// - a forma dracônica (DragonFormLayer) e a Ignidraco nas costas quando guardada (IgnidracoBackLayer) no desenho dos dois
+//   tipos de jogador (braço largo e fino).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
 public final class IgnidracoClient {
     private static final ResourceLocation HUD_LAYER = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "ignidraco_slot");
@@ -75,6 +76,7 @@ public final class IgnidracoClient {
             EntityRenderer<? extends Player> renderer = event.getSkin(skin);
             if (renderer instanceof PlayerRenderer playerRenderer) {
                 playerRenderer.addLayer(new DragonFormLayer(playerRenderer));
+                playerRenderer.addLayer(new IgnidracoBackLayer(playerRenderer, event.getContext().getItemRenderer()));
             }
         }
     }

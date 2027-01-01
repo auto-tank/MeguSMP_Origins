@@ -8,6 +8,24 @@
     "megusmp_origins:imunidade/resistencia_magica",
     "megusmp_origins:ygvar/espaco_do_cristal"
   ],
+  "tier_powers": [
+    {
+      "tier": 1,
+      "add": [
+        "megusmp_origins:fragmentado/evoluido",
+        "megusmp_origins:fragmentado/errante_evoluido",
+        "megusmp_origins:fragmentado/arayashiki",
+        "megusmp_origins:fragmentado/desembainhar",
+        "megusmp_origins:fragmentado/muga",
+        "megusmp_origins:fragmentado/remendo_de_alma_evoluido"
+      ],
+      "remove": [
+        "megusmp_origins:fragmentado/errante",
+        "megusmp_origins:fragmentado/alem_do_limite",
+        "megusmp_origins:fragmentado/remendo_de_alma"
+      ]
+    }
+  ],
   "icon": {
     "id": "minecraft:phantom_membrane"
   },
