@@ -288,6 +288,8 @@
   "attribute.megusmp_origins.corrupted": "Corrompido",
   "attribute.megusmp_origins.corruption": "Corrupção",
   "effect.megusmp_origins.corruption": "Corrupção",
+  "death.attack.megusmp_origins.corruption": "%1$s foi consumido pela Corrupção",
+  "death.attack.megusmp_origins.corruption.player": "%1$s foi consumido pela Corrupção enquanto lutava contra %2$s",
   "message.megusmp_origins.corrupted.warning": "Seu corpo e mente começam a ficar ainda mais instáveis...",
   "message.megusmp_origins.corrupted.warning.short": "Seu corpo e mente ficam instáveis...",
   "message.megusmp_origins.corrupted.final": "Seu corpo começa a se desfazer... Você precisa de um Cristal de Ygvar.",

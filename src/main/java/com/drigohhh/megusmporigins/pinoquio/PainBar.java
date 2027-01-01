@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.pinoquio;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.registry.corrompido.CorrompidoRegistry;
 import com.drigohhh.megusmporigins.registry.pinoquio.PinoquioRegistry;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -36,7 +37,8 @@ import java.util.UUID;
 // - em si mesmo: cada golpe de outro (jogador, mob, flecha...) enche 3%; cada dano que ele mesmo se causa ou que vem
 //   do ambiente (queda, o superaquecimento do Dar Corda...) enche 6%. O superaquecimento conta uma vez só, não a cada
 //   segundo de dano.
-// Fogo e lava não contam (ele é imune), nem a aura da Forma Verdadeira (senão ela se sustentaria sozinha). Só enche com
+// Fogo e lava não contam (ele é imune), nem a aura da Forma Verdadeira (senão ela se sustentaria sozinha), nem o dano
+// da Corrupção perto dos Corrompidos (senão o castigo o ajudaria). Só enche com
 // o corpo funcionando (não petrificado nem coração). Não esvazia sozinha: só o Dar Corda e a Forma Verdadeira gastam.
 // Fica salva com o jogador e passa para o corpo novo.
 // Para testes (staff, OP nível 2): /megusmp_origins_dor <jogadores> mostra a barra e /megusmp_origins_dor <jogadores>
@@ -89,7 +91,8 @@ public final class PainBar {
         }
         float dealt = event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION);
         DamageSource source = event.getSource();
-        if (dealt <= 0.0f || source.is(TrueForm.GUILT) || source.is(DamageTypeTags.IS_FIRE)) {
+        if (dealt <= 0.0f || source.is(TrueForm.GUILT) || source.is(DamageTypeTags.IS_FIRE)
+                || source.is(CorrompidoRegistry.CORRUPTION_DAMAGE)) {
             return;
         }
         if (victim instanceof ServerPlayer self && canFill(self) && firstOverheatHit(self, source)) {

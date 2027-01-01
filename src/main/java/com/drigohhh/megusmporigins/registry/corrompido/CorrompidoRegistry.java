@@ -4,6 +4,10 @@ import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.corrompido.CorruptionEffect;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -49,6 +53,11 @@ public class CorrompidoRegistry {
     // Corrupção: o que o Anjo sente perto de um Corrompido (ícone: o da Escuridão vanilla, ver CorruptedClient)
     public static final DeferredHolder<MobEffect, MobEffect> CORRUPTION_EFFECT = EFFECTS.register("corruption",
             CorruptionEffect::new);
+
+    // O dano da Corrupção nos níveis II e III (data/megusmp_origins/damage_type/corruption.json): atravessa armadura e
+    // não empurra. Não mata (Corrupted.capCorruptionDamage), mas tem mensagem de morte para garantir
+    public static final ResourceKey<DamageType> CORRUPTION_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "corruption"));
 
     // Os cristais do corpo que estão esperando para voltar ao inventário: os da morte (voltam no corpo novo) e os que
     // não couberam ao tentar soltar. Passa para o corpo novo ao morrer

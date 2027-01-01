@@ -8,6 +8,7 @@ import com.drigohhh.megusmporigins.registry.corrompido.CorrompidoRegistry;
 import com.drigohhh.megusmporigins.registry.itens.ItensRegistry;
 import com.drigohhh.megusmporigins.ygvar.YgvarRestriction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -18,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -30,6 +32,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
@@ -69,8 +72,9 @@ import java.util.UUID;
 // - baú, shulker e afins já recusam o cristal para todos (YgvarRestriction).
 //
 // Anjos (as duas raças) e o Pinóquio (base e Evoluído) a 16 blocos de um Corrompido recebem Corrupção (CorruptionEffect)
-// por 10s, renovada a cada
-// segundo. Os Deuses rejeitam os Corrompidos: a Maçã Divina é recusada. O nome deles fica com a cor #6e318f no chat, no
+// por 10s, renovada a cada segundo, num nível que sobe quanto mais perto do Corrompido mais próximo (I de 10 a 16
+// blocos, II de 5 a 10, III a menos de 5; fora do raio, o resto dos 10s fica no I). No II e no III ela também tira meio
+// coração a cada 5s/3s, sem matar. Os Deuses rejeitam os Corrompidos: a Maçã Divina é recusada. O nome deles fica com a cor #6e318f no chat, no
 // Tab e acima da cabeça. Perder a raça por mais de 5s zera a barra (volta cheia se for Corrompido de novo).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Corrupted {
@@ -85,9 +89,16 @@ public final class Corrupted {
     private static final int CONFIRM_MAX_TICKS = 100;
     // Os efeitos dos degraus: renovados a cada segundo, com folga
     private static final int OWN_EFFECT_TICKS = 40;
-    // Corrupção nos Anjos
+    // Corrupção nos Anjos: o raio de cada nível (ao quadrado), quanto dura e o dano dos níveis II e III
     private static final double ANGEL_RADIUS_SQR = 16.0 * 16.0;
+    private static final double LEVEL_TWO_RADIUS_SQR = 10.0 * 10.0;
+    private static final double LEVEL_THREE_RADIUS_SQR = 5.0 * 5.0;
     private static final int CORRUPTION_TICKS = 10 * 20;
+    private static final int LEVEL_TWO_HURT_TICKS = 5 * 20;
+    private static final int LEVEL_THREE_HURT_TICKS = 3 * 20;
+    private static final float CORRUPTION_HURT = 1.0f;
+    // A Corrupção não mata: para com 1 coração
+    private static final float CORRUPTION_MIN_HEALTH = 2.0f;
     // O buff de comer cedo
     private static final int BUFF_MIN_TICKS = 30 * 20;
     private static final int BUFF_MAX_TICKS = 4 * 60 * 20;
@@ -119,6 +130,8 @@ public final class Corrupted {
     // O alerta de comer cedo (gameTime), um mapa para cada lado: o cliente decide sozinho se começa a comer
     private static final Map<UUID, Long> WARNED_SERVER = new HashMap<>();
     private static final Map<UUID, Long> WARNED_CLIENT = new HashMap<>();
+    // O próximo dano da Corrupção de cada Anjo/Pinóquio (gameTime)
+    private static final Map<UUID, Long> NEXT_CORRUPTION_HURT = new HashMap<>();
 
     private Corrupted() {}
 
@@ -179,6 +192,7 @@ public final class Corrupted {
             if (STAGE.remove(id) != null) {
                 clearOwnEffects(player);
             }
+            corruptAngel(player);
             return;
         }
         NO_RACE_TICKS.remove(id);
@@ -205,9 +219,6 @@ public final class Corrupted {
                 player.addEffect(new MobEffectInstance(own.effect(), OWN_EFFECT_TICKS, own.amplifier(), false, false, true));
             }
             whisper(player, stage);
-        }
-        if (!player.isSpectator()) {
-            corruptAngels(player);
         }
     }
 
@@ -398,13 +409,73 @@ public final class Corrupted {
 
     // ===== Corrupção nos Anjos =====
 
-    private static void corruptAngels(ServerPlayer corrupted) {
-        for (ServerPlayer other : corrupted.serverLevel().players()) {
-            if (other != corrupted && (Angels.isAngel(other) || ClockworkBody.isClockwork(other))
-                    && !other.isSpectator() && !other.isCreative()
-                    && other.distanceToSqr(corrupted) <= ANGEL_RADIUS_SQR) {
-                other.addEffect(new MobEffectInstance(CorrompidoRegistry.CORRUPTION_EFFECT, CORRUPTION_TICKS, 0,
-                        false, false, true));
+    // A cada segundo, no Anjo/Pinóquio: o nível vem do Corrompido mais perto (vivo e fora do espectador)
+    private static void corruptAngel(ServerPlayer player) {
+        UUID id = player.getUUID();
+        if (!(Angels.isAngel(player) || ClockworkBody.isClockwork(player)) || player.isSpectator() || player.isCreative()
+                || !player.isAlive()) {
+            NEXT_CORRUPTION_HURT.remove(id);
+            return;
+        }
+        double nearest = Double.MAX_VALUE;
+        for (ServerPlayer other : player.serverLevel().players()) {
+            if (other != player && other.isAlive() && !other.isSpectator() && isCorrupted(other)) {
+                nearest = Math.min(nearest, other.distanceToSqr(player));
+            }
+        }
+        int level = nearest <= LEVEL_THREE_RADIUS_SQR ? 2 : nearest <= LEVEL_TWO_RADIUS_SQR ? 1
+                : nearest <= ANGEL_RADIUS_SQR ? 0 : -1;
+        MobEffectInstance current = player.getEffect(CorrompidoRegistry.CORRUPTION_EFFECT);
+        if (level < 0) {
+            // Saiu do raio: o resto dos 10s fica no nível I, sem dano
+            NEXT_CORRUPTION_HURT.remove(id);
+            if (current != null && current.getAmplifier() > 0) {
+                int left = current.getDuration();
+                player.removeEffect(CorrompidoRegistry.CORRUPTION_EFFECT);
+                player.addEffect(new MobEffectInstance(CorrompidoRegistry.CORRUPTION_EFFECT, left, 0, false, false, true));
+            }
+            return;
+        }
+        // Chegando mais perto, o nível novo substitui o antigo sozinho; se afastando, o antigo sai antes
+        if (current != null && current.getAmplifier() > level) {
+            player.removeEffect(CorrompidoRegistry.CORRUPTION_EFFECT);
+        }
+        player.addEffect(new MobEffectInstance(CorrompidoRegistry.CORRUPTION_EFFECT, CORRUPTION_TICKS, level, false, false, true));
+        hurtByCorruption(player, level);
+    }
+
+    // Meio coração a cada 5s (II) ou 3s (III), o primeiro um intervalo depois de chegar ao nível
+    private static void hurtByCorruption(ServerPlayer player, int level) {
+        UUID id = player.getUUID();
+        if (level < 1) {
+            NEXT_CORRUPTION_HURT.remove(id);
+            return;
+        }
+        long now = player.level().getGameTime();
+        long interval = level >= 2 ? LEVEL_THREE_HURT_TICKS : LEVEL_TWO_HURT_TICKS;
+        Long next = NEXT_CORRUPTION_HURT.get(id);
+        if (next == null || next > now + interval) {
+            NEXT_CORRUPTION_HURT.put(id, now + interval);
+            return;
+        }
+        if (now < next) {
+            return;
+        }
+        NEXT_CORRUPTION_HURT.put(id, now + interval);
+        float amount = Math.min(CORRUPTION_HURT, player.getHealth() - CORRUPTION_MIN_HEALTH);
+        if (amount > 0.0f) {
+            player.hurt(new DamageSource(player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                    .getHolderOrThrow(CorrompidoRegistry.CORRUPTION_DAMAGE)), amount);
+        }
+    }
+
+    // Nem com outro mod aumentando o dano ela mata: o que passaria de 1 coração restante é cortado
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void capCorruptionDamage(LivingDamageEvent.Pre event) {
+        if (event.getSource().is(CorrompidoRegistry.CORRUPTION_DAMAGE)) {
+            float allowed = Math.max(0.0f, event.getEntity().getHealth() - CORRUPTION_MIN_HEALTH);
+            if (event.getNewDamage() > allowed) {
+                event.setNewDamage(allowed);
             }
         }
     }
@@ -472,6 +543,7 @@ public final class Corrupted {
     public static void onClone(PlayerEvent.Clone event) {
         setElapsed(event.getEntity(), elapsed(event.getOriginal()));
         STAGE.remove(event.getEntity().getUUID());
+        NEXT_CORRUPTION_HURT.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
@@ -487,6 +559,7 @@ public final class Corrupted {
         NO_RACE_TICKS.remove(id);
         PAINTED.remove(id);
         WARNED_SERVER.remove(id);
+        NEXT_CORRUPTION_HURT.remove(id);
     }
 
     @SubscribeEvent
@@ -497,5 +570,6 @@ public final class Corrupted {
         PAINTED.clear();
         WARNED_SERVER.clear();
         WARNED_CLIENT.clear();
+        NEXT_CORRUPTION_HURT.clear();
     }
 }

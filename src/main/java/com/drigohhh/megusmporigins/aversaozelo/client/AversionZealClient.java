@@ -38,7 +38,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 //   dourado) e brilhando no escuro: do braço do dono (o direito para a Aversão, o esquerdo para o Zelo, como a linha da
 //   vara de pesca) até a ponta ou até o alvo preso. O Zelo preso no próprio dono e as duas na Proteção de Corrente
 //   (FLAG_GUARD) aparecem enroladas no corpo;
-// - a barra de corações guardados acima da fome (vermelha; pulsando na sede de sangue), com "guardados/limite";
+// - a barra de corações guardados acima da fome (vermelha; pulsando na sede de sangue), com "guardados/limite" à
+//   direita dela (à esquerda, o texto comprido ficava em cima da vida);
 // - a barra de carga embaixo da mira enquanto uma corrente carrega, com o alcance atual;
 // - com a Aversão presa, o clique de ataque não ataca: arremessa o alvo (AversionFlingPayload).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
@@ -289,7 +290,7 @@ public final class AversionZealClient {
             shine = HudBars.mix(BAR_SHINE, THIRST_SHINE, pulse);
         }
         String label = StoredHearts.formatNumber(stored / 2.0) + "/" + StoredHearts.formatNumber(limit / 2.0);
-        HudBars.drawAboveFood(graphics, stored / limit, color, shine, label, LABEL_COLOR);
+        HudBars.drawAboveFood(graphics, stored / limit, color, shine, label, LABEL_COLOR, true);
     }
 
     // Embaixo da mira: enche em 1,5s, com o alcance que a corrente vai ter

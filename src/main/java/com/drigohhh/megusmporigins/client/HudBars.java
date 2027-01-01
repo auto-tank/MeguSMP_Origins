@@ -4,7 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
 // As barras das origens em cima da fileira de fome (a de Piche da Partícula de Deus, a de Higgs do Mediador
-// Fundamental): do tamanho da fileira (alinhada à direita, como ela), com o texto à esquerda. A altura de cada fileira
+// Fundamental): do tamanho da fileira (alinhada à direita, como ela), com o texto à esquerda (ou à direita, fora da
+// fileira, quando o texto é comprido e invadiria o espaço acima da vida, como os corações guardados do Aversão e Zelo). A altura de cada fileira
 // da direita fica em Gui.rightHeight (do NeoForge): quem vem antes já subiu ela, a barra sobe mais uma linha para o que
 // vem depois (as bolhas de ar)
 public final class HudBars {
@@ -17,6 +18,11 @@ public final class HudBars {
 
     // fraction de 0 a 1; shine é a linha de brilho em cima da parte cheia
     public static void drawAboveFood(GuiGraphics graphics, double fraction, int color, int shine, String label, int labelColor) {
+        drawAboveFood(graphics, fraction, color, shine, label, labelColor, false);
+    }
+
+    public static void drawAboveFood(GuiGraphics graphics, double fraction, int color, int shine, String label, int labelColor,
+                                     boolean labelRight) {
         Minecraft minecraft = Minecraft.getInstance();
         int right = graphics.guiWidth() / 2 + 91;
         int x = right - BAR_WIDTH;
@@ -27,7 +33,8 @@ public final class HudBars {
         graphics.fill(x, y, right, y + BAR_HEIGHT, 0x33FFFFFF);
         graphics.fill(x, y, x + filled, y + BAR_HEIGHT, color);
         graphics.fill(x, y, x + filled, y + 1, shine);
-        graphics.drawString(minecraft.font, label, x - 3 - minecraft.font.width(label), top + 1, labelColor);
+        int labelX = labelRight ? right + 4 : x - 3 - minecraft.font.width(label);
+        graphics.drawString(minecraft.font, label, labelX, top + 1, labelColor);
         minecraft.gui.rightHeight += LINE_HEIGHT;
     }
 
