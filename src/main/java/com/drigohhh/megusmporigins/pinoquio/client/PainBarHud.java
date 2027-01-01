@@ -2,7 +2,6 @@ package com.drigohhh.megusmporigins.pinoquio.client;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.pinoquio.PainBar;
-import com.drigohhh.megusmporigins.registry.pinoquio.PinoquioRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -12,15 +11,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
-// A Barra de Dor do Pinóquio Evoluído (PainBar), na fileira de cima da lubrificação (RustBarHud), com o mesmo
-// tamanho: o ícone é o Órgão P e a barra é pintada em vermelho-escuro (sem textura nova). Cheia (a Forma Verdadeira
-// liberada), ela pulsa.
+// A Barra de Dor do Pinóquio Evoluído (PainBar), na fileira de cima da lubrificação (RustBarHud), com o mesmo tamanho:
+// o ícone é o Pó de Redstone vanilla (o Órgão P é 3D e não foi feito para aparecer tão pequeno) e a barra é pintada em
+// vermelho-escuro (sem textura nova). Cheia (a Forma Verdadeira liberada), ela pulsa.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
 public final class PainBarHud {
     private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "pain_bar");
@@ -55,18 +55,18 @@ public final class PainBarHud {
 
         int left = graphics.guiWidth() / 2 + 91 - ROW_WIDTH;
         int top = graphics.guiHeight() - minecraft.gui.rightHeight;
-
-        // O Órgão P (16x16) encolhido para o tamanho de um ícone da fome
+        // O Pó de Redstone (16x16) encolhido para o tamanho de um ícone da fome
         PoseStack pose = graphics.pose();
         pose.pushPose();
         pose.translate(left, top, 0);
         pose.scale(ICON_SIZE / 16.0f, ICON_SIZE / 16.0f, 1.0f);
-        graphics.renderItem(new ItemStack(PinoquioRegistry.CLOCKWORK_HEART.get()), 0, 0);
+        graphics.renderItem(new ItemStack(Items.REDSTONE), 0, 0);
         pose.popPose();
-
-        float fraction = (float) Mth.clamp(PainBar.pain(me) / PainBar.MAX, 0.0, 1.0);
         int barLeft = left + ICON_SIZE + BAR_GAP;
         int barTop = top + (ICON_SIZE - BAR_HEIGHT) / 2;
+
+
+        float fraction = (float) Mth.clamp(PainBar.pain(me) / PainBar.MAX, 0.0, 1.0);
         int barRight = left + ROW_WIDTH;
         int barBottom = barTop + BAR_HEIGHT;
         graphics.fill(barLeft, barTop, barRight, barBottom, FRAME_COLOR);

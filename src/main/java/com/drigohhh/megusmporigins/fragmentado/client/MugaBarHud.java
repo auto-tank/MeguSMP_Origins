@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -19,7 +20,8 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 // A barra de Muga (無我) do Fragmentado Evoluído, acima da fome: enche de 0 a 100 conforme ele vai sendo apagado, em
-// cinza-azulado (sem textura nova), com o ícone da Arayashiki; acima de 85 ela pisca.
+// cinza-azulado (sem textura nova), com o ícone do Fragmento de Eco vanilla (o modelo 3D da Arayashiki não foi feito para
+// aparecer tão pequeno); acima de 85 ela pisca.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
 public final class MugaBarHud {
     private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "muga_bar");
@@ -51,17 +53,18 @@ public final class MugaBarHud {
         }
         int left = graphics.guiWidth() / 2 + 91 - ROW_WIDTH;
         int top = graphics.guiHeight() - minecraft.gui.rightHeight;
-
+        // O Fragmento de Eco (16x16) encolhido para o tamanho de um ícone da fome
         PoseStack pose = graphics.pose();
         pose.pushPose();
         pose.translate(left, top, 0);
         pose.scale(ICON_SIZE / 16.0f, ICON_SIZE / 16.0f, 1.0f);
-        graphics.renderItem(new ItemStack(FragmentadoRegistry.ARAYASHIKI.get()), 0, 0);
+        graphics.renderItem(new ItemStack(Items.ECHO_SHARD), 0, 0);
         pose.popPose();
-
-        float fraction = (float) Mth.clamp(Arayashiki.muga(me) / FragmentadoRegistry.MAX_MUGA, 0.0, 1.0);
         int barLeft = left + ICON_SIZE + BAR_GAP;
         int barTop = top + (ICON_SIZE - BAR_HEIGHT) / 2;
+
+
+        float fraction = (float) Mth.clamp(Arayashiki.muga(me) / FragmentadoRegistry.MAX_MUGA, 0.0, 1.0);
         int barRight = left + ROW_WIDTH;
         int barBottom = barTop + BAR_HEIGHT;
         graphics.fill(barLeft, barTop, barRight, barBottom, FRAME_COLOR);
