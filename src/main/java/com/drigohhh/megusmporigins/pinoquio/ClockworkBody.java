@@ -77,7 +77,7 @@ import java.util.UUID;
 // - Petrificado: estátua no próprio ponto de vista (sem andar, girar a câmera ou agir; ver ClockworkBodyClient), mundo
 //   em preto e branco, sem cura e nada o machuca (ver ClockworkRules). O Órgão P salta do peito (ver HeartTracker).
 // - Outro jogador clica nele com o botão direito segurando o Órgão P: ele revive na hora, como com um totem.
-// - Depois de 1 minuto, apertar espaço (ou alguém tentar apagar o Órgão P, a qualquer momento) o transforma no
+// - Depois de 20s, apertar espaço (ou alguém tentar apagar o Órgão P, a qualquer momento) o transforma no
 //   coração: o corpo fica como estátua (PinocchioStatueEntity) e ele aparece onde o Órgão P estiver, num estouro de
 //   fogo de artifício sem dono.
 // - Na forma de coração: hitbox e olhos de 1 bloco, com degrau, alcances e queda segura na mesma proporção e o pulo
@@ -102,13 +102,13 @@ public final class ClockworkBody {
     public static final int CAN_BECOME_HEART = 2;
     public static final int HEART_FORM = 3;
 
-    private static final int BECOME_HEART_DELAY = 60 * 20;
+    private static final int BECOME_HEART_DELAY = 20 * 20;
     // Forma de coração com 1 bloco de altura (o jogador tem 1,8): a hitbox e os olhos (ver ClockworkRules.onSize)...
     public static final float HEART_HEIGHT_FACTOR = 1.0f / 1.8f;
     // ...e degrau, alcances e queda segura na mesma proporção (× 0,5556), como a Forma Alongada do Sculk Demon faz para
     // cima. O pulo fica o de um jogador normal (1,25 bloco): o proporcional (0,70) não subia nem 1 bloco.
     private static final double HEART_MAX_HEALTH = 2.0;
-    // Depois do minuto: um pulo mínimo, só para o servidor perceber o espaço (ele mal sai do chão)
+    // Depois dos 20s: um pulo mínimo, só para o servidor perceber o espaço (ele mal sai do chão)
     private static final double BECOME_HEART_JUMP = 0.1;
     // Espera o CPM terminar de sincronizar os modelos no login antes de pôr o do coração
     private static final int CPM_LOGIN_DELAY = 40;
@@ -222,7 +222,7 @@ public final class ClockworkBody {
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.8f, 1.4f);
     }
 
-    // Parado: sem andar, nadar ou pular. Depois do minuto, o pulo mínimo que avisa o espaço.
+    // Parado: sem andar, nadar ou pular. Depois dos 20s, o pulo mínimo que avisa o espaço.
     private static void applyFreeze(ServerPlayer player, boolean canBecomeHeart) {
         setModifier(player, Attributes.MOVEMENT_SPEED, FROZEN_SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         setModifier(player, NeoForgeMod.SWIM_SPEED, FROZEN_SWIM_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
@@ -287,7 +287,7 @@ public final class ClockworkBody {
 
     // ===== Virar o coração =====
 
-    // Depois do minuto, o espaço: o servidor percebe o pulinho
+    // Depois dos 20s, o espaço: o servidor percebe o pulinho
     @SubscribeEvent
     public static void onJump(LivingEvent.LivingJumpEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && state(player) == CAN_BECOME_HEART) {
@@ -295,8 +295,8 @@ public final class ClockworkBody {
         }
     }
 
-    // Tentaram apagar o Órgão P (lixeira, /kill, /clear, baú do End...): o dono vira o coração na hora, mesmo antes do
-    // minuto; se ele estiver offline, assim que entrar
+    // Tentaram apagar o Órgão P (lixeira, /kill, /clear, baú do End...): o dono vira o coração na hora, mesmo antes dos
+    // 20s; se ele estiver offline, assim que entrar
     static void onHeartDeleted(MinecraftServer server, Record record) {
         ServerPlayer owner = server.getPlayerList().getPlayer(record.owner);
         if (owner != null) {
