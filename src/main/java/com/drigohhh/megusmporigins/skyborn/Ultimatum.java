@@ -22,6 +22,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -45,7 +46,8 @@ import java.util.UUID;
 // - Só abaixo de MAX_HEALTH (4 corações) e com alguém na mira a até RANGE blocos (jogador ou mob, menos o time).
 // - O alvo fica preso numa bolha branca com anéis de runas douradas (UltimatumBubbleEntity), atordoado e flutuando
 //   (Stun), e LANCES lanças brancas (SkyLanceEntity, só o desenho) saem de portais de luz dourada (SkybornFx) e o
-//   atravessam, uma a cada LANCE_INTERVAL, ficando cravadas nele: cada uma tira LANCE_DAMAGE, atravessando armadura e
+//   atravessam, uma a cada LANCE_INTERVAL, ficando cravadas nele: cada uma tira, num jogador, a parte dele de
+//   PLAYER_TOTAL_FRACTION (80%) da vida máxima (não a atual) dividida pelas lanças, e num mob LANCE_DAMAGE, atravessando armadura e
 //   encantamentos e sem a invencibilidade entre um dano e outro (o tipo megusmp_origins:sky_lance), com sangue. As asas dela
 //   brilham em dourado enquanto dura. No fim, as lanças se desfazem em luz e a bolha estoura num clarão (burst).
 // - Se ele ficar abaixo de 2 corações, as lanças param: um portal enorme abre no céu e uma lança gigante cai dele e o
@@ -60,7 +62,10 @@ public final class Ultimatum {
     private static final int LANCES = 20;
     private static final int LANCE_INTERVAL = 4;
     private static final int BARRAGE_TICKS = LANCES * LANCE_INTERVAL;
+    // Num mob, cada lança tira LANCE_DAMAGE; num jogador, as lanças juntas tiram PLAYER_TOTAL_FRACTION da vida máxima
+    // dele (medida quando o Ultimato começa)
     private static final float LANCE_DAMAGE = 1.0f;
+    private static final float PLAYER_TOTAL_FRACTION = 0.8f;
     private static final int LANCE_FLIGHT_TICKS = 3;
     private static final double LANCE_DISTANCE = 3.5;
     private static final double WOUND_HEALTH = -4.0;
@@ -89,6 +94,8 @@ public final class Ultimatum {
         final UltimatumBubbleEntity bubble;
         // As lanças cravadas nele (somem todas juntas no fim)
         final List<SkyLanceEntity> pinned = new ArrayList<>();
+        // O dano de cada lança
+        final float lanceDamage;
         int ticks;
         int lances;
         // A execução (a lança gigante): há quantos ticks começou, ou -1
@@ -97,6 +104,9 @@ public final class Ultimatum {
         Barrage(LivingEntity target, UltimatumBubbleEntity bubble) {
             this.target = target;
             this.bubble = bubble;
+            this.lanceDamage = target instanceof Player
+                    ? target.getMaxHealth() * PLAYER_TOTAL_FRACTION / LANCES
+                    : LANCE_DAMAGE;
         }
     }
 
@@ -200,7 +210,7 @@ public final class Ultimatum {
         barrage.pinned.add(lance);
         DamageSource source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                 .getHolderOrThrow(SkybornRegistry.SKY_LANCE_DAMAGE), player);
-        target.hurt(source, LANCE_DAMAGE);
+        target.hurt(source, barrage.lanceDamage);
         level.sendParticles(BLOOD, center.x, center.y, center.z, 12, 0.25, 0.35, 0.25, 0.0);
         level.playSound(null, center.x, center.y, center.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.8f,
                 1.2f + level.random.nextFloat() * 0.4f);
