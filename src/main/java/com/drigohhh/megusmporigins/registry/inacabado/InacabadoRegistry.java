@@ -51,10 +51,22 @@ public class InacabadoRegistry {
             () -> new RangedAttribute("attribute.megusmp_origins.inacabado", 0.0, 0.0, 1.0).setSyncable(true)
     );
 
+    // Marca do Inacabado Evoluído (inacabado/evoluido): o Coração do Paradoxo e as marcas do Fora do Rascunho
+    public static final DeferredHolder<Attribute, Attribute> INACABADO_EVOLVED = ATTRIBUTES.register(
+            "inacabado_evolved",
+            () -> new RangedAttribute("attribute.megusmp_origins.inacabado_evolved", 0.0, 0.0, 1.0).setSyncable(true)
+    );
+
     // gameTime do último Traço de Retorno (a recarga de 30s é do MeguSMP Origins, ReturnTrace). Salvo com o jogador e mantido ao
     // morrer.
     public static final Supplier<AttachmentType<Long>> RETURN_TRACE_USED = ATTACHMENTS.register(
             "return_trace_used",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG, used -> used != 0L).copyOnDeath().build()
+    );
+
+    // gameTime do último Coração do Paradoxo (a recarga de 150s, ParadoxHeart). Salvo com o jogador e mantido ao morrer.
+    public static final Supplier<AttachmentType<Long>> PARADOX_HEART_USED = ATTACHMENTS.register(
+            "paradox_heart_used",
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG, used -> used != 0L).copyOnDeath().build()
     );
 
@@ -67,5 +79,6 @@ public class InacabadoRegistry {
 
     private static void onAttributeModification(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, INACABADO);
+        event.add(EntityType.PLAYER, INACABADO_EVOLVED);
     }
 }

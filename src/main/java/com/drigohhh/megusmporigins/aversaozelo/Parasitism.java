@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.aversaozelo;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.aversaozelo.ParasiteShardEntity;
 import com.drigohhh.megusmporigins.imunidade.MagicAssimilation;
+import com.drigohhh.megusmporigins.inacabado.ParadoxHeart;
 import com.drigohhh.megusmporigins.network.ParasiteTrackerPayload;
 import com.drigohhh.megusmporigins.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
@@ -480,6 +481,10 @@ public final class Parasitism {
         }
         int state = state(tag);
         if (state < 2) {
+            return;
+        }
+        // O Dano Existencial do Inacabado não pode ser replicado
+        if (source.is(ParadoxHeart.EXISTENTIAL)) {
             return;
         }
         ServerPlayer host = victim.server.getPlayerList().getPlayer(tag.getUUID("Host"));

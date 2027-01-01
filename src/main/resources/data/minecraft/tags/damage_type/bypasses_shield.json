@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "megusmp_origins:aversion_drain"
+    "megusmp_origins:aversion_drain",
+    "megusmp_origins:existential"
   ]
 }

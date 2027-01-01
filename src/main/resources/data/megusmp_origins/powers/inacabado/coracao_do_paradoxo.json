@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:heart_of_the_sea",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_paradox_heart"
+  },
+  "name": "Coração do Paradoxo",
+  "description": "\"Eu existo e não existo. Me fira, e descubra em qual de nós dois a ferida fica.\" Manifesta a contradição da sua existência por 15s. Cada jogador que te causar dano fica ligado a você até o fim, mesmo que pare de atacar ou se afaste, e recebe de volta, como Dano Existencial, todo o dano que você perder para ele mais 50%: um golpe de 8 que a sua armadura reduz para 4 devolve 6. O Dano Existencial ignora armadura, encantamentos, escudo e Resistência, e não ativa nenhuma habilidade de reflexão ou réplica. Aliados não são ligados. Não pode ser usada fora do rascunho. Recarga: 2min30s, contados a partir do uso."
+}

@@ -8,6 +8,19 @@
     "megusmp_origins:imunidade/resistencia_magica",
     "megusmp_origins:ygvar/espaco_do_cristal"
   ],
+  "tier_powers": [
+    {
+      "tier": 1,
+      "add": [
+        "megusmp_origins:inacabado/evoluido",
+        "megusmp_origins:inacabado/fora_do_rascunho_evoluido",
+        "megusmp_origins:inacabado/coracao_do_paradoxo"
+      ],
+      "remove": [
+        "megusmp_origins:inacabado/fora_do_rascunho"
+      ]
+    }
+  ],
   "icon": {
     "id": "minecraft:paper"
   },

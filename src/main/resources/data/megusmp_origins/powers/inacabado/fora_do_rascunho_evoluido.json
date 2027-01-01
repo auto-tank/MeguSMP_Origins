@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:paper",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_out_of_draft"
+  },
+  "name": "Fora do Rascunho",
+  "description": "\"Da margem da página dá para ver todos que ainda estão nela, e riscar o nome de alguns.\" Aperte para sair do rascunho e dê outro toque para voltar. Fora dele você está numa cópia sem cor do mundo: anda mais rápido, ninguém te vê, nada te atinge e você não consegue ferir, quebrar, colocar nem pegar nada. Você continua vendo os jogadores e as criaturas do mundo original, e os que estão a até 12 blocos ganham um contorno, mesmo atrás de paredes. Segure a tecla e mire para marcar até três deles (o contorno fica branco); aliados aparecem, mas não podem ser marcados. Quando você volta, os marcados recebem Lentidão II por 5s. A partir de 5s fora você começa a se desfazer, perdendo 2 de vida, depois 4, 8, 16... a cada segundo, direto na vida. Recarga: 20s depois de voltar."
+}

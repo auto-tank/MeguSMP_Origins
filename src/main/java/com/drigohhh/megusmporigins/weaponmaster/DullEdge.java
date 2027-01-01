@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.weaponmaster;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.weaponmaster.ThrownWeaponEntity;
+import com.drigohhh.megusmporigins.inacabado.ParadoxHeart;
 import com.drigohhh.megusmporigins.item.weaponmaster.ArsenalWeaponItem;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
@@ -282,10 +283,12 @@ public final class DullEdge {
     // Durante a proteção, a parte da proteção (10% a 30%) sai do dano que ele leva e vai para o medidor. O medidor conta
     // o dano bruto, como se ele estivesse sem armadura (antes da armadura, dos encantamentos de proteção e da
     // Resistência); o dano que ele leva continua reduzido por eles. Ex.: 9 de dano, 30% de proteção e armadura que
-    // corta 70%: o medidor ganha 2,7 e ele leva 1,89 (2,7 menos 30%). LOWEST: depois dos outros mods, antes da absorção
+    // corta 70%: o medidor ganha 2,7 e ele leva 1,89 (2,7 menos 30%). LOWEST: depois dos outros mods, antes da absorção.
+    // O Dano Existencial do Inacabado passa direto: ele não pode ser guardado para ser devolvido
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDamagePre(LivingDamageEvent.Pre event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || event.getSource().is(ParadoxHeart.EXISTENTIAL)) {
             return;
         }
         Cast cast = CASTS.get(player.getUUID());
