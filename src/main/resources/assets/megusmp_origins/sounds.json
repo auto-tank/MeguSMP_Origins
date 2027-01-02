@@ -102,5 +102,41 @@
     "sounds": [
       "megusmp_origins:fragmento_do_dragao/sneeze"
     ]
+  },
+  "monarca.spectral_transformation": {
+    "subtitle": "subtitles.megusmp_origins.monarca.spectral_transformation",
+    "sounds": [
+      {
+        "name": "megusmp_origins:monarca/spectral_transformation",
+        "volume": 0.2
+      }
+    ]
+  },
+  "monarca.great_split_goodbye": {
+    "subtitle": "subtitles.megusmp_origins.monarca.great_split_goodbye",
+    "sounds": [
+      {
+        "name": "megusmp_origins:monarca/great_split_goodbye",
+        "volume": 0.2
+      }
+    ]
+  },
+  "monarca.great_split_slide": {
+    "subtitle": "subtitles.megusmp_origins.monarca.great_split_slide",
+    "sounds": [
+      {
+        "name": "megusmp_origins:monarca/great_split_slide",
+        "volume": 0.2
+      }
+    ]
+  },
+  "monarca.great_split_cut": {
+    "subtitle": "subtitles.megusmp_origins.monarca.great_split_cut",
+    "sounds": [
+      {
+        "name": "megusmp_origins:monarca/great_split_cut",
+        "volume": 0.2
+      }
+    ]
   }
 }

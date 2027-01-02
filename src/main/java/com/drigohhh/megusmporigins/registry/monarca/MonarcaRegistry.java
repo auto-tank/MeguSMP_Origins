@@ -13,6 +13,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EntityType;
@@ -178,6 +179,20 @@ public class MonarcaRegistry {
                 EVOLVED_UTOPIA_ROWS);
     }
 
+    // Os sons do Spectral Mist (arquivos em assets/megusmp_origins/sounds/monarca/; o volume de 20% fica no sounds.json)
+    public static final DeferredRegister<SoundEvent> SOUNDS =
+            DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, MeguSMPOrigins.MODID);
+    // A armadura aparecendo, no fim da canalização
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPECTRAL_TRANSFORMATION = sound("monarca.spectral_transformation");
+    // O Great Split: o aviso no aperto, o passo logo antes do corte e o corte
+    public static final DeferredHolder<SoundEvent, SoundEvent> GREAT_SPLIT_GOODBYE = sound("monarca.great_split_goodbye");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GREAT_SPLIT_SLIDE = sound("monarca.great_split_slide");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GREAT_SPLIT_CUT = sound("monarca.great_split_cut");
+
+    private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(MeguSMPOrigins.id(name)));
+    }
+
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
@@ -185,6 +200,7 @@ public class MonarcaRegistry {
         ATTACHMENTS.register(modBus);
         ATTRIBUTES.register(modBus);
         MENUS.register(modBus);
+        SOUNDS.register(modBus);
         modBus.addListener(MonarcaRegistry::onAttributeModification);
     }
 

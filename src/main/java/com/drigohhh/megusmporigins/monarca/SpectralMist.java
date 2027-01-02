@@ -51,7 +51,8 @@ import java.util.UUID;
 // - Sem tempo máximo: dura enquanto ele mesmo causar dano. IDLE_TICKS (10s) sem ferir ninguém (aliados e suportes de
 //   armadura não contam) e a forma se desfaz: Fraqueza II, Lentidão II e nenhuma besta por WEAK_TICKS (45s). O tempo fica
 //   parado enquanto ele encanta a Mimicry numa bigorna ou pedra de amolar.
-// - Apertar de novo na forma: o Great Split: Horizontal (GreatSplit), ou saca a Mimicry, se ela estiver guardada.
+// - Apertar de novo na forma: o Great Split: Horizontal (GreatSplit, que sai 1s depois), ou saca a Mimicry, se ela estiver
+//   guardada.
 // Sair do jogo na forma conta como perdê-la (a fraqueza vai com ele). Morrer, deixar a evolução ou o servidor fechar
 // acaba com ela sem o castigo. Trocar de dimensão não muda nada.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
@@ -158,7 +159,7 @@ public final class SpectralMist {
         Form form = FORMS.get(player.getUUID());
         if (form != null) {
             if (Mimicry.isDrawn(player)) {
-                GreatSplit.use(player, form.absorbed);
+                GreatSplit.use(player);
             } else {
                 Mimicry.toggle(player);
             }
@@ -260,9 +261,7 @@ public final class SpectralMist {
                     Math.cos(angle), 0.05, Math.sin(angle), 0.35);
         }
         batch.send();
-        DarkSlayer.sound(level, player.position(), SoundEvents.WARDEN_ROAR, 1.6f, 1.5f);
-        DarkSlayer.sound(level, player.position(), SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 1.5f, 0.6f);
-        DarkSlayer.sound(level, player.position(), SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, 1.5f, 0.6f);
+        DarkSlayer.sound(level, player.position(), MonarcaRegistry.SPECTRAL_TRANSFORMATION.get(), 1.0f, 1.0f);
         player.displayClientMessage(Component.literal(NAME + ": " + (beasts == 1 ? "1 besta absorvida"
                 : beasts + " bestas absorvidas")).withStyle(ChatFormatting.AQUA), true);
     }
@@ -302,6 +301,7 @@ public final class SpectralMist {
         if (player.tickCount % REFRESH_TICKS == 0) {
             applyBuffs(player, form);
         }
+        GreatSplit.tick(player, form.absorbed);
         if (left <= WARNING_TICKS && left % 20 == 0) {
             player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.5f, 1.4f);
         }
@@ -313,6 +313,7 @@ public final class SpectralMist {
         if (form == null) {
             return;
         }
+        GreatSplit.cancel(player);
         Modifiers.remove(player, MonarcaRegistry.SPECTRAL_ARMOR, ARMOR_ID);
         Mimicry.store(player, false);
         // Só os dela (mesmo nível e curtos): uma poção mais forte ou mais longa fica

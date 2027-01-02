@@ -4,10 +4,12 @@ import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.darkslayer.DarkSlayer;
 import com.drigohhh.megusmporigins.entity.monarca.GreatSplitEntity;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
+import com.drigohhh.megusmporigins.registry.monarca.MonarcaRegistry;
 import com.drigohhh.megusmporigins.skillclock.Cooldowns;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import com.drigohhh.megusmporigins.util.ParticleBatch;
+import com.drigohhh.megusmporigins.util.PlayerMemory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -27,20 +29,30 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Map;
+import java.util.UUID;
+
 // Great Split: Horizontal, o corte do Spectral Mist (a tecla 4 de novo, com a Mimicry na mão; ver SpectralMist): um só
-// golpe largo na horizontal, para a frente dele. O dano sai todo no mesmo tick do aperto, sem projétil nem nada que
-// dependa do servidor estar em dia; a GreatSplitEntity é só o desenho.
-// - BASE_DAMAGE (5,5 corações, o mesmo da Mimicry) + DAMAGE_PER_BEAST (1) por besta absorvida: de 13 a 23 de dano, mais
-//   os encantamentos de dano da Mimicry (a Força não conta). Respeita a armadura, como os golpes da espada.
+// golpe largo na horizontal, para a frente dele.
+// - Preparação de WINDUP_TICKS (1s): o aperto toca o "Goodbye" (todos em volta ouvem, dá tempo de reagir), o sapato
+//   escorrega logo antes, e o corte sai no fim, para onde ele estiver olhando nessa hora. O dano sai todo nesse tick,
+//   sem projétil; a GreatSplitEntity é só o desenho. Guardar a Mimicry ou perder a forma no meio cancela o corte, sem
+//   gastar a recarga.
+// - BASE_DAMAGE (7 corações: 1,5 a mais que a Mimicry, para compensar a preparação) + DAMAGE_PER_BEAST (1 coração) por
+//   besta absorvida: de 16 a 26 de dano, mais os encantamentos de dano da Mimicry (a Força não conta). Respeita a
+//   armadura, como os golpes da espada.
 // - Alcança RANGE blocos, num arco de ±HALF_ANGLE graus, de um bloco abaixo dos pés a 3,5 acima, sem atravessar paredes
 //   (ele precisa ver o alvo). Poupa os aliados. Quem é cortado é empurrado.
-// - Recarga: COOLDOWN_TICKS (15s), só na memória. É maior que o tempo que a forma aguenta sem dano: o corte sozinho não a
-//   segura.
+// - Recarga: COOLDOWN_TICKS (15s), contada do corte, só na memória. É maior que o tempo que a forma aguenta sem dano: o
+//   corte sozinho não a segura.
 public final class GreatSplit {
     public static final ResourceKey<DamageType> DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, MeguSMPOrigins.id("great_split"));
     private static final int COOLDOWN_TICKS = 15 * 20;
-    private static final float BASE_DAMAGE = 11.0f;
+    // O "Goodbye" no aperto, o sapato escorregando em SLIDE_TICKS (depois da voz) e o corte em WINDUP_TICKS
+    private static final int WINDUP_TICKS = 20;
+    private static final int SLIDE_TICKS = 13;
+    private static final float BASE_DAMAGE = 14.0f;
     private static final float DAMAGE_PER_BEAST = 2.0f;
     private static final double RANGE = GreatSplitEntity.RANGE;
     private static final double HALF_ANGLE_COS = Math.cos(Math.toRadians(GreatSplitEntity.HALF_ANGLE));
@@ -51,17 +63,62 @@ public final class GreatSplit {
 
     private static final Cooldowns COOLDOWN = new Cooldowns();
 
+    // Só no servidor: o corte sendo preparado por cada um
+    private static final class Windup {
+        final long start;
+        boolean slid;
+
+        Windup(long start) {
+            this.start = start;
+        }
+    }
+
+    private static final Map<UUID, Windup> WINDUPS = PlayerMemory.untilLogout();
+
     private GreatSplit() {}
 
-    static void use(ServerPlayer player, int absorbed) {
+    static void use(ServerPlayer player) {
+        if (WINDUPS.containsKey(player.getUUID())) {
+            return;
+        }
         long left = COOLDOWN.remaining(player);
         if (left > 0L) {
             player.displayClientMessage(Component.literal(NAME + " em recarga: " + (left + 19) / 20 + "s")
                     .withStyle(ChatFormatting.GRAY), true);
             return;
         }
-        COOLDOWN.start(player, COOLDOWN_TICKS);
+        WINDUPS.put(player.getUUID(), new Windup(player.level().getGameTime()));
+        DarkSlayer.sound(player.serverLevel(), player.position(), MonarcaRegistry.GREAT_SPLIT_GOODBYE.get(), 1.0f, 1.0f);
+    }
 
+    // A cada tick na forma (SpectralMist.tickForm): o sapato escorregando e, no fim da preparação, o corte
+    static void tick(ServerPlayer player, int absorbed) {
+        Windup windup = WINDUPS.get(player.getUUID());
+        if (windup == null) {
+            return;
+        }
+        if (!Mimicry.isDrawn(player)) {
+            cancel(player);
+            return;
+        }
+        long elapsed = player.level().getGameTime() - windup.start;
+        if (!windup.slid && elapsed >= SLIDE_TICKS) {
+            windup.slid = true;
+            DarkSlayer.sound(player.serverLevel(), player.position(), MonarcaRegistry.GREAT_SPLIT_SLIDE.get(), 1.0f, 1.0f);
+        }
+        if (elapsed >= WINDUP_TICKS) {
+            WINDUPS.remove(player.getUUID());
+            COOLDOWN.start(player, COOLDOWN_TICKS);
+            split(player, absorbed);
+        }
+    }
+
+    // A forma acabou (ou a Mimicry saiu da mão) antes do corte: nada sai e a recarga não começa
+    static void cancel(ServerPlayer player) {
+        WINDUPS.remove(player.getUUID());
+    }
+
+    private static void split(ServerPlayer player, int absorbed) {
         ServerLevel level = player.serverLevel();
         float yaw = player.getYRot();
         double radians = Math.toRadians(yaw);
@@ -69,9 +126,7 @@ public final class GreatSplit {
         Vec3 origin = player.position().add(0.0, player.getBbHeight() * 0.6, 0.0);
         GreatSplitEntity.spawn(level, origin, yaw);
         DarkSlayer.swingYamato(player);
-        DarkSlayer.sound(level, origin, SoundEvents.PLAYER_ATTACK_SWEEP, 2.0f, 0.5f);
-        DarkSlayer.sound(level, origin, SoundEvents.TRIDENT_RIPTIDE_3.value(), 1.2f, 0.7f);
-        DarkSlayer.sound(level, origin, SoundEvents.WARDEN_ATTACK_IMPACT, 1.5f, 0.6f);
+        DarkSlayer.sound(level, origin, MonarcaRegistry.GREAT_SPLIT_CUT.get(), 1.0f, 1.0f);
 
         float damage = BASE_DAMAGE + DAMAGE_PER_BEAST * absorbed;
         ItemStack weapon = player.getMainHandItem();
@@ -129,9 +184,11 @@ public final class GreatSplit {
         DarkSlayer.sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.6f);
     }
 
-    // Só a recarga, e só na forma
+    // A preparação e a recarga, só na forma
     public static void syncClock(ServerPlayer player) {
+        Windup windup = WINDUPS.get(player.getUUID());
         SkillClocks.sync(player, SkillClock.GREAT_SPLIT, MistBar.isEvolved(player) && SpectralMist.isInForm(player),
-                0L, 0, 0L, 0, COOLDOWN.end(player), COOLDOWN_TICKS);
+                windup == null ? 0L : windup.start + WINDUP_TICKS, WINDUP_TICKS, 0L, 0, COOLDOWN.end(player),
+                COOLDOWN_TICKS);
     }
 }

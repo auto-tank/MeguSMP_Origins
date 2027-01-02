@@ -1,11 +1,13 @@
 package com.drigohhh.megusmporigins.elderdragon;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.anjo.Angels;
 import com.drigohhh.megusmporigins.entity.elderdragon.ThrownIgnidracoEntity;
 import com.drigohhh.megusmporigins.item.elderdragon.IgnidracoItem;
 import com.drigohhh.megusmporigins.network.IgnidracoSyncPayload;
 import com.drigohhh.megusmporigins.registry.elderdragon.ElderDragonRegistry;
 import com.drigohhh.megusmporigins.skillclock.KeyPress;
+import com.drigohhh.megusmporigins.util.PlayerMemory;
 import com.drigohhh.megusmporigins.util.Soulbound;
 import com.drigohhh.megusmporigins.util.WeaponStash;
 import com.drigohhh.megusmporigins.util.WeaponUpgrades;
@@ -19,6 +21,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -37,6 +41,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingSwapItemsEvent;
 import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -63,6 +68,7 @@ import java.util.UUID;
 //   bigorna, ela volta para o espaço exclusivo.
 // - Pedra de amolar: do mesmo jeito, ela pode ir para lá e perder os encantamentos, devolvendo XP como uma espada.
 // - Passiva: com a lança na mão, imune a fogo e lava.
+// - Contra Anjos: no máximo 20 de dano por acerto (golpe ou arremesso); o crítico aumenta esse teto normalmente.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Ignidraco {
     private static final float THROW_VELOCITY = 2.8f;
@@ -87,6 +93,14 @@ public final class Ignidraco {
 
     private static final Map<UUID, Holster> HOLSTERS = new HashMap<>();
     private static final KeyPress KEY = new KeyPress();
+
+    // Dano máximo de um acerto da lança num Anjo, antes do crítico
+    private static final float ANGEL_DAMAGE_CAP = 20.0f;
+
+    // O crítico do golpe em andamento num Anjo (o alvo e o tick, para valer só para aquele acerto)
+    private record AngelCrit(int targetId, long gameTime, float multiplier) {}
+
+    private static final Map<UUID, AngelCrit> ANGEL_CRITS = PlayerMemory.untilLogout();
 
     private Ignidraco() {}
 
@@ -460,6 +474,50 @@ public final class Ignidraco {
                 && isChooser(player) && isHoldingSpear(player)) {
             event.setCanceled(true);
             player.clearFire();
+        }
+    }
+
+    // ===== Teto contra Anjos =====
+
+    // O crítico de um golpe com a lança num Anjo, para o teto crescer junto (LOWEST: com o multiplicador final). Só no
+    // servidor; o acerto vem logo depois, no mesmo tick
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onCriticalHit(CriticalHitEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (event.isCriticalHit() && event.getTarget() instanceof Player target && Angels.isAngel(target)
+                && player.getMainHandItem().getItem() instanceof IgnidracoItem) {
+            ANGEL_CRITS.put(player.getUUID(), new AngelCrit(target.getId(), player.level().getGameTime(),
+                    event.getDamageMultiplier()));
+        } else {
+            ANGEL_CRITS.remove(player.getUUID());
+        }
+    }
+
+    // No máximo 20 de dano por acerto num Anjo, golpe ou arremesso (com nível baixo a lança já dá menos que isso). O
+    // crítico multiplica o teto como multiplicaria o dano (30 com o 1,5 do vanilla). HIGHEST: o teto é no dano da
+    // lança, e as defesas do Anjo (armadura, Resistência, as das origens dele) ainda reduzem depois
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onHitAngel(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer target) || !Angels.isAngel(target)) {
+            return;
+        }
+        DamageSource source = event.getSource();
+        float cap;
+        if (source.getDirectEntity() instanceof ThrownIgnidracoEntity) {
+            cap = ANGEL_DAMAGE_CAP;
+        } else if (source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() instanceof ServerPlayer attacker
+                && attacker.getMainHandItem().getItem() instanceof IgnidracoItem) {
+            AngelCrit crit = ANGEL_CRITS.remove(attacker.getUUID());
+            boolean thisHit = crit != null && crit.targetId() == target.getId()
+                    && crit.gameTime() == attacker.level().getGameTime();
+            cap = ANGEL_DAMAGE_CAP * (thisHit ? crit.multiplier() : 1.0f);
+        } else {
+            return;
+        }
+        if (event.getAmount() > cap) {
+            event.setAmount(cap);
         }
     }
 
