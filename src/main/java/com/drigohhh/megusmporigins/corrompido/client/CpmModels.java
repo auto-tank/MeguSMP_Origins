@@ -1,7 +1,9 @@
 package com.drigohhh.megusmporigins.corrompido.client;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.neoforged.fml.ModList;
 
 import javax.annotation.Nullable;
@@ -16,6 +18,8 @@ import java.util.WeakHashMap;
 // Sem o CPM instalado: ninguém usa modelo. Se o interno mudar numa atualização do CPM (a reflexão falha), todos passam
 // a contar como usando modelo: o visual dos Corrompidos fica só com a auréola, que não depende do formato do modelo.
 // A resposta de cada jogador fica guardada por 1s.
+// useVanillaModel faz o CPM largar o modelo dele só neste desenho: quem some com o corpo para desenhar outro por cima (a
+// armadura do Spectral Mist) precisa das peças normais do jogador, na pose certa.
 public final class CpmModels {
     private static final int CACHE_TICKS = 20;
 
@@ -35,7 +39,39 @@ public final class CpmModels {
     @Nullable
     private static Method doRender;
 
+    private static boolean lookedUnbind;
+    @Nullable
+    private static Object client;
+    @Nullable
+    private static Method unbind;
+
     private CpmModels() {}
+
+    // Dentro do RenderPlayerEvent.Pre, depois do CPM (ele escuta com a prioridade normal): o mesmo que o CPM faz no
+    // RenderPlayerEvent.Post, quando devolve o modelo normal (ClientBase.playerRenderPost); fazer de novo no Post não muda
+    // nada. Se o interno dele mudou, o modelo do CPM só continua como estava
+    public static void useVanillaModel(MultiBufferSource buffers, PlayerModel<?> model) {
+        if (!lookedUnbind) {
+            lookedUnbind = true;
+            try {
+                Class<?> type = Class.forName("com.tom.cpm.client.CustomPlayerModelsClient");
+                client = type.getField("INSTANCE").get(null);
+                unbind = type.getMethod("playerRenderPost", MultiBufferSource.class, PlayerModel.class);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                MeguSMPOrigins.LOGGER.warn("[MeguSMP Origins] Não deu para esconder os modelos do CPM (o interno do CPM "
+                        + "mudou?): eles aparecem junto com a armadura espectral", e);
+            }
+        }
+        if (unbind == null) {
+            return;
+        }
+        try {
+            unbind.invoke(client, buffers, model);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            unbind = null;
+            MeguSMPOrigins.LOGGER.warn("[MeguSMP Origins] O CPM não devolveu o modelo normal do jogador", e);
+        }
+    }
 
     public static boolean usesModel(AbstractClientPlayer player) {
         Cached cached = CACHE.get(player);

@@ -41,8 +41,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-// Menu da Utopia Assombrada: um baú comum de 4 linhas do Minecraft (nenhuma tela nova no cliente), com os cliques
-// tratados no servidor. As 3 primeiras linhas são os orbes guardados; a última é uma linha de controle com a lixeira.
+// Menu da Utopia Assombrada: um baú comum de 4 linhas do Minecraft, com os cliques tratados no servidor. As 3 primeiras
+// linhas são os orbes guardados; a última é uma linha de controle com a lixeira. No Evoluído são 6 linhas de orbes mais a
+// de controle: 7 linhas, que o Minecraft não tem, num menu próprio (MonarcaRegistry.EVOLVED_UTOPIA, UtopiaScreen).
 // - Clique esquerdo num orbe: invoca o espectro da besta.
 // - Clique direito num orbe: pega o orbe para mover de lugar ou arrastar até a lixeira.
 //   Se a besta estiver em campo, dois cliques direitos seguidos desfazem a invocação (o espectro some).
@@ -56,12 +57,11 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public class UtopiaMenu extends ChestMenu {
     private static final Component TITLE = Component.literal("Utopia Assombrada");
-    private static final int ROWS = UtopiaStorage.ROWS + 1;
-    private static final int MENU_SIZE = ROWS * 9;
-    private static final int HELP_SLOT = UtopiaStorage.SIZE;
-    // Logo à direita do "Como usar"
-    private static final int RECALL_SLOT = HELP_SLOT + 1;
-    private static final int TRASH_SLOT = MENU_SIZE - 1;
+    // Os lugares na linha de controle: o "Como usar", o recolher logo à direita dele e a lixeira
+    private static final int CONTROL_SIZE = 9;
+    private static final int HELP = 0;
+    private static final int RECALL = 1;
+    private static final int TRASH = 8;
     // Tempo máximo entre os dois toques do Q duplo e do clique direito duplo
     private static final int DOUBLE_PRESS_TICKS = 10;
     // Segurando a skill 2 por isso, abre o baú; soltando antes, é um toque (a última convocação)
@@ -73,6 +73,9 @@ public class UtopiaMenu extends ChestMenu {
     private static final KeyPress KEY = new KeyPress();
 
     private final UtopiaStorage storage;
+    // Os espaços de orbes deste baú (UtopiaStorage.capacity); a linha de controle vem logo depois
+    private final int orbSlots;
+    private final int menuSize;
     // As bestas convocadas nesta abertura do baú, na ordem (viram a última convocação ao fechar)
     private final List<UUID> summonedHere = new ArrayList<>();
     private int lastThrowSlot = -1;
@@ -80,9 +83,62 @@ public class UtopiaMenu extends ChestMenu {
     private int lastDismissSlot = -1;
     private int lastDismissTick;
 
-    private UtopiaMenu(int containerId, Inventory inventory, UtopiaStorage storage) {
-        super(MenuType.GENERIC_9x4, containerId, inventory, new CompoundContainer(storage, controlRow()), ROWS);
+    private UtopiaMenu(int containerId, Inventory inventory, UtopiaStorage storage, int orbSlots) {
+        super(orbSlots / 9 + 1 == MonarcaRegistry.EVOLVED_UTOPIA_ROWS ? MonarcaRegistry.EVOLVED_UTOPIA.get() : MenuType.GENERIC_9x4,
+                containerId, inventory, new CompoundContainer(new OrbSlots(storage, orbSlots), controlRow()), orbSlots / 9 + 1);
         this.storage = storage;
+        this.orbSlots = orbSlots;
+        this.menuSize = orbSlots + CONTROL_SIZE;
+    }
+
+    // Só os primeiros espaços da Utopia: o CompoundContainer põe a linha de controle logo depois deles
+    private record OrbSlots(UtopiaStorage storage, int size) implements Container {
+        @Override
+        public int getContainerSize() {
+            return this.size;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return this.storage.isEmpty();
+        }
+
+        @Override
+        public ItemStack getItem(int slot) {
+            return this.storage.getItem(slot);
+        }
+
+        @Override
+        public ItemStack removeItem(int slot, int amount) {
+            return this.storage.removeItem(slot, amount);
+        }
+
+        @Override
+        public ItemStack removeItemNoUpdate(int slot) {
+            return this.storage.removeItemNoUpdate(slot);
+        }
+
+        @Override
+        public void setItem(int slot, ItemStack stack) {
+            this.storage.setItem(slot, stack);
+        }
+
+        @Override
+        public void setChanged() {
+            this.storage.setChanged();
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return this.storage.stillValid(player);
+        }
+
+        @Override
+        public void clearContent() {
+            for (int i = 0; i < this.size; i++) {
+                this.storage.setItem(i, ItemStack.EMPTY);
+            }
+        }
     }
 
     // Chamado pelo poder da Utopia Assombrada no NeoOrigins (que roda comandos com permissão 2)
@@ -138,7 +194,7 @@ public class UtopiaMenu extends ChestMenu {
 
     public static void open(ServerPlayer player) {
         player.openMenu(new SimpleMenuProvider(
-                (id, inventory, p) -> new UtopiaMenu(id, inventory, UtopiaStorage.of(p)), TITLE));
+                (id, inventory, p) -> new UtopiaMenu(id, inventory, UtopiaStorage.of(p), UtopiaStorage.capacity(p)), TITLE));
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENDER_CHEST_OPEN, SoundSource.PLAYERS, 0.8f, 0.6f);
     }
@@ -154,11 +210,11 @@ public class UtopiaMenu extends ChestMenu {
 
     // Itens só de exibição: vidro escuro de fundo, um papel com as instruções e a lixeira
     private static Container controlRow() {
-        SimpleContainer row = new SimpleContainer(9);
-        for (int i = 0; i < 9; i++) {
+        SimpleContainer row = new SimpleContainer(CONTROL_SIZE);
+        for (int i = 0; i < CONTROL_SIZE; i++) {
             row.setItem(i, icon(Items.BLACK_STAINED_GLASS_PANE, Component.literal(" ")));
         }
-        row.setItem(HELP_SLOT - UtopiaStorage.SIZE, icon(Items.PAPER, Component.literal("Como usar").withStyle(ChatFormatting.AQUA),
+        row.setItem(HELP, icon(Items.PAPER, Component.literal("Como usar").withStyle(ChatFormatting.AQUA),
                 Component.literal("Clique esquerdo: convoca a besta"),
                 Component.literal("Clique direito: pega o orbe para mover"),
                 Component.literal("Clique direito 2x numa besta em campo: desfaz a invocação"),
@@ -166,11 +222,11 @@ public class UtopiaMenu extends ChestMenu {
                 Component.literal("Q duas vezes: tira o orbe da Utopia"),
                 Component.literal("Toque na tecla (sem abrir): convoca de novo"),
                 Component.literal("as bestas convocadas da última vez")));
-        row.setItem(RECALL_SLOT - UtopiaStorage.SIZE, icon(Items.SOUL_LANTERN,
+        row.setItem(RECALL, icon(Items.SOUL_LANTERN,
                 Component.literal("Recolher todas as bestas").withStyle(ChatFormatting.DARK_AQUA),
                 Component.literal("Clique para trazer todas as bestas em campo"),
                 Component.literal("de volta para a Utopia de uma vez")));
-        row.setItem(TRASH_SLOT - UtopiaStorage.SIZE, icon(Items.BARRIER, Component.literal("Descartar orbe").withStyle(ChatFormatting.RED),
+        row.setItem(TRASH, icon(Items.BARRIER, Component.literal("Descartar orbe").withStyle(ChatFormatting.RED),
                 Component.literal("Solte um orbe aqui para apagá-lo para sempre")));
         return row;
     }
@@ -191,16 +247,17 @@ public class UtopiaMenu extends ChestMenu {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        if (slotId >= 0 && slotId < UtopiaStorage.SIZE) {
+        if (slotId >= 0 && slotId < this.orbSlots) {
             clickedUtopia(slotId, button, clickType, serverPlayer);
-        } else if (slotId >= UtopiaStorage.SIZE && slotId < MENU_SIZE) {
-            if (slotId == TRASH_SLOT && clickType == ClickType.PICKUP) {
+        } else if (slotId >= this.orbSlots && slotId < this.menuSize) {
+            int control = slotId - this.orbSlots;
+            if (control == TRASH && clickType == ClickType.PICKUP) {
                 discardCarried(serverPlayer);
-            } else if (slotId == RECALL_SLOT && clickType == ClickType.PICKUP) {
+            } else if (control == RECALL && clickType == ClickType.PICKUP) {
                 recallAll(serverPlayer);
             }
             // O resto da linha de controle só exibe; nenhum clique pega ou coloca itens ali
-        } else if (clickType == ClickType.QUICK_MOVE && slotId >= MENU_SIZE) {
+        } else if (clickType == ClickType.QUICK_MOVE && slotId >= this.menuSize) {
             storeFromInventory(this.slots.get(slotId), serverPlayer);
         } else {
             super.clicked(slotId, button, clickType, player);
@@ -291,7 +348,7 @@ public class UtopiaMenu extends ChestMenu {
         if (!SpectralOrbItem.isOrb(stack)) {
             return;
         }
-        for (int i = 0; i < UtopiaStorage.SIZE; i++) {
+        for (int i = 0; i < this.orbSlots; i++) {
             if (this.storage.getItem(i).isEmpty()) {
                 this.storage.setItem(i, stack);
                 from.set(ItemStack.EMPTY);
@@ -311,7 +368,7 @@ public class UtopiaMenu extends ChestMenu {
     // contorno branco neles) e desmarca os outros. O vanilla compara os itens e manda só os slots que mudaram.
     @Override
     public void broadcastChanges() {
-        for (int i = 0; i < UtopiaStorage.SIZE; i++) {
+        for (int i = 0; i < this.orbSlots; i++) {
             ItemStack orb = this.storage.getItem(i);
             if (!SpectralOrbItem.isOrb(orb)) {
                 continue;

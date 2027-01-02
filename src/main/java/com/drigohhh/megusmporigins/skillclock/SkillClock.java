@@ -70,8 +70,11 @@ public enum SkillClock {
     PHOTON(Items.GLOWSTONE_DUST, 1),
     GLUON(Items.HEAVY_CORE, 2),
     // Monarca Espectral (a Posse do Absurdo: só a recarga; a canalização fica na barra embaixo da mira. A Utopia
-    // Assombrada não tem relógio)
+    // Assombrada não tem relógio). No Evoluído, a tecla 4: o Spectral Mist (a canalização, o que falta para a forma se
+    // desfazer sem ele causar dano e depois a fraqueza) e, na forma, o Great Split: Horizontal (só a recarga)
     POSSESSION(Items.SOUL_LANTERN, 1),
+    SPECTRAL_MIST(Items.SOUL_CAMPFIRE, 4),
+    GREAT_SPLIT(Items.NETHERITE_SWORD, 4),
     // Partícula de Deus (o Emissário do Piche: o Domínio de Piche e depois a recarga; o Senhor da Praia dos Mortos: só a
     // recarga do Alcatrão)
     TAR_EMISSARY(Items.BLACK_DYE, 1),

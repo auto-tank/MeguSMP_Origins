@@ -1,21 +1,30 @@
 package com.drigohhh.megusmporigins.registry.monarca;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.entity.monarca.GreatSplitEntity;
 import com.drigohhh.megusmporigins.entity.monarca.PossessionSpellEntity;
 import com.drigohhh.megusmporigins.entity.monarca.SpectralOrbEntity;
+import com.drigohhh.megusmporigins.item.monarca.MimicryItem;
 import com.drigohhh.megusmporigins.item.monarca.SpectralOrbItem;
 import com.drigohhh.megusmporigins.monarca.UtopiaStorage;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -27,7 +36,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.function.Supplier;
 
-// Registros do Monarca Espectral (Posse do Absurdo e Utopia Assombrada)
+// Registros do Monarca Espectral (Posse do Absurdo e Utopia Assombrada; no Evoluído, o Spectral Mist)
 public class MonarcaRegistry {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, MeguSMPOrigins.MODID);
@@ -90,16 +99,99 @@ public class MonarcaRegistry {
             () -> new RangedAttribute("attribute.megusmp_origins.monarca_espectral", 0.0, 0.0, 1.0).setSyncable(true)
     );
 
+    // ===== Monarca Espectral Evoluído =====
+
+    // Marca da evolução: o poder escondido monarca/evoluido dá +1
+    public static final DeferredHolder<Attribute, Attribute> MONARCA_EVOLVED = ATTRIBUTES.register(
+            "monarca_evolved",
+            () -> new RangedAttribute("attribute.megusmp_origins.monarca_evolved", 0.0, 0.0, 1.0).setSyncable(true)
+    );
+
+    // A Barra de Névoa (ver MistBar): o valor base, sincronizado e salvo com o jogador
+    public static final double MAX_MIST = 100.0;
+    public static final DeferredHolder<Attribute, Attribute> MIST = ATTRIBUTES.register(
+            "mist",
+            () -> new RangedAttribute("attribute.megusmp_origins.mist", 0.0, 0.0, MAX_MIST).setSyncable(true)
+    );
+
+    // Na forma do Spectral Mist, quantas bestas foram absorvidas: modificador temporário e sincronizado (todos os clientes
+    // desenham a armadura por ele, ver SpectralArmorLayer)
+    public static final int MAX_ABSORBED = 6;
+    public static final DeferredHolder<Attribute, Attribute> SPECTRAL_ARMOR = ATTRIBUTES.register(
+            "spectral_armor",
+            () -> new RangedAttribute("attribute.megusmp_origins.spectral_armor", 0.0, 0.0, MAX_ABSORBED).setSyncable(true)
+    );
+
+    public static final DeferredItem<MimicryItem> MIMICRY = ITEMS.register(
+            "mimicry",
+            () -> new MimicryItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant())
+    );
+
+    // O corte do Great Split: Horizontal (só o desenho)
+    public static final Supplier<EntityType<GreatSplitEntity>> GREAT_SPLIT = ENTITIES.register(
+            "great_split",
+            () -> EntityType.Builder.<GreatSplitEntity>of(GreatSplitEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(8)
+                    .updateInterval(20)
+                    .build("great_split")
+    );
+
+    // O item que estava no espaço da hotbar em que a Mimicry foi sacada (volta quando ela é guardada)
+    public static final Supplier<AttachmentType<ItemStack>> MIMICRY_STASH = ATTACHMENTS.register(
+            "mimicry_stash",
+            () -> AttachmentType.builder(() -> ItemStack.EMPTY)
+                    .serialize(ItemStack.OPTIONAL_CODEC, stack -> !stack.isEmpty())
+                    .build()
+    );
+
+    // A Mimicry do dono como saiu da bigorna (encantamentos e nome); vazia = a nova
+    public static final Supplier<AttachmentType<ItemStack>> MIMICRY_TEMPLATE = ATTACHMENTS.register(
+            "mimicry_template",
+            () -> AttachmentType.builder(() -> ItemStack.EMPTY)
+                    .serialize(ItemStack.OPTIONAL_CODEC, stack -> !stack.isEmpty())
+                    .copyOnDeath()
+                    .build()
+    );
+
+    // gameTime em que a fraqueza de quem perdeu a armadura acaba; morrer a tira
+    public static final Supplier<AttachmentType<Long>> MIST_WEAK_END = ATTACHMENTS.register(
+            "mist_weak_end",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).build()
+    );
+
+    // O baú da Utopia Assombrada Evoluída: as 6 linhas de orbes e a de controle não cabem nos baús do Minecraft, que vão
+    // até 6 linhas (a tela é a UtopiaScreen). O normal continua sendo um baú comum de 4 linhas
+    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(BuiltInRegistries.MENU, MeguSMPOrigins.MODID);
+    public static final int EVOLVED_UTOPIA_ROWS = 7;
+    public static final Supplier<MenuType<ChestMenu>> EVOLVED_UTOPIA = MENUS.register(
+            "evolved_utopia",
+            () -> new MenuType<>(MonarcaRegistry::clientUtopia, FeatureFlags.DEFAULT_FLAGS)
+    );
+
+    // O lado do cliente só mostra o que o servidor manda (os cliques são do UtopiaMenu, no servidor)
+    private static ChestMenu clientUtopia(int containerId, Inventory inventory) {
+        return new ChestMenu(EVOLVED_UTOPIA.get(), containerId, inventory, new SimpleContainer(EVOLVED_UTOPIA_ROWS * 9),
+                EVOLVED_UTOPIA_ROWS);
+    }
+
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         DATA_COMPONENTS.register(modBus);
         ATTACHMENTS.register(modBus);
         ATTRIBUTES.register(modBus);
+        MENUS.register(modBus);
         modBus.addListener(MonarcaRegistry::onAttributeModification);
     }
 
     private static void onAttributeModification(EntityAttributeModificationEvent event) {
         event.add(EntityType.PLAYER, MONARCA);
+        event.add(EntityType.PLAYER, MONARCA_EVOLVED);
+        event.add(EntityType.PLAYER, MIST);
+        event.add(EntityType.PLAYER, SPECTRAL_ARMOR);
     }
 }

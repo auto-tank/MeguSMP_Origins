@@ -13,6 +13,7 @@ import com.drigohhh.megusmporigins.icarus.IcarusKnowledge;
 import com.drigohhh.megusmporigins.mediador.Gluon;
 import com.drigohhh.megusmporigins.mediador.Photon;
 import com.drigohhh.megusmporigins.megalodon.AbyssalEchoes;
+import com.drigohhh.megusmporigins.monarca.SpectralMist;
 import com.drigohhh.megusmporigins.oraculo.Shin;
 import com.drigohhh.megusmporigins.particula.Repatriation;
 import com.drigohhh.megusmporigins.particula.TarDomain;
@@ -31,6 +32,7 @@ import com.drigohhh.megusmporigins.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.megusmporigins.registry.interprete.InterpreteRegistry;
 import com.drigohhh.megusmporigins.registry.mediador.MediadorRegistry;
 import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
+import com.drigohhh.megusmporigins.registry.monarca.MonarcaRegistry;
 import com.drigohhh.megusmporigins.registry.oraculo.OraculoRegistry;
 import com.drigohhh.megusmporigins.registry.particula.ParticulaRegistry;
 import com.drigohhh.megusmporigins.registry.pinoquio.PinoquioRegistry;
@@ -121,6 +123,8 @@ public final class StoredTimes {
             until(MediadorRegistry.GLUON_COOLDOWN_END, Gluon.COOLDOWN_TICKS),
             // Megalodon
             until(MegalodonRegistry.ECHO_COOLDOWN_END, AbyssalEchoes.COOLDOWN_TICKS),
+            // Monarca Espectral
+            until(MonarcaRegistry.MIST_WEAK_END, SpectralMist.WEAK_TICKS),
             // Oráculo do Indicador
             used(OraculoRegistry.SHIN_LAST_HIT),
             until(OraculoRegistry.SHIN_TIRED_END, Shin.TIRED_TICKS),

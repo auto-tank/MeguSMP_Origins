@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:soul_campfire",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_spectral_mist"
+  },
+  "name": "Spectral Mist",
+  "description": "\"Se o exército do rei não basta, que o rei seja o exército.\" Enche uma Barra de Névoa com o dano que você e as suas bestas causam (1% por coração) e com o dano que você recebe (2% por coração). Com ela cheia e ao menos uma besta em campo, você canaliza por 1,5s e absorve todas elas: a força delas vira uma armadura espectral e a Mimicry, uma espada viva (14 de dano, 1 bloco a mais de alcance, aceita encantamentos de espada). Você ganha Força e Resistência conforme as bestas absorvidas: 1 ou 2, nível I; 3 ou 4, nível II; 5 ou 6, nível III. Use de novo, com a espada na mão, para o Great Split: Horizontal: um corte na horizontal de até 10 blocos que causa 20 de dano mais 5 por besta absorvida (recarga: 15s). A forma não tem tempo máximo, mas 10s sem você mesmo causar dano a desfazem: você perde a armadura e a espada e fica 45s com Fraqueza II e Lentidão II, sem poder convocar bestas. Na forma você também não convoca, e sair do jogo nela conta como perdê-la. Aliados não são cortados e bater neles não mantém a forma."
+}

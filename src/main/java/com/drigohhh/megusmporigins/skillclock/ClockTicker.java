@@ -26,7 +26,10 @@ import com.drigohhh.megusmporigins.mediador.HiggsMeter;
 import com.drigohhh.megusmporigins.mediador.Photon;
 import com.drigohhh.megusmporigins.megalodon.AbyssalEchoes;
 import com.drigohhh.megusmporigins.megalodon.Megalodon;
+import com.drigohhh.megusmporigins.monarca.GreatSplit;
+import com.drigohhh.megusmporigins.monarca.MistBar;
 import com.drigohhh.megusmporigins.monarca.PossessionCaster;
+import com.drigohhh.megusmporigins.monarca.SpectralMist;
 import com.drigohhh.megusmporigins.particula.TarDomain;
 import com.drigohhh.megusmporigins.particula.TarDrain;
 import com.drigohhh.megusmporigins.particula.TarStock;
@@ -93,6 +96,7 @@ public final class ClockTicker {
             group(HiggsMeter::isMediador, Gluon::syncClock, Photon::syncClock),
             group(Megalodon::isMegalodon, AbyssalEchoes::syncClock),
             group(PossessionCaster::isMonarca, PossessionCaster::syncClock),
+            group(MistBar::isEvolved, SpectralMist::syncClock, GreatSplit::syncClock),
             group(TarStock::isParticula, TarDomain::syncClock, TarDrain::syncClock),
             group(player -> player.getAttributeValue(PhantomFantasiaRegistry.THIRD_EYE) > 0, MindlessDungeon::syncClock),
             group(SpectralForm::isFantasma, Poltergeist::syncClock),

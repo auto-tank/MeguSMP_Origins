@@ -83,7 +83,9 @@ import java.util.UUID;
 // todos ao redor da âncora.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Spectres {
-    public static final int MAX_ACTIVE = 4;
+    // Quantas bestas cabem em campo ao mesmo tempo, e no Evoluído
+    private static final int MAX_ACTIVE = 4;
+    private static final int EVOLVED_MAX_ACTIVE = 6;
     private static final int LIFETIME_TICKS = 60 * 20;
     // Até onde os outros jogadores (fora o dono) veem o contorno de um espectro
     private static final double GLOW_RANGE = 15.0;
@@ -196,8 +198,11 @@ public final class Spectres {
             owner.displayClientMessage(orb.getHoverName().copy().append(" já está lutando ao seu lado."), true);
             return false;
         }
-        if (countBeasts(owner) >= MAX_ACTIVE) {
-            owner.displayClientMessage(Component.literal("Você já tem " + MAX_ACTIVE + " bestas em campo."), true);
+        if (SpectralMist.refuseSummon(owner)) {
+            return false;
+        }
+        if (countBeasts(owner) >= maxActive(owner)) {
+            owner.displayClientMessage(Component.literal("Você já tem " + maxActive(owner) + " bestas em campo."), true);
             return false;
         }
 
@@ -226,6 +231,9 @@ public final class Spectres {
     // Toque na skill 2: convoca de novo a última convocação (UtopiaStorage.lastSummon), as que ainda estão na Utopia e
     // fora de campo, lado a lado
     public static void summonLast(ServerPlayer owner) {
+        if (SpectralMist.refuseSummon(owner)) {
+            return;
+        }
         UtopiaStorage storage = UtopiaStorage.of(owner);
         List<UUID> last = storage.lastSummon();
         if (last.isEmpty()) {
@@ -235,7 +243,7 @@ public final class Spectres {
         }
         List<ItemStack> orbs = new ArrayList<>();
         for (UUID beastId : last) {
-            ItemStack orb = orbIn(storage, beastId);
+            ItemStack orb = orbIn(storage, UtopiaStorage.capacity(owner), beastId);
             if (orb != null && findBeast(beastId) == null) {
                 orbs.add(orb);
             }
@@ -245,9 +253,9 @@ public final class Spectres {
                     .withStyle(ChatFormatting.GRAY), true);
             return;
         }
-        int room = MAX_ACTIVE - countBeasts(owner);
+        int room = maxActive(owner) - countBeasts(owner);
         if (room <= 0) {
-            owner.displayClientMessage(Component.literal("Você já tem " + MAX_ACTIVE + " bestas em campo."), true);
+            owner.displayClientMessage(Component.literal("Você já tem " + maxActive(owner) + " bestas em campo."), true);
             return;
         }
         int count = Math.min(room, orbs.size());
@@ -257,8 +265,8 @@ public final class Spectres {
     }
 
     @Nullable
-    private static ItemStack orbIn(UtopiaStorage storage, UUID beastId) {
-        for (int i = 0; i < UtopiaStorage.SIZE; i++) {
+    private static ItemStack orbIn(UtopiaStorage storage, int capacity, UUID beastId) {
+        for (int i = 0; i < capacity; i++) {
             ItemStack orb = storage.getItem(i);
             if (SpectralOrbItem.isOrb(orb) && beastId.equals(SpectralOrbItem.beastId(orb))) {
                 return orb;
@@ -381,6 +389,10 @@ public final class Spectres {
             }
         }
         return null;
+    }
+
+    private static int maxActive(ServerPlayer owner) {
+        return MistBar.isEvolved(owner) ? EVOLVED_MAX_ACTIVE : MAX_ACTIVE;
     }
 
     static int countBeasts(ServerPlayer owner) {

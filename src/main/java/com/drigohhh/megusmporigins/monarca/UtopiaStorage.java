@@ -18,9 +18,12 @@ import java.util.UUID;
 // Utopia Assombrada: os orbes que o jogador guardou, presos a ele como attachment do NeoForge. Guarda também a última
 // convocação (as bestas convocadas na última vez que o baú foi aberto, ver UtopiaMenu), que um toque na skill 2
 // convoca de novo de uma vez.
+// Guarda sempre o dobro dos orbes, mas só o Evoluído usa a segunda metade (capacity): quem perde a evolução não vê nem
+// convoca os orbes de lá, e eles voltam com ela.
 public class UtopiaStorage extends SimpleContainer implements INBTSerializable<CompoundTag> {
-    public static final int ROWS = 3;
-    public static final int SIZE = ROWS * 9;
+    private static final int ROWS = 3;
+    private static final int EVOLVED_ROWS = 6;
+    private static final int SIZE = EVOLVED_ROWS * 9;
     private static final String LAST_SUMMON_KEY = "LastSummon";
 
     // Os beastIds (SpectralOrbItem.beastId) da última convocação, na ordem em que foram convocados
@@ -32,6 +35,11 @@ public class UtopiaStorage extends SimpleContainer implements INBTSerializable<C
 
     public static UtopiaStorage of(Player player) {
         return player.getData(MonarcaRegistry.UTOPIA);
+    }
+
+    // Quantos espaços o jogador pode usar (os primeiros): 27, e 54 no Evoluído
+    public static int capacity(Player player) {
+        return (MistBar.isEvolved(player) ? EVOLVED_ROWS : ROWS) * 9;
     }
 
     public List<UUID> lastSummon() {
