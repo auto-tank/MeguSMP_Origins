@@ -17,6 +17,7 @@ import com.drigohhh.megusmporigins.encrid.SeismicEcholocation;
 import com.drigohhh.megusmporigins.fragmentado.SpectralForm;
 import com.drigohhh.megusmporigins.icarus.IcarusFlight;
 import com.drigohhh.megusmporigins.inacabado.OutOfDraft;
+import com.drigohhh.megusmporigins.inacabado.ParadoxHeart;
 import com.drigohhh.megusmporigins.inacabado.ReturnTrace;
 import com.drigohhh.megusmporigins.interprete.FloatDown;
 import com.drigohhh.megusmporigins.interprete.WindFlight;
@@ -90,6 +91,7 @@ public final class ClockTicker {
             group(SeismicEcholocation::isEncrid, SeismicEcholocation::syncClock),
             group(player -> player.getAttributeValue(IcarusRegistry.METAL_WINGS) >= 1, IcarusFlight::syncClock),
             group(ReturnTrace::isInacabado, OutOfDraft::syncClock, ReturnTrace::syncClock),
+            group(ParadoxHeart::isEvolved, ParadoxHeart::syncClock),
             group(WindFlight::isInterpreter, FloatDown::syncClock),
             group(HiggsMeter::isMediador, Gluon::syncClock, Photon::syncClock),
             group(Megalodon::isMegalodon, AbyssalEchoes::syncClock),

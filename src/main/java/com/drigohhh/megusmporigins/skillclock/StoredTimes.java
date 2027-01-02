@@ -113,6 +113,7 @@ public final class StoredTimes {
             until(IcarusRegistry.FLAPS_FULL_AT, (long) IcarusFlap.MAX_CHARGES * IcarusFlap.CHARGE_TICKS),
             // Inacabado
             used(InacabadoRegistry.RETURN_TRACE_USED),
+            used(InacabadoRegistry.PARADOX_HEART_USED),
             // Intérprete do Vento
             used(InterpreteRegistry.CUSHION_USED),
             used(InterpreteRegistry.INTERVENTION_USED),

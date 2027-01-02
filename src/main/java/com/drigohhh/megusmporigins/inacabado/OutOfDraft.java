@@ -58,6 +58,9 @@ import java.util.UUID;
 // pegar itens). A partir de 5s ele começa a se desfazer: 2 de dano aos 5s, 4 aos 6s, 8 aos 7s... direto na vida.
 // A recarga começa ao sair (por isso ela é controlada aqui e não pelo NeoOrigins, que bloquearia o aperto de saída).
 //
+// No Inacabado Evoluído ele ainda vê quem ficou no rascunho, e segurar a tecla lá fora marca até três criaturas, que
+// ficam lentas quando ele volta (DraftMarks).
+//
 // Quem some de vista de quem é feito pelo power neoorigins:prevent_entity_render, concedido e revogado com
 // /power grant|revoke (ver syncVision). O preto e branco e o silêncio ficam no cliente (OutOfDraftView).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
@@ -81,7 +84,7 @@ public final class OutOfDraft {
     // um só pode ter UM desses powers por vez (dois ficariam sobrescrevendo a lista um do outro).
     private enum Vision {
         NORMAL(null),
-        // Quem está fora não vê nenhum ser vivo
+        // Quem está fora não vê nenhum ser vivo (menos no Evoluído, que vê quem ficou: usa a LEFT_BEHIND)
         OUT("megusmp_origins:inacabado/fora_do_rascunho_visao"),
         // Quem ficou não vê quem está fora (quem tem o efeito megusmp_origins:out_of_draft) nem quem está no Abyss Veil do
         // Abysswalker (megusmp_origins:abyss_veil), que usa esta mesma visão
@@ -115,8 +118,14 @@ public final class OutOfDraft {
     }
 
     private static void toggle(ServerPlayer player) {
+        // A repetição de quem segura a tecla não conta: entraria e sairia sem parar
+        if (!SkillClocks.freshPress(player, SkillClock.OUT_OF_DRAFT)) {
+            return;
+        }
         if (isActive(player)) {
-            stop(player);
+            if (!DraftMarks.press(player)) {
+                stop(player);
+            }
             return;
         }
         long remaining = COOLDOWN.remaining(player);
@@ -130,6 +139,7 @@ public final class OutOfDraft {
 
     private static void start(ServerPlayer player) {
         ACTIVE.put(player.getUUID(), 0);
+        DraftMarks.start(player);
         // Quem ele estava enfrentando: se ele se desfizer, a morte é "enquanto fugia de" quem era
         FLED.remember(player);
         addMarker(player);
@@ -138,11 +148,17 @@ public final class OutOfDraft {
         syncVision(player.server, null);
     }
 
-    // Volta ao rascunho (também ao morrer e ao usar o Traço de Retorno) e começa a recarga
+    // Volta ao rascunho (também ao usar o Traço de Retorno) e começa a recarga
     public static void stop(ServerPlayer player) {
+        end(player, true);
+    }
+
+    // returned = false: ele morreu lá fora
+    private static void end(ServerPlayer player, boolean returned) {
         if (ACTIVE.remove(player.getUUID()) == null) {
             return;
         }
+        DraftMarks.finish(player, returned);
         FLED.forget(player);
         player.removeEffect(InacabadoRegistry.OUT_OF_DRAFT);
         COOLDOWN.start(player, COOLDOWN_TICKS);
@@ -164,7 +180,7 @@ public final class OutOfDraft {
             if (player == leaving) {
                 continue;
             }
-            Vision desired = ACTIVE.containsKey(player.getUUID()) ? Vision.OUT
+            Vision desired = ACTIVE.containsKey(player.getUUID()) && !DraftMarks.isWatching(player) ? Vision.OUT
                     : anyoneOut ? Vision.LEFT_BEHIND : Vision.NORMAL;
             setVision(player, desired);
         }
@@ -235,6 +251,10 @@ public final class OutOfDraft {
                 continue;
             }
             if (player.isDeadOrDying()) {
+                end(player, false);
+                continue;
+            }
+            if (DraftMarks.tick(player)) {
                 stop(player);
                 continue;
             }
@@ -340,7 +360,7 @@ public final class OutOfDraft {
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            stop(player);
+            end(player, false);
         }
     }
 
@@ -381,6 +401,7 @@ public final class OutOfDraft {
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             ACTIVE.remove(player.getUUID());
+            DraftMarks.forget(player);
             FLED.forget(player);
             player.removeEffect(InacabadoRegistry.OUT_OF_DRAFT);
             setVision(player, Vision.NORMAL);

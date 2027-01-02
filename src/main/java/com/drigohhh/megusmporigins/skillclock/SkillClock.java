@@ -61,9 +61,11 @@ public enum SkillClock {
     ERASING(Items.NETHERITE_SWORD, 3),
     POLTERGEIST(Items.GHAST_TEAR, 1),
     // Inacabado (o Traço de Retorno: os 5s de imunidade e depois o resto dos 30s de recarga; o Fora do Rascunho: os 5s
-    // seguros, o vermelho enquanto ele se desfaz e os 20s de recarga ao sair)
+    // seguros, o vermelho enquanto ele se desfaz e os 20s de recarga ao sair; no Evoluído, o Coração do Paradoxo: os 15s
+    // e depois o resto da recarga)
     RETURN_TRACE(Items.RECOVERY_COMPASS, 1),
     OUT_OF_DRAFT(Items.PAPER, 2),
+    PARADOX_HEART(Items.HEART_OF_THE_SEA, 3),
     // Mediador Fundamental (o Fóton e o Glúon: só a recarga, desde o uso)
     PHOTON(Items.GLOWSTONE_DUST, 1),
     GLUON(Items.HEAVY_CORE, 2),

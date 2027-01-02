@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.tochaescura;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.inacabado.ParadoxHeart;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.tochaescura.TochaEscuraRegistry;
 import com.drigohhh.megusmporigins.skillclock.Cooldowns;
@@ -290,7 +291,8 @@ public final class ShadowCommand {
     }
 
     // Metade do dano que de fato entra (depois da invencibilidade, da armadura e da absorção) vai para o marcado. O fogo
-    // fica com ele (a sombra queimando no sol é só dele), e o que atravessa tudo (o void, /kill) não se divide
+    // fica com ele (a sombra queimando no sol é só dele), e não se dividem o que atravessa tudo (o void, /kill) nem o Dano
+    // Existencial do Inacabado (ParadoxHeart), que não pode ser replicado
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onDamage(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof ServerPlayer owner) || event.getNewDamage() <= 0.0f) {
@@ -299,7 +301,7 @@ public final class ShadowCommand {
         Link link = LINKS.get(owner.getUUID());
         DamageSource source = event.getSource();
         if (link == null || source.is(TochaEscuraRegistry.SHADOW_PACT) || source.is(DamageTypeTags.IS_FIRE)
-                || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+                || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(ParadoxHeart.EXISTENTIAL)) {
             return;
         }
         ServerPlayer target = owner.server.getPlayerList().getPlayer(link.target);

@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.aversaozelo;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.aversaozelo.ParasiteShardEntity;
 import com.drigohhh.megusmporigins.imunidade.MagicAssimilation;
+import com.drigohhh.megusmporigins.inacabado.ParadoxHeart;
 import com.drigohhh.megusmporigins.network.TrackerListPayload;
 import com.drigohhh.megusmporigins.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
@@ -32,14 +33,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -472,6 +468,10 @@ public final class Parasitism {
         }
         int state = state(tag);
         if (state < 2) {
+            return;
+        }
+        // O Dano Existencial do Inacabado não pode ser replicado
+        if (source.is(ParadoxHeart.EXISTENTIAL)) {
             return;
         }
         ServerPlayer host = victim.server.getPlayerList().getPlayer(tag.getUUID("Host"));
