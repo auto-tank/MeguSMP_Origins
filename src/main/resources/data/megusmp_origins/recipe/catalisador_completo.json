@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ehe",
+    "ncn",
+    "ehe"
+  ],
+  "key": {
+    "e": {
+      "item": "minecraft:echo_shard"
+    },
+    "h": {
+      "item": "minecraft:end_crystal"
+    },
+    "n": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "c": {
+      "item": "megusmp_origins:catalisador_melhorado"
+    }
+  },
+  "result": {
+    "id": "megusmp_origins:catalisador_completo",
+    "count": 1
+  }
+}

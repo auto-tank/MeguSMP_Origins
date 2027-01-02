@@ -1,0 +1,5 @@
+{
+  "type": "neoorigins:simple",
+  "name": "Forma Cósmica",
+  "description": "\"A forma com que você nasceu.\" Voa por até 15s, no máximo 8 blocos acima do chão (dois pulos ou o Instinto); a recarga de 30s começa quando o voo acaba. Cair dele machuca como qualquer queda. Os mobs só percebem você a 75% da distância. Nível 5: a 50%, mas quem você provoca enxerga mais longe e demora a desistir. Nível 10: correndo, você acelera aos poucos, até 25% a mais em 5s; na velocidade máxima, o golpe que começa um combate causa só metade do dano. Nível 15: até 40% a mais, 20% mais dano e 30% de chance de devolver os golpes corpo a corpo, como Espinhos. Nível 20: na velocidade máxima, você atropela o jogador em quem bater (6 corações) e, por 10s depois disso ou do golpe pela metade, leva 25% menos dano."
+}

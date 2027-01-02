@@ -138,7 +138,8 @@ public final class WindFlight {
     // O que o bloco faz além do dano roda duas vezes (a primeira foi com o voo): no vanilla isso só dá mais uma chance
     // de quebrar ovo de tartaruga e repete o som da neve fofa. Montado (a queda veio do animal) ou se outro mod chamou
     // a queda direto, não há bloco a perguntar: dano normal com a distância do evento.
-    private static void fall(ServerPlayer player, float distance) {
+    // Também usado pelo voo da Minhoca Cósmica (WormFlight).
+    public static void fall(ServerPlayer player, float distance) {
         if (player.onGround() && !player.isPassenger() && player.fallDistance > 0.0f) {
             BlockPos pos = player.getOnPosLegacy();
             BlockState landedOn = player.level().getBlockState(pos);

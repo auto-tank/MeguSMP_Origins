@@ -1,0 +1,24 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:minhoca_cosmica/adaptar",
+    "megusmp_origins:minhoca_cosmica/instinto",
+    "megusmp_origins:minhoca_cosmica/quanto_maiores",
+    "megusmp_origins:minhoca_cosmica/forma_cosmica",
+    "megusmp_origins:minhoca_cosmica/forma_aquatica",
+    "megusmp_origins:minhoca_cosmica/forma_deserta",
+    "megusmp_origins:minhoca_cosmica/forma_infernal",
+    "megusmp_origins:minhoca_cosmica/forma_espacial",
+    "megusmp_origins:minhoca_cosmica/catalisadores",
+    "megusmp_origins:minhoca_cosmica/marca",
+    "megusmp_origins:imunidade/resistencia_magica",
+    "megusmp_origins:ygvar/espaco_do_cristal"
+  ],
+  "icon": {
+    "id": "megusmp_origins:catalisador_espacial"
+  },
+  "order": 31,
+  "impact": 3,
+  "name": "Minhoca Cósmica",
+  "description": "Um corpo que nunca termina de crescer, feito de estrelas, mares, areia, brasas e tempestades. Ela se adapta a qualquer lugar e não é a melhor em quase nenhum, a não ser no lar que escolheu para si."
+}

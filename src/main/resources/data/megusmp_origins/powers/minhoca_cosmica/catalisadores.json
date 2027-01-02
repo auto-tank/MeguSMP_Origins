@@ -1,0 +1,5 @@
+{
+  "type": "neoorigins:simple",
+  "name": "Catalisadores",
+  "description": "\"Um pedaço do seu lar, em qualquer lugar.\" Você nasce com um catalisador espacial e pode fabricar outros, mas só você os coloca. Ele leva 2min para estabilizar e cobre o chunk dele e os 8 em volta; só você vê a borda, e todo jogador que entra é avisado. Limite: 1; 2 no nível 10; 3 no nível 20; do nível 40 em diante, o seu nível dividido por 8, até 10. Tentar passar do limite faz você EXPLODIR. Nada o destrói além de um jogador: o item cai no lugar e só você o pega. Depois de 1min no chão, ou se cair no vazio, ele volta para o seu inventário. Quebrado por outra pessoa, você espera 1min para colocar outro. Quem entra no alcance, menos aliados e Minhocas Cósmicas na forma Espacial: nível 5, fica visível só para você por 15s; nível 10, anda 25% mais devagar; nível 15, leva 25% mais dano de raios e de minhocas (os dois vão a 35% no nível 20). Nível 15: o catalisador melhorado, com 2 chunks de alcance (3 no nível 25). Nível 35: o completo, com 4."
+}

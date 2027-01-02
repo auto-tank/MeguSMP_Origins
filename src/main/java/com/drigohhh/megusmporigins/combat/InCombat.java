@@ -73,6 +73,12 @@ public final class InCombat {
         return player.getAttributeValue(CombatRegistry.IN_COMBAT) > 0;
     }
 
+    // Só no servidor: algum jogador o segura em combate (e não só mobs)
+    public static boolean isInCombatWithPlayer(ServerPlayer player) {
+        Map<UUID, Hit> hits = COMBAT.get(player.getUUID());
+        return hits != null && lastPlayerHit(hits, player.server.overworld().getGameTime()) != null;
+    }
+
     // Só golpes que causaram dano de verdade (inclusive o que só tirou corações de absorção): os cancelados (um
     // fantasma intocável, alguém no véu) e os zerados (o DirectAuth zera o dano em quem ainda não fez login, parado no
     // spawn) não põem ninguém em combate; senão daria para matar por combat log quem demora a logar

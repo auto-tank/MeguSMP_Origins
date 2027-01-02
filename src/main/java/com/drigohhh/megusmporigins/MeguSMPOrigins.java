@@ -38,6 +38,7 @@ import com.drigohhh.megusmporigins.registry.mercenario.MercenarioRegistry;
 import com.drigohhh.megusmporigins.registry.anjo.AnjoRegistry;
 import com.drigohhh.megusmporigins.registry.corrompido.CorrompidoRegistry;
 import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
+import com.drigohhh.megusmporigins.registry.minhoca.MinhocaRegistry;
 import com.drigohhh.megusmporigins.registry.tecelao.TecelaoRegistry;
 import com.drigohhh.megusmporigins.registry.tests.TestEntities;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
@@ -277,6 +278,17 @@ public class MeguSMPOrigins {
         // Peixe, a metade da comida e a queda depois do dash) e MegalodonClient (os anéis azuis e as mãos para a frente)
         // se registram sozinhos via @EventBusSubscriber.
         MegalodonRegistry.register(modEventBus);
+
+        // === MÓDULO: MINHOCA CÓSMICA ===
+        // CosmicWorm (o centro: a forma, o estágio pelo nível de XP e o tick de todas), Adapt (Adaptar..., a roda das
+        // formas), WormInstinct (Instinto, a segunda tecla: cada forma faz uma coisa), as formas (CosmicForm, AquaticForm,
+        // DesertForm, InfernalForm e SpatialForm), o que elas usam (WormFlight: o voo com tempo; StructureSense: as
+        // estruturas por perto; DesertTouch: Fortuna ou Toque Suave; WormGrab: o arremesso; Catalysts e CatalystDomain: os
+        // catalisadores e o que eles fazem; WormPose: o corpo deitado) e o lado do cliente (minhoca/client: a roda, os
+        // movimentos, a cauda, as barras, o alcance dos catalisadores, a vista debaixo da terra e os sons) se registram
+        // sozinhos via @EventBusSubscriber. Os blocos ficam em block/minhoca; o item, em item/minhoca; as duas minhocas da
+        // Infernal, em entity/minhoca.
+        MinhocaRegistry.register(modEventBus);
 
         // === MÓDULO: SUPERIOR UM (origin de chefão, a Lua Superior Um) ===
         // EnvySword (a Espada da Inveja, sacada como a Yamato, que à noite ganha as lâminas cheias de olhos), HakkaiSatsu

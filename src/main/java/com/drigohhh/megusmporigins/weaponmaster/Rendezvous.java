@@ -52,14 +52,15 @@ import java.util.UUID;
 
 // Magnum Opus: Rendezvous, a segunda chance do Weapon Master Evoluído (passiva):
 // - Morrer com o medidor do Dull Edge no verde ou acima (DullEdge.GREEN) não mata: totens vêm antes (o vanilla os gasta
-//   antes do evento de morte), e o vazio e o /kill matam de vez. O medidor continua como estava.
+//   antes do evento de morte), e o vazio e o /kill matam de vez. O medidor continua como estava. Depois do primeiro golpe
+//   do Severing Requiem ele já conta como gasto, mesmo antes de esvaziar (DullEdge.isReleased).
 // - A queda: FREEZE_TICKS (3s) parado no lugar (Stun), sem levar dano, com a skin em preto e branco para todos
 //   (RendezvousClient) e a tela dele também (OutOfDraftView). Na hora em que ele cai, os inimigos a FEAR_RADIUS blocos
 //   ficam com Medo por 3s: Escuridão com o coração do Warden, Lentidão II e Fome III. As cinco armas giram em volta dele e
 //   se estilhaçam uma a uma.
 // - A forma: FORM_TICKS (1 min), de vida cheia, com a Ômega na mão (Omega). Nela o Blade Domain dá lugar ao Irreverence
 //   and Opposition (Irreverence, a mesma tecla), o Non-ending Arsenal ao Vaultbreaker (Vaultbreaker, passiva), o 1º Ato do
-//   Dull Edge fica sem lâminas e o Severing Requiem vale por 5s a partir do primeiro golpe (DullEdge).
+//   Dull Edge fica sem lâminas e o Severing Requiem sai nos golpes da Ômega (DullEdge).
 // - Recarga: COOLDOWN_TICKS (5 min) a partir do fim da forma, salva com o jogador. Morrer na forma é morrer. Sair do jogo
 //   acaba com ela.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
@@ -170,7 +171,7 @@ public final class Rendezvous {
     }
 
     private static boolean refusesToFall(ServerPlayer player, DamageSource source) {
-        return isEvolved(player) && DullEdge.stored(player) >= DullEdge.GREEN && !player.isSpectator()
+        return isEvolved(player) && DullEdge.stored(player) >= DullEdge.GREEN && !DullEdge.isReleased(player) && !player.isSpectator()
                 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !source.is(PlayerReviveCompat.BLED_TO_DEATH)
                 && !source.is(InCombat.COMBAT_LOG) && !PlayerReviveCompat.isDowned(player) && !Psychosis.isInPsychosis(player)
                 && player.getData(WeaponMasterRegistry.RENDEZVOUS_COOLDOWN_END) <= player.level().getGameTime();

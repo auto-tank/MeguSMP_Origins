@@ -138,5 +138,135 @@
         "volume": 0.2
       }
     ]
+  },
+  "minhoca_cosmica.trample": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.trample",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/trample"
+    ]
+  },
+  "minhoca_cosmica.reduction_ready": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.reduction_ready",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/reduction_ready"
+    ]
+  },
+  "minhoca_cosmica.reduction_hit": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.reduction_hit",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/reduction_hit_1",
+      "megusmp_origins:minhoca_cosmica/reduction_hit_2"
+    ]
+  },
+  "minhoca_cosmica.cosmic_death": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.cosmic_death",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/cosmic_death"
+    ]
+  },
+  "minhoca_cosmica.aquatic_sense": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.aquatic_sense",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/aquatic_sense"
+    ]
+  },
+  "minhoca_cosmica.aquatic_hurt": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.aquatic_hurt",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/aquatic_hurt_1",
+      "megusmp_origins:minhoca_cosmica/aquatic_hurt_2",
+      "megusmp_origins:minhoca_cosmica/aquatic_hurt_3"
+    ]
+  },
+  "minhoca_cosmica.desert_sense": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.desert_sense",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/desert_sense"
+    ]
+  },
+  "minhoca_cosmica.desert_death": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.desert_death",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/desert_death"
+    ]
+  },
+  "minhoca_cosmica.big_hurt": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.big_hurt",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/big_hurt_1",
+      "megusmp_origins:minhoca_cosmica/big_hurt_2",
+      "megusmp_origins:minhoca_cosmica/big_hurt_3"
+    ]
+  },
+  "minhoca_cosmica.big_death": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.big_death",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/big_death"
+    ]
+  },
+  "minhoca_cosmica.medium_hurt": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.medium_hurt",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/medium_hurt_1",
+      "megusmp_origins:minhoca_cosmica/medium_hurt_2",
+      "megusmp_origins:minhoca_cosmica/medium_hurt_3"
+    ]
+  },
+  "minhoca_cosmica.medium_death": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.medium_death",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/medium_death"
+    ]
+  },
+  "minhoca_cosmica.small_hurt": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.small_hurt",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/small_hurt_1",
+      "megusmp_origins:minhoca_cosmica/small_hurt_2",
+      "megusmp_origins:minhoca_cosmica/small_hurt_3"
+    ]
+  },
+  "minhoca_cosmica.small_death": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.small_death",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/small_death"
+    ]
+  },
+  "minhoca_cosmica.catalyst_place": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.catalyst_place",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/catalyst_place"
+    ]
+  },
+  "minhoca_cosmica.catalyst_break": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.catalyst_break",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/catalyst_break"
+    ]
+  },
+  "minhoca_cosmica.lightning": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.lightning",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/lightning_1",
+      "megusmp_origins:minhoca_cosmica/lightning_2"
+    ]
+  },
+  "minhoca_cosmica.storm_begin": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.storm_begin",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/storm_begin"
+    ]
+  },
+  "minhoca_cosmica.storm_end": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.storm_end",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/storm_end"
+    ]
+  },
+  "minhoca_cosmica.spatial_death": {
+    "subtitle": "subtitles.megusmp_origins.minhoca_cosmica.spatial_death",
+    "sounds": [
+      "megusmp_origins:minhoca_cosmica/spatial_death"
+    ]
   }
 }

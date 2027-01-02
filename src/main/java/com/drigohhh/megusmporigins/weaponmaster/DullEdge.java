@@ -59,12 +59,13 @@ import java.util.UUID;
 // que some da mão ao usar): 5 armas guardam 30%, 4 guardam 25%, 3, 20%, 2, 15% e 1, 10%. Levar dano durante a
 // canalização a interrompe; depois que a proteção começa, nada a cancela. Recarga: 30s a partir do fim da proteção (15s
 // se interrompida).
-// 2º Ato, Severing Requiem: o primeiro acerto (golpe ou arremesso) com uma arma do Arsenal depois do 1º Ato soma o dano
-// guardado ao golpe (não ignora armadura) e esvazia o medidor; se ele estiver com menos de 5 corações, cura metade do
-// dano causado. Só com o medidor vazio o 1º Ato pode ser usado de novo.
-// Na forma do Magnum Opus: Rendezvous (Evoluído) o 2º Ato muda: o primeiro golpe da Ômega abre uma janela de WINDOW_TICKS
-// (5s), e todo golpe dela até lá leva o dano guardado (um clique apressado leva só uma parte, como no dano da arma); o
-// medidor só esvazia no fim. A cura vem só no primeiro golpe. O 1º Ato não funciona: as lâminas viraram a Ômega.
+// 2º Ato, Severing Requiem: o primeiro acerto (golpe ou arremesso) com uma arma do Arsenal depois do 1º Ato abre uma janela
+// de WINDOW_TICKS (5s), e todo acerto com elas até lá soma o dano guardado (não ignora armadura). Dentro da janela, um
+// clique apressado leva só uma parte, como no dano da arma; o primeiro golpe e os arremessos levam tudo. O medidor só
+// esvazia no fim, mas desde o primeiro golpe já não vale para o Rendezvous (isReleased). Se ele estiver com menos de 5
+// corações no primeiro golpe, cura metade do dano causado. Só com o medidor vazio o 1º Ato pode ser usado de novo.
+// Na forma do Magnum Opus: Rendezvous (Evoluído) quem faz isso é a Ômega, e até o primeiro golpe depende da recarga de
+// ataque. O 1º Ato não funciona: as lâminas viraram a Ômega.
 // Regra do vermelho: se a defesa termina com o medidor cheio, o dano guardado passa a ser o maior entre ele e
 // (0,5 × corações que faltam) × (0,5 × corações guardados), em pontos de dano (redRule).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
@@ -81,7 +82,7 @@ public final class DullEdge {
     // Lentidão III renovada enquanto dura (sobra no máximo meio segundo depois)
     private static final int SLOWNESS_TICKS = 10;
     private static final int SLOWNESS_AMPLIFIER = 2;
-    private static final int WINDOW_TICKS = 5 * 20;
+    public static final int WINDOW_TICKS = 5 * 20;
     // O medidor no verde (4 corações, em pontos de vida): a cor da barra (DullEdgeClient) e o mínimo para o Rendezvous
     public static final double GREEN = 8.0;
     private static final ResourceLocation BLADES_ID = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "dull_edge_blades_state");
@@ -105,13 +106,18 @@ public final class DullEdge {
     private static final Map<UUID, Integer> COOLDOWN_PHASE = new HashMap<>();
     // O golpe que está liberando o medidor neste tick: quem bate → quem apanha (o medidor só esvazia se o golpe entrar)
     private static final Map<UUID, UUID> RELEASING = new HashMap<>();
-    // Na forma do Rendezvous: o gameTime em que a janela do Severing Requiem de cada um fecha
+    // O gameTime em que a janela do Severing Requiem de cada um fecha
     private static final Map<UUID, Long> WINDOWS = PlayerMemory.untilServerStops();
 
     private DullEdge() {}
 
     public static boolean isCasting(ServerPlayer player) {
         return CASTS.containsKey(player.getUUID());
+    }
+
+    // O Severing Requiem já começou: o dano guardado está saindo nos golpes
+    static boolean isReleased(ServerPlayer player) {
+        return WINDOWS.containsKey(player.getUUID());
     }
 
     // Vale nos dois lados: os atributos são sincronizados
@@ -148,6 +154,10 @@ public final class DullEdge {
         }
         boolean form = Rendezvous.isActive(player);
         if (form && !Rendezvous.hasRisen(player)) {
+            return;
+        }
+        if (isReleased(player)) {
+            player.displayClientMessage(Component.literal("O Severing Requiem ainda está nos seus golpes"), true);
             return;
         }
         if (stored(player) > 0) {
@@ -284,8 +294,8 @@ public final class DullEdge {
     }
 
     // O relógio acima da fome (o da 3ª tecla): a canalização e os 7s de proteção em laranja e depois a recarga em cinza
-    // (30s, ou 15s se interrompida). O medidor continua embaixo da mira (DullEdgeClient). Na forma do Rendezvous, a janela
-    // do Severing Requiem.
+    // (30s, ou 15s se interrompida). O medidor continua embaixo da mira (DullEdgeClient). A janela do Severing Requiem
+    // também aparece aqui, em laranja, por cima da recarga que estiver correndo.
     public static void syncClock(ServerPlayer player) {
         boolean weaponMaster = BladeDomain.isWeaponMaster(player);
         long now = player.server.overworld().getGameTime();
@@ -367,7 +377,7 @@ public final class DullEdge {
 
     // ===== 2º Ato =====
 
-    // O primeiro acerto com uma arma do Arsenal depois do 1º Ato leva o dano guardado junto (antes da armadura)
+    // Os acertos com uma arma do Arsenal depois do 1º Ato levam o dano guardado junto (antes da armadura)
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
         DamageSource source = event.getSource();
@@ -376,7 +386,8 @@ public final class DullEdge {
                 || MediadorAllies.isAlly(attacker, event.getEntity())) {
             return;
         }
-        event.setAmount(event.getAmount() + (float) stored(attacker) * (isOmegaHit(attacker) ? Omega.chargeFactor(attacker) : 1.0f));
+        boolean byCharge = source.getDirectEntity() == attacker && (isReleased(attacker) || isOmegaHit(attacker));
+        event.setAmount(event.getAmount() + (float) stored(attacker) * (byCharge ? Omega.chargeFactor(attacker) : 1.0f));
         RELEASING.put(attacker.getUUID(), event.getEntity().getUUID());
     }
 
@@ -390,19 +401,14 @@ public final class DullEdge {
         return Omega.isHeld(attacker) && Rendezvous.hasRisen(attacker);
     }
 
-    // O golpe entrou: o medidor esvazia e, com menos de 5 corações, ele cura metade do dano causado
+    // O golpe entrou: o primeiro abre a janela e, com menos de 5 corações, ele cura metade do dano causado
     private static void released(LivingDamageEvent.Post event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer attacker)
                 || !event.getEntity().getUUID().equals(RELEASING.get(attacker.getUUID()))) {
             return;
         }
         RELEASING.remove(attacker.getUUID());
-        boolean first = true;
-        if (isOmegaHit(attacker)) {
-            first = WINDOWS.putIfAbsent(attacker.getUUID(), attacker.server.overworld().getGameTime() + WINDOW_TICKS) == null;
-        } else {
-            setStored(attacker, 0.0);
-        }
+        boolean first = WINDOWS.putIfAbsent(attacker.getUUID(), attacker.server.overworld().getGameTime() + WINDOW_TICKS) == null;
         if (first && attacker.getHealth() < LOW_HEALTH) {
             attacker.heal(event.getNewDamage() * HEAL_FRACTION);
         }
@@ -412,9 +418,8 @@ public final class DullEdge {
         level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
                 SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0f, 0.6f);
         if (first) {
-            attacker.displayClientMessage(Component.literal(WINDOWS.containsKey(attacker.getUUID())
-                    ? "Severing Requiem! " + WINDOW_TICKS / 20 + "s com o dano guardado em cada golpe" : "Severing Requiem!")
-                    .withStyle(ChatFormatting.RED), true);
+            attacker.displayClientMessage(Component.literal("Severing Requiem! " + WINDOW_TICKS / 20
+                    + "s com o dano guardado em cada golpe").withStyle(ChatFormatting.RED), true);
         }
     }
 
@@ -431,14 +436,16 @@ public final class DullEdge {
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
         if (event.isWasDeath() && event.getEntity() instanceof ServerPlayer player) {
+            closeWindow(player);
             setStored(player, 0.0);
         }
     }
 
-    // Sair no meio conta como usar até o fim (a recarga cheia)
+    // Sair no meio conta como usar até o fim (a recarga cheia, e o medidor vazio se o Severing Requiem já tinha começado)
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            closeWindow(player);
             if (CASTS.remove(player.getUUID()) != null) {
                 end(player, COOLDOWN_TICKS);
             }

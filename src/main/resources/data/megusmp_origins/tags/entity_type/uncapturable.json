@@ -1,6 +1,8 @@
 {
   "values": [
     { "id": "#c:bosses", "required": false },
-    "minecraft:elder_guardian"
+    "minecraft:elder_guardian",
+    "megusmp_origins:infernal_small_worm",
+    "megusmp_origins:infernal_medium_worm"
   ]
 }

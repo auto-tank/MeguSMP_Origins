@@ -1,0 +1,5 @@
+{
+  "type": "neoorigins:simple",
+  "name": "Forma Aquática",
+  "description": "\"Na água, mais rápida que qualquer barco.\" Respira e minera normalmente dentro d'água, nada a 9 blocos por segundo e leva 10% menos dano nela. Levar dano tira até 30% dessa velocidade, que volta em 6s. Fora d'água, só se rasteja. Nível 5: 15% menos dano. Nível 10: nada 10% mais rápido, e a resistência continua por 10s depois de sair da água, mesmo trocando de forma. Nível 15: dentro d'água, seu nome some e os mobs só percebem você na metade da distância. Nível 20: nada 25% mais rápido, sente as estruturas a até 96 blocos (recarga de 90s) e vira barcos: suba depressa por baixo de um barco com um inimigo para derrubar todos dele e, por 10s, causar 25% mais dano e levar 15% menos."
+}
