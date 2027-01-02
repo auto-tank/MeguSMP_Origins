@@ -40,6 +40,7 @@ import com.drigohhh.megusmporigins.registry.resenha.GuanoRegistry;
 import com.drigohhh.megusmporigins.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.megusmporigins.registry.skyborn.SkybornRegistry;
 import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
+import com.drigohhh.megusmporigins.registry.tochaescura.TochaEscuraRegistry;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.megusmporigins.registry.windweaver.WindweaverRegistry;
 import com.drigohhh.megusmporigins.skyborn.CloudLament;
@@ -47,6 +48,8 @@ import com.drigohhh.megusmporigins.skyborn.DreamLance;
 import com.drigohhh.megusmporigins.skyborn.SecondSun;
 import com.drigohhh.megusmporigins.skyborn.Ultimatum;
 import com.drigohhh.megusmporigins.superiorum.HakkaiSatsu;
+import com.drigohhh.megusmporigins.tochaescura.DarkTorch;
+import com.drigohhh.megusmporigins.tochaescura.ShadowCommand;
 import com.drigohhh.megusmporigins.weaponmaster.DullEdge;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
@@ -152,6 +155,10 @@ public final class StoredTimes {
             used(SuperiorUmRegistry.LETHAL_SPEED_USED),
             used(SuperiorUmRegistry.OUROBOROS_USED),
             used(SuperiorUmRegistry.CRESCENT_MOON_USED),
+            // Tocha Escura e sua Fome
+            used(TochaEscuraRegistry.PROOF_USED),
+            until(TochaEscuraRegistry.COMMAND_COOLDOWN_END, ShadowCommand.COOLDOWN_TICKS),
+            until(TochaEscuraRegistry.MARK_UNTIL, DarkTorch.MARK_TICKS),
             // Weapon Master
             until(WeaponMasterRegistry.DULL_EDGE_COOLDOWN_END, DullEdge.COOLDOWN_TICKS),
             // Windweaver

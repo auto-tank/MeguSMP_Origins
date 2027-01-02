@@ -51,6 +51,9 @@ import com.drigohhh.megusmporigins.superiorum.SuperiorUmClocks;
 import com.drigohhh.megusmporigins.tecelao.DuplicateProjection;
 import com.drigohhh.megusmporigins.tecelao.SlipperyPresence;
 import com.drigohhh.megusmporigins.tecelao.TricksterShadow;
+import com.drigohhh.megusmporigins.tochaescura.DarkTorch;
+import com.drigohhh.megusmporigins.tochaescura.ShadowBody;
+import com.drigohhh.megusmporigins.tochaescura.ShadowCommand;
 import com.drigohhh.megusmporigins.util.PlayerMemory;
 import com.drigohhh.megusmporigins.weaponmaster.BladeDomain;
 import com.drigohhh.megusmporigins.weaponmaster.DullEdge;
@@ -107,7 +110,8 @@ public final class ClockTicker {
             group(SuperiorUm::isSuperiorUm, SuperiorUmClocks::syncClock),
             group(SlipperyPresence::has, DuplicateProjection::syncClock, TricksterShadow::syncClock),
             group(BladeDomain::isWeaponMaster, DullEdge::syncClock),
-            group(HauntedSibilantBreeze::isWindweaver, HauntedSibilantBreeze::syncClock));
+            group(HauntedSibilantBreeze::isWindweaver, HauntedSibilantBreeze::syncClock),
+            group(ShadowBody::isDarkTorch, DarkTorch::syncClock, ShadowCommand::syncClock));
 
     // Os grupos de cada jogador, um bit para cada
     private static final Map<UUID, Long> ACTIVE = PlayerMemory.untilLogout();

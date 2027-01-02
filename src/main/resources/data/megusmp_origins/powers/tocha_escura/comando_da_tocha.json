@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:ink_sac",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_torch_command"
+  },
+  "name": "Comando da Tocha",
+  "description": "\"Seu corpo é só um empréstimo.\" Só em quem tem a sua Marca, mirando até 32 blocos, e só no escuro. Toque: o pacto. Seu corpo passa para o marcado: metade de todo dano que você levar e metade da sua fome vão para ele, e ele brilha em roxo só para você. Você vira uma sombra preta translúcida, que pega fogo no sol como um zumbi (esse fogo é só seu). O pacto não tem limite de tempo: acaba se vocês passarem de 32 blocos um do outro, se ele morrer ou perder a Marca, ou com outro toque sem mirar ninguém. Tocar mirando outro marcado troca o receptáculo. Segurar: você entra na sombra do marcado (o mirado, ou o do pacto) e o acompanha invisível, sem levar dano, longe do sol e dos mobs, mas sem atacar nem usar nada. Dentro dela, o Espaço drena 3 de fome e a saturação dele para você, com meio coração de dano, no máximo a cada 5s; a 3ª drenagem seguida deixa nele um debuff aleatório por 10s. Um toque na tecla sai da sombra. Se ele ficar pegando fogo por mais de 2s, você é expulso e só volta 90s depois. Recarga: 45s depois que o pacto acaba."
+}

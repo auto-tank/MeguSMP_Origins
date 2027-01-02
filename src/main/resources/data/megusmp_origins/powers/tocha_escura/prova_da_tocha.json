@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:torch",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_torch_proof"
+  },
+  "name": "Prova da Tocha",
+  "description": "\"Uma chama que não pode se apagar.\" Só no escuro (luz 7 ou menos): todo jogador a até 24 blocos que também esteja no escuro recebe a Tocha Escura, um teste que fica num espaço travado ao lado da hotbar dele. Quem tem esta origem nunca recebe. A tocha se apaga e vira a Marca da Tocha Escura se ele levar meio coração de dano ou mais, encostar na água, ficar na chuva, ficar no frio (bioma onde neva, ou congelando na neve fofa) ou atacar você. A tocha não some com a distância, e você não consegue ferir quem está com ela acesa: só observar. A Marca dura 10 minutos, e não acaba enquanto ele for o seu receptáculo. Você vê quem está sob o teste e os marcados numa lista no canto da tela. Recarga: 60s (sem ninguém no escuro por perto, não gasta)."
+}

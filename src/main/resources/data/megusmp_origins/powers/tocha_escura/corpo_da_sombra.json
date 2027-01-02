@@ -1,0 +1,19 @@
+{
+  "type": "neoorigins:multiple",
+  "name": "Corpo da Sombra",
+  "description": "\"A luz não te mata, mas também não te quer.\" As suas skills só funcionam no escuro, e tentar usá-las no sol te queima por 2s. No sol você fica com Fraqueza II, Lentidão I e Fome I. À noite você ganha Visão Noturna e Velocidade I. Você tem 1 coração a menos.",
+  "marker": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "megusmp_origins:dark_torch",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  },
+  "health": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "minecraft:generic.max_health",
+    "amount": -2.0,
+    "operation": "add_value",
+    "hidden": true
+  }
+}

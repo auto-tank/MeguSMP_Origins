@@ -1,8 +1,6 @@
 package com.drigohhh.megusmporigins.aversaozelo.client;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
-import com.drigohhh.megusmporigins.aversaozelo.Parasitism;
-import com.drigohhh.megusmporigins.network.ParasiteTrackerPayload;
 import com.drigohhh.megusmporigins.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.megusmporigins.tecelao.client.CloneDummyPlayer;
 import com.mojang.authlib.GameProfile;
@@ -50,8 +48,6 @@ import java.util.UUID;
 
 // O Parasitismo (Aversão e Zelo Evoluído), lado do cliente:
 // - o pedaço da Apatia voando é desenhado como a corrente vanilla (ThrownItemRenderer);
-// - o hospedeiro vê no canto de cima da tela a lista dos infectados diretos (nome, fase, distância e uma seta para onde
-//   ele está; ParasiteTrackerPayload) e quantas variantes há;
 // - o infectado, da Fase 2 em diante (e na variante), a cada 30s tem 1/2 de chance de uma alucinação: correntes ou um
 //   vulto escuro (um jogador qualquer, em silhueta) atravessando a tela, ou um som que não está ali;
 // - na Fase 3, ele não reconhece ninguém: os nomes acima das cabeças somem e cada outro jogador aparece com a skin de
@@ -59,11 +55,8 @@ import java.util.UUID;
 //   junto). Só na tela dele.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
 public final class ParasitismClient {
-    private static final ResourceLocation TRACKER_LAYER = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "parasite_tracker");
     private static final ResourceLocation HALLUCINATION_LAYER =
             ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "parasite_hallucinations");
-    private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
-    private static final int[] PHASE_COLORS = {0xFF9A9A9A, 0xFF7FD67F, 0xFF3FBF3F, 0xFFE04040};
     private static final int HALLUCINATION_INTERVAL = 30 * 20;
     private static final int APPARITION_TICKS = 30;
     private static final List<SoundEvent> FAKE_SOUNDS = List.of(SoundEvents.CHAIN_STEP, SoundEvents.CHAIN_HIT,
@@ -72,8 +65,6 @@ public final class ParasitismClient {
 
     private record Apparition(boolean chain, float lane, boolean leftToRight, long start) {}
 
-    private static List<ParasiteTrackerPayload.Entry> tracked = List.of();
-    private static int trackedVariants;
     private static final List<Apparition> APPARITIONS = new ArrayList<>();
     private static long ticks;
     private static long nextHallucination;
@@ -85,11 +76,6 @@ public final class ParasitismClient {
     private static boolean redrawing;
 
     private ParasitismClient() {}
-
-    public static void setTracked(List<ParasiteTrackerPayload.Entry> entries, int variants) {
-        tracked = entries;
-        trackedVariants = variants;
-    }
 
     private static int state(@Nullable Player player) {
         return player == null || !player.getAttributes().hasAttribute(AversaoZeloRegistry.PARASITE_STATE) ? 0
@@ -104,7 +90,6 @@ public final class ParasitismClient {
     @SubscribeEvent
     public static void registerGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, HALLUCINATION_LAYER, ParasitismClient::renderHallucinations);
-        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, TRACKER_LAYER, ParasitismClient::renderTracker);
     }
 
     // ===== A cada tick =====
@@ -114,8 +99,6 @@ public final class ParasitismClient {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer me = minecraft.player;
         if (me == null || minecraft.level == null) {
-            tracked = List.of();
-            trackedVariants = 0;
             APPARITIONS.clear();
             SHUFFLE.clear();
             DISGUISES.clear();
@@ -314,37 +297,6 @@ public final class ParasitismClient {
         Minecraft minecraft = Minecraft.getInstance();
         if (event.getEntity() instanceof Player player && player != minecraft.player && state(minecraft.player) == 3) {
             event.setCanRender(TriState.FALSE);
-        }
-    }
-
-    // ===== A lista do hospedeiro =====
-
-    private static void renderTracker(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        Minecraft minecraft = Minecraft.getInstance();
-        LocalPlayer me = minecraft.player;
-        if (me == null || minecraft.options.hideGui || (tracked.isEmpty() && trackedVariants == 0)
-                || !Parasitism.isEvolved(me)) {
-            return;
-        }
-        int x = 4;
-        int y = 4;
-        for (ParasiteTrackerPayload.Entry entry : tracked) {
-            String phase = entry.phase() == 0 ? "incubando" : "fase " + entry.phase();
-            String where;
-            if (entry.distance() < 0) {
-                where = "outra dimensão";
-            } else {
-                float relative = Mth.wrapDegrees(entry.yaw() - me.getYRot());
-                int index = Math.floorMod(Math.round(relative / 45.0f), ARROWS.length);
-                where = entry.distance() + "m " + ARROWS[index];
-            }
-            int color = PHASE_COLORS[Mth.clamp(entry.phase(), 0, 3)];
-            graphics.drawString(minecraft.font, entry.name() + " · " + phase + " · " + where, x, y, color, true);
-            y += 10;
-        }
-        if (trackedVariants > 0) {
-            graphics.drawString(minecraft.font, "+" + trackedVariants + (trackedVariants == 1 ? " variante" : " variantes"),
-                    x, y, PHASE_COLORS[0], true);
         }
     }
 }
