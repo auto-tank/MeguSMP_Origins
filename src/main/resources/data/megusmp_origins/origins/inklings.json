@@ -1,0 +1,22 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:inklings/escurecer",
+    "megusmp_origins:inklings/fusao_a_tinta",
+    "megusmp_origins:inklings/fechar_zona",
+    "megusmp_origins:inklings/tsunami_de_tinta",
+    "megusmp_origins:inklings/soldados_de_tinta",
+    "megusmp_origins:inklings/alternancia_local",
+    "megusmp_origins:inklings/descarte_de_tinta",
+    "megusmp_origins:inklings/corpo_de_tinta",
+    "megusmp_origins:inklings/marca",
+    "megusmp_origins:ygvar/espaco_do_cristal"
+  ],
+  "icon": {
+    "id": "minecraft:ink_sac"
+  },
+  "order": 32,
+  "impact": 3,
+  "name": "Inklings",
+  "description": "Um corpo inteiro de tinta viva, que escorre, se espalha e cobre o mundo. O chão que ele mancha passa a ser dele: nele, ele corre, enxerga no escuro, prende os inimigos e ergue soldados. Mas a água o dissolve, e o fogo o consome."
+}

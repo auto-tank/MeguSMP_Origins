@@ -3,6 +3,12 @@
     { "id": "#c:bosses", "required": false },
     "minecraft:elder_guardian",
     "megusmp_origins:infernal_small_worm",
-    "megusmp_origins:infernal_medium_worm"
+    "megusmp_origins:infernal_medium_worm",
+    "megusmp_origins:ink_wave",
+    "megusmp_origins:ink_soldier",
+    "megusmp_origins:ink_snowman",
+    "megusmp_origins:ink_ghast",
+    "megusmp_origins:ink_dragon",
+    "megusmp_origins:ink_ball"
   ]
 }

@@ -19,6 +19,11 @@ import com.drigohhh.megusmporigins.icarus.IcarusFlight;
 import com.drigohhh.megusmporigins.inacabado.OutOfDraft;
 import com.drigohhh.megusmporigins.inacabado.ParadoxHeart;
 import com.drigohhh.megusmporigins.inacabado.ReturnTrace;
+import com.drigohhh.megusmporigins.inkling.InkFusion;
+import com.drigohhh.megusmporigins.inkling.InkTide;
+import com.drigohhh.megusmporigins.inkling.InkTravel;
+import com.drigohhh.megusmporigins.inkling.InkWalls;
+import com.drigohhh.megusmporigins.inkling.Inkling;
 import com.drigohhh.megusmporigins.interprete.FloatDown;
 import com.drigohhh.megusmporigins.interprete.WindFlight;
 import com.drigohhh.megusmporigins.mediador.Gluon;
@@ -108,6 +113,7 @@ public final class ClockTicker {
             group(player -> player.getAttributeValue(IcarusRegistry.METAL_WINGS) >= 1, IcarusFlight::syncClock),
             group(ReturnTrace::isInacabado, OutOfDraft::syncClock, ReturnTrace::syncClock),
             group(ParadoxHeart::isEvolved, ParadoxHeart::syncClock),
+            group(Inkling::isInkling, InkWalls::syncClock, InkTide::syncClock, InkTravel::syncClock, InkFusion::syncClock),
             group(WindFlight::isInterpreter, FloatDown::syncClock),
             group(HiggsMeter::isMediador, Gluon::syncClock, Photon::syncClock),
             group(Megalodon::isMegalodon, AbyssalEchoes::syncClock),

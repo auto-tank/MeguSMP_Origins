@@ -3,6 +3,9 @@
   "values": [
     "megusmp_origins:catalisador_espacial",
     "megusmp_origins:catalisador_melhorado",
-    "megusmp_origins:catalisador_completo"
+    "megusmp_origins:catalisador_completo",
+    "megusmp_origins:parede_de_tinta",
+    "megusmp_origins:parede_de_tinta_sobreposta",
+    "megusmp_origins:tinta_endurecida"
   ]
 }

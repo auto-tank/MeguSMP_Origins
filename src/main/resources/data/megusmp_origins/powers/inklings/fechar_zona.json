@@ -1,0 +1,5 @@
+{
+  "type": "neoorigins:simple",
+  "name": "Menu: Fechar Zona",
+  "description": "\"Ninguém sai antes de a tinta secar.\" Uma redoma de tinta sobe em volta da área e prende todos os inimigos. Você e seus aliados passam por ela. Por dentro, ela quebra a socos: cada ponto aguenta 40 de dano e, quando cede, leva junto as paredes em volta (4 blocos). É a única opção que funciona com as outras, mas bebe a sua vida enquanto estiver fechada: meio coração a cada 2s, ou a cada 1s com outra opção ligada. Ela se abre sozinha se a sua vida chegar a 2 corações ou se você se afastar demais. Escolha de novo para abrir. Recarga de 30s depois de aberta."
+}

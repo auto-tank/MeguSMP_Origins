@@ -1,0 +1,5 @@
+{
+  "type": "neoorigins:simple",
+  "name": "Menu: Soldados de Tinta",
+  "description": "\"Cada gota lembra quem eu sou.\" Enquanto ligada, a área faz brotar um soldado a cada 1,5s, até 12 vivos. São clones seus, com uma ferramenta e um tamanho sorteados: anões muito rápidos, normais e gigantes muito lentos. Com sorte (12%), nasce um bicho que atira bolas de tinta: um boneco de neve, um ghast ou um dragão. Todos têm 1 de vida, somem com um tapa e não causam dano: cada golpe dá 5s de Cegueira, Lentidão ou Escuridão. Atacam jogadores e mobs hostis, menos os seus aliados."
+}

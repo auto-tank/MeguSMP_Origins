@@ -137,7 +137,13 @@ public enum SkillClock {
     WORM_SENSE(Items.COMPASS, 3),
     WORM_DIG(Items.IRON_SHOVEL, 2),
     WORM_LIGHTNING(Items.LIGHTNING_ROD, 2),
-    WORM_GRAB(Items.LEAD, 2);
+    WORM_GRAB(Items.LEAD, 2),
+    // Inklings (o Escurecer: a recarga da zona fechada, a do tsunami e os segundos do Alternância Local ou do Descarte; a
+    // Fusão à Tinta: os 5 min dela, a fraqueza de quem caiu fundido e a recarga)
+    INK_WALLS(Items.BLACK_STAINED_GLASS, 1),
+    INK_TSUNAMI(Items.INK_SAC, 1),
+    INK_TRAVEL(Items.ENDER_PEARL, 1),
+    INK_FUSION(Items.GLOW_INK_SAC, 2);
 
     public final Item icon;
     public final int skill;

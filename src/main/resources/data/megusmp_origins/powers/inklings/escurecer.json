@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:ink_sac",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_ink_darken"
+  },
+  "name": "Escurecer",
+  "description": "\"Onde a minha tinta cai, o chão é meu.\" Um toque derrama tinta nos seus pés: ela se espalha pelo chão por 20s, até 24 blocos de raio, e não tem tempo limite. Você pode ter até 2 áreas, com pelo menos 20 blocos entre elas. Em cima delas, você ganha Visão Noturna e Velocidade I (II na área completa). Qualquer outro que fique nela mais de 3s é marcado de roxo, e só você o enxerga, até através das paredes, enquanto a área existir. Fogo e lava a queimam aos poucos: um toque nela em chamas cobre tudo com tinta, por 2 corações. Segurar a tecla abre o menu da área, com cinco opções."
+}

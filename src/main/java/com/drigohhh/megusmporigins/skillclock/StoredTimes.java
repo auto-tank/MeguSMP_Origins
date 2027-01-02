@@ -10,6 +10,8 @@ import com.drigohhh.megusmporigins.elderdragon.BurningRequiem;
 import com.drigohhh.megusmporigins.fragmentodragao.PurpleBreath;
 import com.drigohhh.megusmporigins.icarus.IcarusFlap;
 import com.drigohhh.megusmporigins.icarus.IcarusKnowledge;
+import com.drigohhh.megusmporigins.inkling.InkFusion;
+import com.drigohhh.megusmporigins.inkling.InkTide;
 import com.drigohhh.megusmporigins.mediador.Gluon;
 import com.drigohhh.megusmporigins.mediador.Photon;
 import com.drigohhh.megusmporigins.megalodon.AbyssalEchoes;
@@ -30,6 +32,7 @@ import com.drigohhh.megusmporigins.registry.fragmentado.FragmentadoRegistry;
 import com.drigohhh.megusmporigins.registry.fragmentodragao.FragmentoDragaoRegistry;
 import com.drigohhh.megusmporigins.registry.icarus.IcarusRegistry;
 import com.drigohhh.megusmporigins.registry.inacabado.InacabadoRegistry;
+import com.drigohhh.megusmporigins.registry.inkling.InklingRegistry;
 import com.drigohhh.megusmporigins.registry.interprete.InterpreteRegistry;
 import com.drigohhh.megusmporigins.registry.mediador.MediadorRegistry;
 import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
@@ -120,6 +123,10 @@ public final class StoredTimes {
             // Inacabado
             used(InacabadoRegistry.RETURN_TRACE_USED),
             used(InacabadoRegistry.PARADOX_HEART_USED),
+            // Inklings
+            until(InklingRegistry.TSUNAMI_COOLDOWN_END, InkTide.COOLDOWN_TICKS),
+            until(InklingRegistry.FUSION_COOLDOWN_END, InkFusion.COOLDOWN_TICKS),
+            until(InklingRegistry.WEAK_END, InkFusion.WEAK_TICKS),
             // Intérprete do Vento
             used(InterpreteRegistry.CUSHION_USED),
             used(InterpreteRegistry.INTERVENTION_USED),

@@ -37,6 +37,7 @@ import com.drigohhh.megusmporigins.registry.tochaescura.TochaEscuraRegistry;
 import com.drigohhh.megusmporigins.registry.mercenario.MercenarioRegistry;
 import com.drigohhh.megusmporigins.registry.anjo.AnjoRegistry;
 import com.drigohhh.megusmporigins.registry.corrompido.CorrompidoRegistry;
+import com.drigohhh.megusmporigins.registry.inkling.InklingRegistry;
 import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
 import com.drigohhh.megusmporigins.registry.minhoca.MinhocaRegistry;
 import com.drigohhh.megusmporigins.registry.tecelao.TecelaoRegistry;
@@ -289,6 +290,15 @@ public class MeguSMPOrigins {
         // sozinhos via @EventBusSubscriber. Os blocos ficam em block/minhoca; o item, em item/minhoca; as duas minhocas da
         // Infernal, em entity/minhoca.
         MinhocaRegistry.register(modEventBus);
+
+        // === MÓDULO: INKLINGS ===
+        // Darken (Escurecer, a primeira tecla: o toque e as cinco opções do menu), InkZones (as áreas de tinta, salvas com o
+        // mundo; InkZone é uma delas e InkGround, o chão por onde ela escorre), o que cada opção faz (InkWalls: fechar a
+        // zona; InkTide: o tsunami; InkSoldiers: os soldados; InkTravel: a alternância e o descarte), InkSight (a marca
+        // roxa e os efeitos do dono), InkFusion (Fusão à Tinta, a segunda tecla) e InkBody (Corpo de Tinta, a passiva). O
+        // lado do cliente (inkling/client: o desenho da tinta, o menu, o convite dos brincos e as entidades) se registra
+        // sozinho via @EventBusSubscriber. Os blocos ficam em block/inkling; as entidades, em entity/inkling.
+        InklingRegistry.register(modEventBus);
 
         // === MÓDULO: SUPERIOR UM (origin de chefão, a Lua Superior Um) ===
         // EnvySword (a Espada da Inveja, sacada como a Yamato, que à noite ganha as lâminas cheias de olhos), HakkaiSatsu

@@ -12,6 +12,7 @@ import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
@@ -32,6 +33,9 @@ public final class CloneDummyPlayer extends RemotePlayer {
     private boolean ghost;
     // De pedra (a estátua do Construto): a skin vira a versão de pedra dela (StoneSkins), sem capa
     private boolean stone;
+    // De tinta (os Soldados de Tinta): sem nome, com o passo e o tamanho do soldado
+    private boolean ink;
+    private int walkedTick = -1;
 
     public CloneDummyPlayer(ClientLevel level, GameProfile profile, @Nullable UUID skinOwner) {
         super(level, profile);
@@ -60,6 +64,19 @@ public final class CloneDummyPlayer extends RemotePlayer {
         ghost = clone.isGhost();
         setInvisible(ghost);
         stone = clone.isStone();
+        ink = clone.isInk();
+        if (ink) {
+            getAttribute(Attributes.SCALE).setBaseValue(clone.getScale());
+            // O passo anda uma vez por tick: a mesma conta do soldado
+            if (walkedTick != clone.tickCount) {
+                walkedTick = clone.tickCount;
+                walkAnimation.update(clone.walkAnimation.speed(), 1.0f);
+            }
+        }
+    }
+
+    public boolean isInk() {
+        return ink;
     }
 
     // O fantasma é invisível só para ser desenhado translúcido: todo mundo o enxerga

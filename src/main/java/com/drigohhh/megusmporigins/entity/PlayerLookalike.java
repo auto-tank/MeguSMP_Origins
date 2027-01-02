@@ -6,7 +6,7 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 // Entidade desenhada como o próprio dono pelo IllusionCloneRenderer (skin, camadas, armadura e itens nas mãos):
-// a duplicata do Tecelão e a estátua do Pinóquio.
+// a duplicata do Tecelão, a estátua do Pinóquio e os Soldados de Tinta dos Inklings, entre outros.
 public interface PlayerLookalike {
     @Nullable
     UUID getOwnerUUID();
@@ -31,6 +31,12 @@ public interface PlayerLookalike {
 
     // Desenhada em pedra: a skin do dono em tons de cinza de pedra, sem capa (a estátua do Construto dos Anjos)
     default boolean isStone() {
+        return false;
+    }
+
+    // Todo de tinta preta, itens na mão inclusive, e sem o nome acima da cabeça (os Soldados de Tinta dos Inklings). Anda
+    // e tem tamanho próprio
+    default boolean isInk() {
         return false;
     }
 }
