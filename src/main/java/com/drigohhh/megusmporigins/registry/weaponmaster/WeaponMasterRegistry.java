@@ -3,7 +3,9 @@ package com.drigohhh.megusmporigins.registry.weaponmaster;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.weaponmaster.ThrownWeaponEntity;
 import com.drigohhh.megusmporigins.item.weaponmaster.ArsenalWeaponItem;
+import com.drigohhh.megusmporigins.item.weaponmaster.OmegaItem;
 import com.drigohhh.megusmporigins.weaponmaster.Arsenal;
+import com.drigohhh.megusmporigins.weaponmaster.Vaultbreaker;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
@@ -26,7 +28,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 // Registros do Weapon Master (Blade Domain, Non-ending Arsenal, Dull Edge / Severing Requiem e A blade's a poor
-// companion for a road trip)
+// companion for a road trip) e da evolução dele (o Magnum Opus: Rendezvous e a Ômega)
 public class WeaponMasterRegistry {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MeguSMPOrigins.MODID);
     public static final DeferredRegister<EntityType<?>> ENTITIES =
@@ -89,6 +91,43 @@ public class WeaponMasterRegistry {
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build()
     );
 
+    // ===== Weapon Master Evoluído (Magnum Opus: Rendezvous, ver Rendezvous) =====
+
+    // Marca da evolução: +1 com neoorigins:attribute_modifier (weapon_master/evoluido)
+    public static final DeferredHolder<Attribute, Attribute> WEAPON_MASTER_EVOLVED = ATTRIBUTES.register(
+            "weapon_master_evolved",
+            () -> new RangedAttribute("attribute.megusmp_origins.weapon_master_evolved", 0.0, 0.0, 1.0).setSyncable(true)
+    );
+
+    // Em que ponto da segunda chance ele está (parado, na forma, no salto, na descida), para todos os clientes
+    public static final DeferredHolder<Attribute, Attribute> RENDEZVOUS = ATTRIBUTES.register(
+            "rendezvous",
+            () -> new RangedAttribute("attribute.megusmp_origins.rendezvous", 0.0, 0.0, 4.0).setSyncable(true)
+    );
+
+    // Os golpes da Ômega na barra do Vaultbreaker
+    public static final DeferredHolder<Attribute, Attribute> VAULTBREAKER = ATTRIBUTES.register(
+            "vaultbreaker",
+            () -> new RangedAttribute("attribute.megusmp_origins.vaultbreaker", 0.0, 0.0, Vaultbreaker.MAX_HITS).setSyncable(true)
+    );
+
+    // gameTime em que a recarga termina (salvo com o jogador e mantido ao morrer)
+    public static final Supplier<AttachmentType<Long>> RENDEZVOUS_COOLDOWN_END = ATTACHMENTS.register(
+            "rendezvous_cooldown_end",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build()
+    );
+
+    // O item que estava no espaço da hotbar em que a Ômega surgiu: volta quando ela some
+    public static final Supplier<AttachmentType<ItemStack>> OMEGA_STASH = ATTACHMENTS.register(
+            "omega_stash",
+            () -> AttachmentType.builder(() -> ItemStack.EMPTY)
+                    .serialize(ItemStack.OPTIONAL_CODEC, stack -> !stack.isEmpty())
+                    .build()
+    );
+
+    public static final DeferredItem<OmegaItem> OMEGA = ITEMS.register("omega",
+            () -> new OmegaItem(new Item.Properties().rarity(Rarity.EPIC)));
+
     // As cinco armas: só existem na mão de quem as sacou (ver BladeDomain)
     private static final Map<Arsenal, DeferredItem<ArsenalWeaponItem>> WEAPONS = new EnumMap<>(Arsenal.class);
 
@@ -127,5 +166,8 @@ public class WeaponMasterRegistry {
         event.add(EntityType.PLAYER, WEAPON_MASTER);
         event.add(EntityType.PLAYER, DULL_EDGE_STORED);
         event.add(EntityType.PLAYER, DULL_EDGE_BLADES);
+        event.add(EntityType.PLAYER, WEAPON_MASTER_EVOLVED);
+        event.add(EntityType.PLAYER, RENDEZVOUS);
+        event.add(EntityType.PLAYER, VAULTBREAKER);
     }
 }

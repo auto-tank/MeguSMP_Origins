@@ -3,8 +3,11 @@ package com.drigohhh.megusmporigins.weaponmaster.client;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.phantomfantasia.InsanityView;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
+import com.drigohhh.megusmporigins.skillclock.SkillClock;
+import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import com.drigohhh.megusmporigins.weaponmaster.Arsenal;
 import com.drigohhh.megusmporigins.weaponmaster.DullEdge;
+import com.drigohhh.megusmporigins.weaponmaster.Rendezvous;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.DeltaTracker;
@@ -34,7 +37,9 @@ import java.util.List;
 
 // Dull Edge, lado do cliente (o estado vem dos atributos sincronizados, ver DullEdge):
 // - o medidor do dano guardado, logo abaixo da mira (como a barra da Insanidade do Third Eye Tango; se as duas
-//   aparecerem juntas, esta fica embaixo): verde a partir de 4 corações, amarelo a partir de 6 e vermelho cheio (10);
+//   aparecerem juntas, esta fica embaixo): verde a partir de 4 corações, amarelo a partir de 6 e vermelho cheio (10). Na
+//   forma do Magnum Opus: Rendezvous ela fica embaixo da barra da forma (VaultbreakerHud) e, com o Severing Requiem
+//   aberto, esvazia com os 5s dele;
 // - as lâminas girando em volta de quem está protegido, com o modelo de cada arma, para todos verem (inclusive ele mesmo
 //   em primeira pessoa, olhando para baixo).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
@@ -42,11 +47,12 @@ public final class DullEdgeClient {
     private static final ResourceLocation BAR_LAYER = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "dull_edge_meter");
     private static final int BAR_WIDTH = 60;
     private static final int BAR_HEIGHT = 3;
+    private static final int BELOW_CENTER = 12;
     // A barra da Insanidade ocupa o mesmo lugar: com ela na tela, esta desce
     private static final int INSANITY_BAR_OFFSET = 6;
     private static final double MAX = WeaponMasterRegistry.DULL_EDGE_MAX_STORED;
     // Em pontos de vida: 4 corações, 6 corações e cheio (10)
-    private static final double GREEN_FROM = 8.0;
+    private static final double GREEN_FROM = DullEdge.GREEN;
     private static final double YELLOW_FROM = 12.0;
     private static final int EMPTY_TIER_COLOR = 0xFFE0E0E0;
     private static final int GREEN = 0xFF55DD55;
@@ -77,10 +83,17 @@ public final class DullEdgeClient {
             return;
         }
         int x = graphics.guiWidth() / 2 - BAR_WIDTH / 2;
-        int y = graphics.guiHeight() / 2 + 12 + (InsanityView.value() > 0 ? INSANITY_BAR_OFFSET : 0);
+        int below = Rendezvous.isInForm(me) ? VaultbreakerHud.NEXT_BELOW_CENTER
+                : BELOW_CENTER + (InsanityView.value() > 0 ? INSANITY_BAR_OFFSET : 0);
+        int y = graphics.guiHeight() / 2 + below;
         graphics.fill(x - 1, y - 1, x + BAR_WIDTH + 1, y + BAR_HEIGHT + 1, 0xAA000000);
         // A regra do vermelho pode passar do medidor cheio: a barra só enche
-        graphics.fill(x, y, x + (int) Math.round(BAR_WIDTH * Math.min(stored, MAX) / MAX), y + BAR_HEIGHT, color(stored));
+        double filled = Math.min(stored, MAX) / MAX;
+        SkillClocks.State clock = SkillClocks.clientClocks().get(SkillClock.DULL_EDGE);
+        if (Rendezvous.isInForm(me) && clock != null && clock.phase() == SkillClocks.ACTIVE) {
+            filled *= clock.remaining(me.level().getGameTime(), deltaTracker.getGameTimeDeltaPartialTick(false));
+        }
+        graphics.fill(x, y, x + (int) Math.round(BAR_WIDTH * filled), y + BAR_HEIGHT, color(stored));
         // Marcas dos 4 e dos 6 corações
         for (double mark : new double[] {GREEN_FROM, YELLOW_FROM}) {
             int markX = x + (int) Math.round(BAR_WIDTH * mark / MAX);

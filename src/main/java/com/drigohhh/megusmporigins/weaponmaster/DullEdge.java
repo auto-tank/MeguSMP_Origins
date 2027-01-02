@@ -9,6 +9,8 @@ import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.megusmporigins.skillclock.KeyPress;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.Modifiers;
+import com.drigohhh.megusmporigins.util.PlayerMemory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
@@ -42,6 +44,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -59,6 +62,9 @@ import java.util.UUID;
 // 2º Ato, Severing Requiem: o primeiro acerto (golpe ou arremesso) com uma arma do Arsenal depois do 1º Ato soma o dano
 // guardado ao golpe (não ignora armadura) e esvazia o medidor; se ele estiver com menos de 5 corações, cura metade do
 // dano causado. Só com o medidor vazio o 1º Ato pode ser usado de novo.
+// Na forma do Magnum Opus: Rendezvous (Evoluído) o 2º Ato muda: o primeiro golpe da Ômega abre uma janela de WINDOW_TICKS
+// (5s), e todo golpe dela até lá leva o dano guardado (um clique apressado leva só uma parte, como no dano da arma); o
+// medidor só esvazia no fim. A cura vem só no primeiro golpe. O 1º Ato não funciona: as lâminas viraram a Ômega.
 // Regra do vermelho: se a defesa termina com o medidor cheio, o dano guardado passa a ser o maior entre ele e
 // (0,5 × corações que faltam) × (0,5 × corações guardados), em pontos de dano (redRule).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
@@ -75,6 +81,9 @@ public final class DullEdge {
     // Lentidão III renovada enquanto dura (sobra no máximo meio segundo depois)
     private static final int SLOWNESS_TICKS = 10;
     private static final int SLOWNESS_AMPLIFIER = 2;
+    private static final int WINDOW_TICKS = 5 * 20;
+    // O medidor no verde (4 corações, em pontos de vida): a cor da barra (DullEdgeClient) e o mínimo para o Rendezvous
+    public static final double GREEN = 8.0;
     private static final ResourceLocation BLADES_ID = ResourceLocation.fromNamespaceAndPath(MeguSMPOrigins.MODID, "dull_edge_blades_state");
 
     private static final class Cast {
@@ -96,6 +105,8 @@ public final class DullEdge {
     private static final Map<UUID, Integer> COOLDOWN_PHASE = new HashMap<>();
     // O golpe que está liberando o medidor neste tick: quem bate → quem apanha (o medidor só esvazia se o golpe entrar)
     private static final Map<UUID, UUID> RELEASING = new HashMap<>();
+    // Na forma do Rendezvous: o gameTime em que a janela do Severing Requiem de cada um fecha
+    private static final Map<UUID, Long> WINDOWS = PlayerMemory.untilServerStops();
 
     private DullEdge() {}
 
@@ -135,8 +146,17 @@ public final class DullEdge {
         if (!BladeDomain.isWeaponMaster(player) || !KEY.isFresh(player) || isCasting(player)) {
             return;
         }
+        boolean form = Rendezvous.isActive(player);
+        if (form && !Rendezvous.hasRisen(player)) {
+            return;
+        }
         if (stored(player) > 0) {
-            player.displayClientMessage(Component.literal("Libere o dano guardado com o Severing Requiem: acerte alguém com uma arma do Blade Domain"), true);
+            player.displayClientMessage(Component.literal("Libere o dano guardado com o Severing Requiem: acerte alguém com "
+                    + (form ? "a Ômega" : "uma arma do Blade Domain")), true);
+            return;
+        }
+        if (form) {
+            player.displayClientMessage(Component.literal("Suas lâminas se tornaram a Ômega: não há o que erguer"), true);
             return;
         }
         long remaining = player.getData(WeaponMasterRegistry.DULL_EDGE_COOLDOWN_END) - player.server.overworld().getGameTime();
@@ -170,10 +190,13 @@ public final class DullEdge {
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         RELEASING.clear();
+        MinecraftServer server = event.getServer();
+        if (!WINDOWS.isEmpty()) {
+            tickWindows(server);
+        }
         if (CASTS.isEmpty()) {
             return;
         }
-        MinecraftServer server = event.getServer();
         for (Iterator<Map.Entry<UUID, Cast>> it = CASTS.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<UUID, Cast> entry = it.next();
             ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
@@ -197,10 +220,34 @@ public final class DullEdge {
         }
     }
 
+    private static void tickWindows(MinecraftServer server) {
+        long now = server.overworld().getGameTime();
+        for (Map.Entry<UUID, Long> entry : List.copyOf(WINDOWS.entrySet())) {
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            if (player != null && now >= entry.getValue()) {
+                closeWindow(player);
+            }
+        }
+    }
+
+    // A janela do Severing Requiem acabou (o tempo dela ou a forma): o medidor esvazia. Sem janela aberta, nada muda
+    static void closeWindow(ServerPlayer player) {
+        if (WINDOWS.remove(player.getUUID()) != null) {
+            setStored(player, 0.0);
+        }
+    }
+
+    // Ele caiu no meio do 1º Ato (Rendezvous): a defesa acaba ali, com a recarga cheia
+    static void interrupt(ServerPlayer player) {
+        if (CASTS.remove(player.getUUID()) != null) {
+            end(player, COOLDOWN_TICKS);
+        }
+    }
+
     private static void activate(ServerPlayer player, Cast cast) {
         cast.active = true;
         cast.ticks = 0;
-        setBlades(player, cast.blades);
+        showBlades(player, cast.blades);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.PLAYERS, 1.0f, 1.2f);
         player.displayClientMessage(Component.literal("Dull Edge: " + Math.round(cast.protection * 100) + "% do dano vai para o medidor")
@@ -227,7 +274,7 @@ public final class DullEdge {
 
     // Acabou a proteção ou a canalização foi interrompida: a Lentidão e as lâminas somem e a recarga começa
     private static void end(ServerPlayer player, int cooldownTicks) {
-        setBlades(player, 0);
+        showBlades(player, 0);
         MobEffectInstance slowness = player.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
         if (slowness != null && slowness.getAmplifier() == SLOWNESS_AMPLIFIER && slowness.getDuration() <= SLOWNESS_TICKS) {
             player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
@@ -237,11 +284,13 @@ public final class DullEdge {
     }
 
     // O relógio acima da fome (o da 3ª tecla): a canalização e os 7s de proteção em laranja e depois a recarga em cinza
-    // (30s, ou 15s se interrompida). O medidor continua embaixo da mira (DullEdgeClient).
+    // (30s, ou 15s se interrompida). O medidor continua embaixo da mira (DullEdgeClient). Na forma do Rendezvous, a janela
+    // do Severing Requiem.
     public static void syncClock(ServerPlayer player) {
         boolean weaponMaster = BladeDomain.isWeaponMaster(player);
         long now = player.server.overworld().getGameTime();
-        long activeEnd = 0L;
+        long activeEnd = WINDOWS.getOrDefault(player.getUUID(), 0L);
+        int activeTicks = activeEnd > 0L ? WINDOW_TICKS : CHANNEL_TICKS + ACTIVE_TICKS;
         Cast cast = CASTS.get(player.getUUID());
         if (cast != null) {
             int left = cast.active ? ACTIVE_TICKS - cast.ticks : CHANNEL_TICKS - cast.ticks + ACTIVE_TICKS;
@@ -251,7 +300,7 @@ public final class DullEdge {
         if (weaponMaster) {
             cooldownEnd = player.getData(WeaponMasterRegistry.DULL_EDGE_COOLDOWN_END);
         }
-        SkillClocks.sync(player, SkillClock.DULL_EDGE, weaponMaster, activeEnd, CHANNEL_TICKS + ACTIVE_TICKS, 0L, 0,
+        SkillClocks.sync(player, SkillClock.DULL_EDGE, weaponMaster, activeEnd, activeTicks, 0L, 0,
                 cooldownEnd, COOLDOWN_PHASE.getOrDefault(player.getUUID(), COOLDOWN_TICKS));
     }
 
@@ -268,16 +317,9 @@ public final class DullEdge {
                 player.getX(), player.getY() + 1.0, player.getZ(), 3, 0.6, 0.5, 0.6, 0.05);
     }
 
-    private static void setBlades(ServerPlayer player, int mask) {
-        AttributeInstance instance = player.getAttribute(WeaponMasterRegistry.DULL_EDGE_BLADES);
-        if (instance == null) {
-            return;
-        }
-        if (mask == 0) {
-            instance.removeModifier(BLADES_ID);
-        } else {
-            instance.addOrUpdateTransientModifier(new AttributeModifier(BLADES_ID, mask, AttributeModifier.Operation.ADD_VALUE));
-        }
+    // As armas girando em volta dele (um bit por arma): na proteção e na queda do Rendezvous
+    static void showBlades(ServerPlayer player, int mask) {
+        Modifiers.setOrRemove(player, WeaponMasterRegistry.DULL_EDGE_BLADES, BLADES_ID, mask, AttributeModifier.Operation.ADD_VALUE);
     }
 
     // Durante a proteção, a parte da proteção (10% a 30%) sai do dano que ele leva e vai para o medidor. O medidor conta
@@ -334,14 +376,18 @@ public final class DullEdge {
                 || MediadorAllies.isAlly(attacker, event.getEntity())) {
             return;
         }
-        event.setAmount(event.getAmount() + (float) stored(attacker));
+        event.setAmount(event.getAmount() + (float) stored(attacker) * (isOmegaHit(attacker) ? Omega.chargeFactor(attacker) : 1.0f));
         RELEASING.put(attacker.getUUID(), event.getEntity().getUUID());
     }
 
     private static boolean isArsenalHit(DamageSource source, ServerPlayer attacker) {
         return source.getDirectEntity() instanceof ThrownWeaponEntity
                 || (source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() == attacker
-                && attacker.getMainHandItem().getItem() instanceof ArsenalWeaponItem);
+                && (attacker.getMainHandItem().getItem() instanceof ArsenalWeaponItem || isOmegaHit(attacker)));
+    }
+
+    private static boolean isOmegaHit(ServerPlayer attacker) {
+        return Omega.isHeld(attacker) && Rendezvous.hasRisen(attacker);
     }
 
     // O golpe entrou: o medidor esvazia e, com menos de 5 corações, ele cura metade do dano causado
@@ -351,8 +397,13 @@ public final class DullEdge {
             return;
         }
         RELEASING.remove(attacker.getUUID());
-        setStored(attacker, 0.0);
-        if (attacker.getHealth() < LOW_HEALTH) {
+        boolean first = true;
+        if (isOmegaHit(attacker)) {
+            first = WINDOWS.putIfAbsent(attacker.getUUID(), attacker.server.overworld().getGameTime() + WINDOW_TICKS) == null;
+        } else {
+            setStored(attacker, 0.0);
+        }
+        if (first && attacker.getHealth() < LOW_HEALTH) {
             attacker.heal(event.getNewDamage() * HEAL_FRACTION);
         }
         ServerLevel level = attacker.serverLevel();
@@ -360,7 +411,11 @@ public final class DullEdge {
                 event.getEntity().getZ(), 3, 0.4, 0.3, 0.4, 0.0);
         level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
                 SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0f, 0.6f);
-        attacker.displayClientMessage(Component.literal("Severing Requiem!").withStyle(ChatFormatting.RED), true);
+        if (first) {
+            attacker.displayClientMessage(Component.literal(WINDOWS.containsKey(attacker.getUUID())
+                    ? "Severing Requiem! " + WINDOW_TICKS / 20 + "s com o dano guardado em cada golpe" : "Severing Requiem!")
+                    .withStyle(ChatFormatting.RED), true);
+        }
     }
 
     // ===== Saída e desligamento =====
@@ -368,7 +423,7 @@ public final class DullEdge {
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && CASTS.remove(player.getUUID()) != null) {
-            setBlades(player, 0);
+            showBlades(player, 0);
         }
     }
 

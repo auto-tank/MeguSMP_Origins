@@ -51,6 +51,7 @@ import com.drigohhh.megusmporigins.superiorum.HakkaiSatsu;
 import com.drigohhh.megusmporigins.tochaescura.DarkTorch;
 import com.drigohhh.megusmporigins.tochaescura.ShadowCommand;
 import com.drigohhh.megusmporigins.weaponmaster.DullEdge;
+import com.drigohhh.megusmporigins.weaponmaster.Rendezvous;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -161,6 +162,7 @@ public final class StoredTimes {
             until(TochaEscuraRegistry.MARK_UNTIL, DarkTorch.MARK_TICKS),
             // Weapon Master
             until(WeaponMasterRegistry.DULL_EDGE_COOLDOWN_END, DullEdge.COOLDOWN_TICKS),
+            until(WeaponMasterRegistry.RENDEZVOUS_COOLDOWN_END, Rendezvous.LONGEST_TICKS),
             // Windweaver
             used(WindweaverRegistry.BREEZE_USED));
 
