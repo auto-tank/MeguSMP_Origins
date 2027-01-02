@@ -7,5 +7,5 @@
     "command": "megusmp_origins_ink_fusion"
   },
   "name": "Fusão à Tinta",
-  "description": "\"Ponha o brinco. Seremos um só.\" Mirando um jogador a até 6 blocos, você oferece a ele os Brincos de Tinta. Se ele aceitar em 20s, os dois se fundem por até 5min: você manda no corpo, e ele fica dentro da sua sombra, só olhando, sem levar dano. Em cima da sua tinta, a fusão recupera 1 coração, meia coxinha e saturação por segundo. Um toque mostra o tempo que falta; segurar a tecla por 1s desfaz. O golpe que mataria você desfaz a fusão em vez disso: você fica com 4 corações e, pelos próximos 5min, leva 5 vezes o dano de tudo. Recarga de 5min depois que ela acaba."
+  "description": "\"Ponha o brinco. Seremos um só.\" Mirando um jogador a até 6 blocos, você oferece a ele os Brincos de Tinta. Se ele aceitar em 20s, os dois se fundem por até 5min: você manda no corpo, e ele fica dentro da sua sombra, só olhando, sem levar dano. Em cima da sua tinta, a fusão recupera 1 coração, meia coxinha e saturação por segundo. Um toque mostra o tempo que falta; segurar a tecla por 1s desfaz. O golpe que mataria você desfaz a fusão em vez disso: você fica com 4 corações e, pelos próximos 5min, leva o dobro de dano de tudo (o fogo continua 5 vezes). Recarga de 5min depois que ela acaba."
 }

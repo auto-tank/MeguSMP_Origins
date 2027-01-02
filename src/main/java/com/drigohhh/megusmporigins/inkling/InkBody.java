@@ -32,7 +32,8 @@ import java.util.Map;
 import java.util.UUID;
 
 // Corpo de Tinta (a passiva dos Inklings):
-// - leva 5x o dano de fogo e de lava; depois de cair fundido (InkFusion), 5x o de tudo (nunca os dois juntos);
+// - leva 5x o dano de fogo e de lava; depois de cair fundido (InkFusion), 2x o de tudo (nunca os dois juntos: fogo
+//   continua 5x);
 // - molhado (água, chuva, bolhas), não usa skills (Inkling.canUse);
 // - só come bolsas de tinta (a comum e a brilhante). Elas não são comida para mais ninguém: como o guano (GuanoEating), a
 //   comida é posta na pilha quando ele começa a comer e sai ao terminar. Qualquer outra comida e o bolo são recusados;
@@ -40,7 +41,9 @@ import java.util.UUID;
 // - em cima da própria área de tinta, cansa metade (a fome cai na metade da velocidade).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class InkBody {
-    private static final float HURT = 5.0f;
+    private static final float FIRE_HURT = 5.0f;
+    // Depois de cair fundido (InkFusion)
+    private static final float WEAK_HURT = 2.0f;
     private static final float TIRED_ON_INK = 0.5f;
     private static final FoodProperties INK = new FoodProperties.Builder().nutrition(6).saturationModifier(0.6f).build();
     private static final FoodProperties GLOW_INK = new FoodProperties.Builder().nutrition(8).saturationModifier(0.8f).build();
@@ -58,8 +61,13 @@ public final class InkBody {
                 || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return;
         }
-        if (event.getSource().is(DamageTypeTags.IS_FIRE) || InkFusion.isWeak(player)) {
-            event.setAmount(event.getAmount() * HURT);
+        // Fogo fraco continua 5x: fica o maior dos dois, não os dois juntos
+        float factor = event.getSource().is(DamageTypeTags.IS_FIRE) ? FIRE_HURT : 1.0f;
+        if (InkFusion.isWeak(player)) {
+            factor = Math.max(factor, WEAK_HURT);
+        }
+        if (factor > 1.0f) {
+            event.setAmount(event.getAmount() * factor);
         }
     }
 

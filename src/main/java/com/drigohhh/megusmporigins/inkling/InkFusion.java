@@ -65,7 +65,7 @@ import java.util.UUID;
 //   Segurar a tecla por 1s desfaz antes da hora; o outro sair do jogo também.
 // - Em cima da própria tinta, o Inkling fundido recupera 1 coração e meia coxinha (com saturação) por segundo.
 // - O golpe que o mataria desfaz a fusão em vez de matar: ele fica com BROKEN_HEALTH de vida e, por WEAK_TICKS (5min, que
-//   continuam valendo depois de morrer ou sair), leva 5x o dano de tudo (InkBody). O vazio e o /kill matam mesmo assim, e
+//   continuam valendo depois de morrer ou sair), leva 2x o dano de tudo (InkBody). O vazio e o /kill matam mesmo assim, e
 //   também o deixam fraco.
 // - Recarga de COOLDOWN_TICKS quando a fusão acaba.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)

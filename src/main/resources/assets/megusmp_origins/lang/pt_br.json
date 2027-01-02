@@ -654,7 +654,7 @@
   "message.megusmp_origins.inkling.fusion.end": "O tempo da fusão acabou",
   "message.megusmp_origins.inkling.fusion.lost": "A fusão se rompeu",
   "message.megusmp_origins.inkling.fusion.broken": "A fusão não aguentou o golpe",
-  "message.megusmp_origins.inkling.fusion.broken_chat": "A fusão se quebrou. Pelos próximos 5min, você leva 5 vezes o dano.",
+  "message.megusmp_origins.inkling.fusion.broken_chat": "A fusão se quebrou. Pelos próximos 5min, você leva o dobro de dano.",
   "message.megusmp_origins.inkling.fusion.weak": "Você ainda está fraco da última fusão: faltam %s",
   "message.megusmp_origins.inkling.fusion.cooldown": "Os Brincos de Tinta ainda estão secando: faltam %s",
   "message.megusmp_origins.inkling.fusion.no_skills": "Dentro da sombra, você só pode observar"

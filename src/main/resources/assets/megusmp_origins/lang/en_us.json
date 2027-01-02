@@ -654,7 +654,7 @@
   "message.megusmp_origins.inkling.fusion.end": "The fusion's time is up",
   "message.megusmp_origins.inkling.fusion.lost": "The fusion fell apart",
   "message.megusmp_origins.inkling.fusion.broken": "The fusion couldn't take the blow",
-  "message.megusmp_origins.inkling.fusion.broken_chat": "The fusion broke. For the next 5min, you take 5 times the damage.",
+  "message.megusmp_origins.inkling.fusion.broken_chat": "The fusion broke. For the next 5min, you take double damage.",
   "message.megusmp_origins.inkling.fusion.weak": "You are still weak from the last fusion: %s left",
   "message.megusmp_origins.inkling.fusion.cooldown": "The Ink Earrings are still drying: %s left",
   "message.megusmp_origins.inkling.fusion.no_skills": "Inside the shadow, you can only watch"
