@@ -1,13 +1,11 @@
 package com.drigohhh.megusmporigins.fragmentado.client;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
+import com.drigohhh.megusmporigins.client.TintedPlayerRender;
 import com.drigohhh.megusmporigins.fragmentado.SpectralForm;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -16,7 +14,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
-import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
 
 // Forma espectral do Fragmentado, lado do cliente (o estado vem dos atributos sincronizados, ver SpectralForm):
 // - quem está na forma espectral vê as bordas da tela desbotadas, sem cor e meio enevoadas, e o centro normal
@@ -33,8 +30,6 @@ public final class SpectralFormClient {
     private static final float SKIN_ALPHA = 0.45f;
 
     private static int shaderRetry;
-    // O jogador é desenhado de novo de dentro do próprio evento; sem isso o evento entraria em laço
-    private static boolean redrawing;
 
     private SpectralFormClient() {}
 
@@ -64,37 +59,12 @@ public final class SpectralFormClient {
         }
     }
 
-    // A skin do jogador já é desenhada com um RenderType que aceita transparência (entityTranslucent), só que opaca:
-    // aqui o jogador é desenhado de novo com a opacidade de cada vértice reduzida. LOWEST: se outro poder já escondeu
-    // o jogador (cancelando o evento), ele continua escondido.
+    // Desenhado de novo com a opacidade de cada vértice reduzida (TintedPlayerRender). LOWEST: se outro poder já
+    // escondeu o jogador (cancelando o evento), ele continua escondido.
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
-        if (redrawing || !SpectralForm.isUntouchable(event.getEntity())
-                || !(event.getEntity() instanceof AbstractClientPlayer player)) {
-            return;
-        }
-        event.setCanceled(true);
-        MultiBufferSource source = event.getMultiBufferSource();
-        MultiBufferSource translucent = type -> new Translucent(source.getBuffer(type));
-        float partialTick = event.getPartialTick();
-        redrawing = true;
-        try {
-            event.getRenderer().render(player, player.getViewYRot(partialTick), partialTick, event.getPoseStack(),
-                    translucent, event.getPackedLight());
-        } finally {
-            redrawing = false;
-        }
-    }
-
-    private static final class Translucent extends VertexConsumerWrapper {
-        Translucent(VertexConsumer parent) {
-            super(parent);
-        }
-
-        @Override
-        public VertexConsumer setColor(int r, int g, int b, int a) {
-            parent.setColor(r, g, b, Math.round(a * SKIN_ALPHA));
-            return this;
+        if (!TintedPlayerRender.isRedrawing() && SpectralForm.isUntouchable(event.getEntity())) {
+            TintedPlayerRender.redraw(event, 1.0f, SKIN_ALPHA);
         }
     }
 }

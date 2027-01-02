@@ -111,7 +111,11 @@ public enum SkillClock {
     HAKKAI_SATSU(Items.COMPASS, 1),
     LETHAL_SPEED(Items.FEATHER, 2),
     OUROBOROS(Items.NETHERITE_SWORD, 3),
-    CRESCENT_MOON(Items.AMETHYST_CLUSTER, 4);
+    CRESCENT_MOON(Items.AMETHYST_CLUSTER, 4),
+    // Tocha Escura e sua Fome (a Prova da Tocha: só a recarga; o Comando da Tocha: cheio enquanto o pacto durar e depois a
+    // recarga)
+    TORCH_PROOF(Items.TORCH, 1),
+    TORCH_COMMAND(Items.INK_SAC, 2);
 
     public final Item icon;
     public final int skill;

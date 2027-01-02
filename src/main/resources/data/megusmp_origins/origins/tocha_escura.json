@@ -1,0 +1,16 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:tocha_escura/prova_da_tocha",
+    "megusmp_origins:tocha_escura/comando_da_tocha",
+    "megusmp_origins:tocha_escura/corpo_da_sombra",
+    "megusmp_origins:ygvar/espaco_do_cristal"
+  ],
+  "icon": {
+    "id": "megusmp_origins:tocha_escura"
+  },
+  "order": 30,
+  "impact": 2,
+  "name": "Tocha Escura e sua Fome",
+  "description": "Uma tocha que só acende no escuro e uma fome que não é sua. A Prova da Tocha acende a Tocha Escura em quem estiver no escuro perto de você: quem deixar a chama se apagar fica com a sua Marca. Nos marcados, o Comando da Tocha prende o seu corpo a eles, dividindo o seu dano e a sua fome, ou te esconde dentro da sombra deles, de onde você drena a fome deles. Mas o seu corpo é de sombra: a luz te enfraquece e o sol te queima."
+}

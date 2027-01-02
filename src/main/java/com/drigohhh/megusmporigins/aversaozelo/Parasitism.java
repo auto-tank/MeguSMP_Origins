@@ -3,10 +3,11 @@ package com.drigohhh.megusmporigins.aversaozelo;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.aversaozelo.ParasiteShardEntity;
 import com.drigohhh.megusmporigins.imunidade.MagicAssimilation;
-import com.drigohhh.megusmporigins.network.ParasiteTrackerPayload;
+import com.drigohhh.megusmporigins.network.TrackerListPayload;
 import com.drigohhh.megusmporigins.registry.aversaozelo.AversaoZeloRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.Aim;
 import com.drigohhh.megusmporigins.util.Modifiers;
 import com.drigohhh.megusmporigins.util.PrivateGlowTracker;
 import net.minecraft.ChatFormatting;
@@ -77,7 +78,7 @@ import java.util.UUID;
 // Cura: comer uma maçã dourada (ou encantada) e uma cenoura dourada, a segunda até 10s depois da primeira. A morte
 // também limpa o corpo.
 // O hospedeiro vê os infectados brilhando através das paredes, só para ele (verde nas Fases 1-2, vermelho na 3, cinza
-// nas variantes), e a lista deles no canto da tela (ParasiteTrackerPayload). Enquanto houver alguém infectado por ele,
+// nas variantes), e a lista deles no canto da tela (TrackerListPayload). Enquanto houver alguém infectado por ele,
 // a sede de sangue da Aversão não avança (StoredHearts).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Parasitism {
@@ -97,6 +98,8 @@ public final class Parasitism {
     private static final int SPREAD_SECONDS = 5;
     private static final int EFFECT_TICKS = 40;
     private static final int TRACKER_INTERVAL = 10;
+    // As cores da lista do hospedeiro: incubando e as fases 1 a 3
+    private static final int[] PHASE_COLORS = {0xFF9A9A9A, 0xFF7FD67F, 0xFF3FBF3F, 0xFFE04040};
     private static final ResourceLocation STATE_ID = MeguSMPOrigins.id("parasite_state");
     private static final ResourceLocation HEALTH_ID = MeguSMPOrigins.id("parasite_health");
     private static final double PHASE3_HEALTH = -0.2;
@@ -203,18 +206,7 @@ public final class Parasitism {
     // O primeiro jogador na mira, a até 32 blocos, sem atravessar blocos
     @Nullable
     private static ServerPlayer aimedPlayer(ServerPlayer host) {
-        Vec3 eye = host.getEyePosition();
-        Vec3 look = host.getViewVector(1.0f);
-        Vec3 end = eye.add(look.scale(RANGE));
-        HitResult block = host.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, host));
-        if (block.getType() != HitResult.Type.MISS) {
-            end = block.getLocation();
-        }
-        AABB area = host.getBoundingBox().expandTowards(look.scale(RANGE)).inflate(1.0);
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(host, eye, end, area,
-                entity -> entity instanceof ServerPlayer p && p != host && p.isAlive() && !p.isSpectator(),
-                eye.distanceToSqr(end));
-        return hit != null && hit.getEntity() instanceof ServerPlayer player ? player : null;
+        return Aim.player(host, RANGE, player -> true);
     }
 
     // Quem ele infectou diretamente e ainda está infectado (os offline continuam contando)
@@ -518,12 +510,13 @@ public final class Parasitism {
                 EARLY.show(host, List.of());
                 LATE.show(host, List.of());
                 VARIANT.show(host, List.of());
+                TrackerListPayload.send(host, TrackerListPayload.PARASITISM, List.of(), "");
                 continue;
             }
             List<Entity> early = new ArrayList<>();
             List<Entity> late = new ArrayList<>();
             List<Entity> variants = new ArrayList<>();
-            List<ParasiteTrackerPayload.Entry> entries = new ArrayList<>();
+            List<TrackerListPayload.Entry> entries = new ArrayList<>();
             int variantCount = 0;
             for (ServerPlayer player : infected) {
                 CompoundTag tag = data(player);
@@ -539,14 +532,14 @@ public final class Parasitism {
                 if (sameLevel) {
                     (state == 3 ? late : early).add(player);
                 }
-                int distance = sameLevel ? (int) Math.sqrt(player.distanceToSqr(host)) : -1;
-                float yaw = (float) (Mth.atan2(player.getZ() - host.getZ(), player.getX() - host.getX()) * Mth.RAD_TO_DEG) - 90.0f;
-                entries.add(new ParasiteTrackerPayload.Entry(player.getGameProfile().getName(), (byte) state, distance, yaw));
+                entries.add(TrackerListPayload.entry(host, player, state == 0 ? "incubando" : "fase " + state,
+                        PHASE_COLORS[Mth.clamp(state, 0, 3)]));
             }
             EARLY.show(host, early);
             LATE.show(host, late);
             VARIANT.show(host, variants);
-            ParasiteTrackerPayload.send(host, entries, variantCount);
+            TrackerListPayload.send(host, TrackerListPayload.PARASITISM, entries, variantCount == 0 ? ""
+                    : "+" + variantCount + (variantCount == 1 ? " variante" : " variantes"));
         }
     }
 
@@ -612,7 +605,6 @@ public final class Parasitism {
         EARLY.forget(id);
         LATE.forget(id);
         VARIANT.forget(id);
-        ParasiteTrackerPayload.forget(id);
     }
 
     @SubscribeEvent

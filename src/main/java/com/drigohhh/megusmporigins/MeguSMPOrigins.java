@@ -33,6 +33,7 @@ import com.drigohhh.megusmporigins.registry.resenha.MiracleCandyRegistry;
 import com.drigohhh.megusmporigins.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.megusmporigins.registry.skyborn.SkybornRegistry;
 import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
+import com.drigohhh.megusmporigins.registry.tochaescura.TochaEscuraRegistry;
 import com.drigohhh.megusmporigins.registry.anjo.AnjoRegistry;
 import com.drigohhh.megusmporigins.registry.corrompido.CorrompidoRegistry;
 import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
@@ -285,6 +286,13 @@ public class MeguSMPOrigins {
         // SixEyesOverlay: os olhos na tela da vítima) se registram sozinhos via @EventBusSubscriber. Os itens ficam em
         // item/superiorum; as entidades (a bússola, o corte e o vórtice) em entity/superiorum.
         SuperiorUmRegistry.register(modEventBus);
+
+        // === MÓDULO: TOCHA ESCURA E SUA FOME ===
+        // DarkTorch (Prova da Tocha: a tocha, a Marca e a lista de quem acendeu), ShadowCommand (Comando da Tocha: o pacto
+        // e a sombra do marcado), ShadowBody (Corpo da Sombra: o escuro, o sol e a noite) e DarkTorchClient (o espaço da
+        // tocha ao lado da hotbar e a sombra) se registram sozinhos via @EventBusSubscriber. A lista no canto da tela é a
+        // TrackerListPayload, a mesma do Parasitismo.
+        TochaEscuraRegistry.register(modEventBus);
 
         // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete, a
         // Ecolocalização Sísmica da Encrid, as correntes e a Proteção de Corrente da Aversão e Zelo, o Delusion's Gift
