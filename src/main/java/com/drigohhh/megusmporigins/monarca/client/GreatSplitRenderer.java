@@ -15,9 +15,9 @@ import org.joml.Vector3f;
 
 // O corte do Great Split: Horizontal (GreatSplitEntity), em brilhos somados: uma meia-lua deitada de RANGE blocos que é
 // aberta da direita para a esquerda, como um golpe de espada, e depois se apaga crescendo um pouco:
-// - o rastro carmesim da Mimicry, largo e fraco, por dentro;
+// - o rastro azul-petróleo da Mimicry, largo e fraco, por dentro;
 // - o corpo ciano da armadura, com dois fios de luz mais perto dele;
-// - o fio branco na borda, com faixas em pé (branca, azul e carmesim) para o corte não virar uma linha fina para quem o
+// - o fio branco na borda, com faixas em pé (branca, azul e azul-petróleo) para o corte não virar uma linha fina para quem o
 //   deu, que o vê quase de lado (o plano dele é deitado).
 public class GreatSplitRenderer extends EntityRenderer<GreatSplitEntity> {
     private static final float HALF_ANGLE = (float) Math.toRadians(GreatSplitEntity.HALF_ANGLE);
@@ -29,8 +29,8 @@ public class GreatSplitRenderer extends EntityRenderer<GreatSplitEntity> {
     // Puxado para o azul: somado ao verde da grama, o ciano sozinho viraria branco
     private static final int BLUE = 0x1478FF;
     private static final int DEEP_BLUE = 0x0A4FA0;
-    private static final int CRIMSON = 0xC8142C;
-    private static final int DARK_RED = 0x4A0010;
+    private static final int TEAL = 0x12A9BC;
+    private static final int INK = 0x06222E;
 
     public GreatSplitRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -57,15 +57,15 @@ public class GreatSplitRenderer extends EntityRenderer<GreatSplitEntity> {
         poseStack.pushPose();
         Matrix4f m = poseStack.last().pose();
         VertexConsumer b = buffers.getBuffer(DarkSlayerRender.glowType());
-        blade(m, b, forward, side, radius * 0.97f, 6.5f, reach, CRIMSON, 0.55f * fade, DARK_RED, 0.0f);
-        blade(m, b, forward, side, radius * 0.72f, 0.5f, reach, CRIMSON, 0.55f * fade, DARK_RED, 0.0f);
+        blade(m, b, forward, side, radius * 0.97f, 6.5f, reach, TEAL, 0.55f * fade, INK, 0.0f);
+        blade(m, b, forward, side, radius * 0.72f, 0.5f, reach, TEAL, 0.55f * fade, INK, 0.0f);
         blade(m, b, forward, side, radius * 0.84f, 0.35f, reach, CYAN, 0.6f * fade, DEEP_BLUE, 0.0f);
         blade(m, b, forward, side, radius, 3.2f, reach, CYAN, 0.95f * fade, DEEP_BLUE, 0.1f * fade);
         blade(m, b, forward, side, radius + 0.5f, 0.55f, reach, DEEP_BLUE, 0.0f, CYAN, 0.6f * fade);
         blade(m, b, forward, side, radius + 0.04f, 0.5f, reach, WHITE, fade, WHITE, 0.5f * fade);
         edge(m, b, forward, side, radius, 0.35f, reach, WHITE, fade, CYAN);
         edge(m, b, forward, side, radius + 0.02f, 1.15f, reach, BLUE, 0.9f * fade, DEEP_BLUE);
-        edge(m, b, forward, side, radius * 0.72f, 0.7f, reach, CRIMSON, 0.7f * fade, DARK_RED);
+        edge(m, b, forward, side, radius * 0.72f, 0.7f, reach, TEAL, 0.7f * fade, INK);
         poseStack.popPose();
     }
 

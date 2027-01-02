@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.inacabado.client;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.pinoquio.ClockworkBody;
 import com.drigohhh.megusmporigins.registry.inacabado.InacabadoRegistry;
+import com.drigohhh.megusmporigins.weaponmaster.Rendezvous;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
@@ -34,11 +35,12 @@ public final class OutOfDraftView {
         return me != null && me.hasEffect(InacabadoRegistry.OUT_OF_DRAFT);
     }
 
-    // O mesmo preto e branco vale para o Pinóquio petrificado. Um lugar só liga e desliga o shader, para um não
-    // desligar o do outro; para quem não é Pinóquio a segunda condição é sempre falsa.
+    // O mesmo preto e branco vale para o Pinóquio petrificado e para o Weapon Master caído (Magnum Opus: Rendezvous). Um
+    // lugar só liga e desliga o shader, para um não desligar o do outro; para quem não é dessas origins as outras
+    // condições são sempre falsas.
     private static boolean wantsMonochrome() {
         LocalPlayer me = Minecraft.getInstance().player;
-        return isLocalOut() || (me != null && ClockworkBody.isPetrified(me));
+        return isLocalOut() || (me != null && (ClockworkBody.isPetrified(me) || Rendezvous.isFrozen(me)));
     }
 
     @SubscribeEvent

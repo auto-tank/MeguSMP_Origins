@@ -30,8 +30,8 @@ import net.minecraft.world.phys.Vec3;
 // Great Split: Horizontal, o corte do Spectral Mist (a tecla 4 de novo, com a Mimicry na mão; ver SpectralMist): um só
 // golpe largo na horizontal, para a frente dele. O dano sai todo no mesmo tick do aperto, sem projétil nem nada que
 // dependa do servidor estar em dia; a GreatSplitEntity é só o desenho.
-// - BASE_DAMAGE (10 corações) + DAMAGE_PER_BEAST (2,5) por besta absorvida: de 25 a 50 de dano, mais os encantamentos de
-//   dano da Mimicry (a Força não conta). Respeita a armadura.
+// - BASE_DAMAGE (5,5 corações, o mesmo da Mimicry) + DAMAGE_PER_BEAST (1) por besta absorvida: de 13 a 23 de dano, mais
+//   os encantamentos de dano da Mimicry (a Força não conta). Respeita a armadura, como os golpes da espada.
 // - Alcança RANGE blocos, num arco de ±HALF_ANGLE graus, de um bloco abaixo dos pés a 3,5 acima, sem atravessar paredes
 //   (ele precisa ver o alvo). Poupa os aliados. Quem é cortado é empurrado.
 // - Recarga: COOLDOWN_TICKS (15s), só na memória. É maior que o tempo que a forma aguenta sem dano: o corte sozinho não a
@@ -40,8 +40,8 @@ public final class GreatSplit {
     public static final ResourceKey<DamageType> DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, MeguSMPOrigins.id("great_split"));
     private static final int COOLDOWN_TICKS = 15 * 20;
-    private static final float BASE_DAMAGE = 20.0f;
-    private static final float DAMAGE_PER_BEAST = 5.0f;
+    private static final float BASE_DAMAGE = 11.0f;
+    private static final float DAMAGE_PER_BEAST = 2.0f;
     private static final double RANGE = GreatSplitEntity.RANGE;
     private static final double HALF_ANGLE_COS = Math.cos(Math.toRadians(GreatSplitEntity.HALF_ANGLE));
     private static final double BELOW = 1.0;

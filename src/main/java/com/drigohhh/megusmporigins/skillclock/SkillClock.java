@@ -95,8 +95,12 @@ public enum SkillClock {
     // invisibilidade e depois a recarga)
     DUPLICATE_PROJECTION(Items.ARMOR_STAND, 1),
     TRICKSTER_SHADOW(Items.EMERALD, 2),
-    // Weapon Master (só o Dull Edge, a 3ª tecla: a canalização e a proteção, e depois a recarga)
+    // Weapon Master (o Dull Edge, a 3ª tecla: a canalização e a proteção, e depois a recarga). No Evoluído, a passiva
+    // Magnum Opus: Rendezvous: os 3s parado, o minuto da forma e depois a recarga; e, só na forma, o Irreverence and
+    // Opposition (a tecla 1: cheio no ar e depois a recarga) e a janela do Severing Requiem, no relógio do Dull Edge
+    IRREVERENCE(Items.MACE, 1),
     DULL_EDGE(Items.SHIELD, 3),
+    RENDEZVOUS(Items.HEAVY_CORE, 4),
     // Windweaver (a Haunted Sibilant Breeze: a canalização e o vento, a exaustão e o resto da recarga)
     HAUNTED_BREEZE(Items.WIND_CHARGE, 1),
     // Dwemer (o Impacto de Forja: só a recarga, desde o uso)

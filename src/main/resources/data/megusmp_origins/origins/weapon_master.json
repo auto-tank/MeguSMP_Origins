@@ -8,6 +8,17 @@
     "megusmp_origins:imunidade/resistencia_magica",
     "megusmp_origins:ygvar/espaco_do_cristal"
   ],
+  "tier_powers": [
+    {
+      "tier": 1,
+      "add": [
+        "megusmp_origins:weapon_master/magnum_opus_rendezvous",
+        "megusmp_origins:weapon_master/magnum_opus_irreverence",
+        "megusmp_origins:weapon_master/magnum_opus_vaultbreaker",
+        "megusmp_origins:weapon_master/evoluido"
+      ]
+    }
+  ],
   "icon": {
     "id": "minecraft:netherite_sword"
   },

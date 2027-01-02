@@ -61,6 +61,8 @@ import com.drigohhh.megusmporigins.tochaescura.ShadowCommand;
 import com.drigohhh.megusmporigins.util.PlayerMemory;
 import com.drigohhh.megusmporigins.weaponmaster.BladeDomain;
 import com.drigohhh.megusmporigins.weaponmaster.DullEdge;
+import com.drigohhh.megusmporigins.weaponmaster.Irreverence;
+import com.drigohhh.megusmporigins.weaponmaster.Rendezvous;
 import com.drigohhh.megusmporigins.windweaver.HauntedSibilantBreeze;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
@@ -114,6 +116,7 @@ public final class ClockTicker {
             group(SuperiorUm::isSuperiorUm, SuperiorUmClocks::syncClock),
             group(SlipperyPresence::has, DuplicateProjection::syncClock, TricksterShadow::syncClock),
             group(BladeDomain::isWeaponMaster, DullEdge::syncClock),
+            group(Rendezvous::isEvolved, Irreverence::syncClock, Rendezvous::syncClock),
             group(HauntedSibilantBreeze::isWindweaver, HauntedSibilantBreeze::syncClock),
             group(ShadowBody::isDarkTorch, DarkTorch::syncClock, ShadowCommand::syncClock),
             group(Mercenary::isMercenary, Focus::syncClock, Ledger::syncClock, Resilience::syncClock));

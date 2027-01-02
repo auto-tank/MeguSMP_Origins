@@ -34,15 +34,15 @@ import net.neoforged.neoforge.common.ItemAbility;
 
 import java.util.List;
 
-// Mimicry, a espada do Spectral Mist do Monarca Evoluído: a lâmina viva de carne vermelha, com os dois olhos, as três
-// pontas de osso nas costas e o fio cinza serrilhado, quase do tamanho do jogador (modelo 3D próprio,
-// models/item/mimicry.json, nos moldes das imagens que o jogador mandou). 14 de dano, velocidade 1,4, 1 bloco a mais de
+// Mimicry, a espada do Spectral Mist do Monarca Evoluído: a lâmina viva, preta com o azul da armadura, com os dois
+// olhos, as três pontas de osso nas costas e o fio cinza serrilhado, quase do tamanho do jogador (modelo 3D próprio,
+// models/item/mimicry.json, nos moldes das imagens que o jogador mandou). 11 de dano, velocidade 1,4, 1 bloco a mais de
 // alcance e o golpe em área de uma espada. Não quebra.
 // Só existe como item na mão do dono, na forma e no espaço da hotbar em que foi sacada: em qualquer outro lugar ela some
 // (ver Mimicry). Não pode ser largada, ir para baú, mochila ou bundle, nem ser pega com o mouse (só com uma bigorna ou
 // pedra de amolar aberta, onde recebe ou perde os encantamentos de espada).
 public class MimicryItem extends Item {
-    private static final double DAMAGE = 14.0;
+    private static final double DAMAGE = 11.0;
     private static final double ATTACK_SPEED = 1.4;
     private static final double REACH_BONUS = 1.0;
     private static final ResourceLocation REACH_ID = MeguSMPOrigins.id("mimicry_reach");

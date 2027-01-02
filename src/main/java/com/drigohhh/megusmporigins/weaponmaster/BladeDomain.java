@@ -3,6 +3,7 @@ package com.drigohhh.megusmporigins.weaponmaster;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.entity.weaponmaster.ThrownWeaponEntity;
 import com.drigohhh.megusmporigins.item.weaponmaster.ArsenalWeaponItem;
+import com.drigohhh.megusmporigins.item.weaponmaster.OmegaItem;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
@@ -71,6 +72,8 @@ import java.util.UUID;
 //   e dá absorção ao ser sacada, uma vez por rodada (NEREID_BLESSED); a Arashi dá Velocidade II e Salto I enquanto está na mão.
 // - Passiva: com qualquer arma na mão, Velocidade I e +1 nível de Afiação (sharpnessBonus).
 // - Enquanto o Dull Edge (o 1º Ato, DullEdge) dura, as armas estão nele: sacar, guardar e arremessar ficam travados.
+// - Evoluído: na forma do Magnum Opus: Rendezvous (Rendezvous) as armas estão quebradas (shatter): a primeira tecla é o
+//   Irreverence and Opposition, a segunda não faz nada (o Vaultbreaker é passivo). No fim elas voltam inteiras (renew).
 // - Bigorna e pedra de amolar: com uma arma na mão ao abrir uma delas, a arma pode ir para lá, receber livros de
 //   encantamento de espada ou perder os encantamentos (devolvendo XP). O que sai de lá vira aquela arma dali em diante
 //   (UPGRADED_WEAPONS, uma versão por arma). Ao fechar, ela volta para o Domain, sem gastar o rodízio se não acertou
@@ -187,6 +190,10 @@ public final class BladeDomain {
 
     private static void pressDomain(ServerPlayer player) {
         if (!isWeaponMaster(player) || !DOMAIN_KEY.isFresh(player) || isUpgrading(player)) {
+            return;
+        }
+        if (Rendezvous.isActive(player)) {
+            Irreverence.press(player);
             return;
         }
         // Num toque rápido a tecla já chega solta aqui (ver SkillKeyPayload)
@@ -346,10 +353,31 @@ public final class BladeDomain {
         player.setAbsorptionAmount(Math.max(absorption, NEREID_ABSORPTION));
     }
 
+    // ===== A forma do Magnum Opus: Rendezvous =====
+
+    // Todas as armas se quebram: a da mão some e as arremessadas também (ThrownWeaponEntity)
+    static void shatter(ServerPlayer player) {
+        store(player, false);
+        HOLDING.remove(player.getUUID());
+        domain(player).thrown.clear();
+    }
+
+    // Refeitas no fim da forma: uma rodada nova, com as cinco
+    static void renew(ServerPlayer player) {
+        player.setData(WeaponMasterRegistry.USED_WEAPONS, 0);
+        player.setData(WeaponMasterRegistry.NEREID_BLESSED, false);
+    }
+
     // ===== Arremessar =====
 
     private static void throwHeld(ServerPlayer player) {
         if (!isWeaponMaster(player) || !KEY.isFresh(player) || isUpgrading(player)) {
+            return;
+        }
+        if (Rendezvous.isActive(player)) {
+            if (Rendezvous.hasRisen(player)) {
+                player.displayClientMessage(Component.literal("Vaultbreaker é passiva: acerte golpes com a Ômega"), true);
+            }
             return;
         }
         if (DullEdge.isCasting(player)) {
@@ -473,7 +501,8 @@ public final class BladeDomain {
     private static void sharpnessBonus(ServerPlayer player) {
         ItemStack held = player.getMainHandItem();
         boolean weapon = held.is(ItemTags.SHARP_WEAPON_ENCHANTABLE) || held.getItem() instanceof TridentItem
-                || held.getItem() instanceof MaceItem || held.getItem() instanceof ArsenalWeaponItem;
+                || held.getItem() instanceof MaceItem || held.getItem() instanceof ArsenalWeaponItem
+                || held.getItem() instanceof OmegaItem;
         if (!weapon) {
             removeModifier(player);
             return;
