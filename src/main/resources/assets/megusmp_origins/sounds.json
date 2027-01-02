@@ -268,5 +268,14 @@
     "sounds": [
       "megusmp_origins:minhoca_cosmica/spatial_death"
     ]
+  },
+  "abysswalker.hollow_break_music": {
+    "sounds": [
+      {
+        "name": "megusmp_origins:abysswalker/hollow_break_music",
+        "stream": true,
+        "volume": 0.25
+      }
+    ]
   }
 }

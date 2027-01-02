@@ -12,6 +12,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -184,6 +185,14 @@ public class AbysswalkerRegistry {
             () -> new VoidKeyItem(new Item.Properties().rarity(Rarity.EPIC))
     );
 
+    // A música da arena do Hollow Break (arquivo em assets/megusmp_origins/sounds/abysswalker/; o volume de 25% fica no
+    // sounds.json). Quem toca é o cliente de cada um na arena (HollowArenaMusic)
+    public static final DeferredRegister<SoundEvent> SOUNDS =
+            DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, MeguSMPOrigins.MODID);
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_BREAK_MUSIC = SOUNDS.register(
+            "abysswalker.hollow_break_music",
+            () -> SoundEvent.createVariableRangeEvent(MeguSMPOrigins.id("abysswalker.hollow_break_music")));
+
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
         ATTACHMENTS.register(modBus);
@@ -192,6 +201,7 @@ public class AbysswalkerRegistry {
         ITEMS.register(modBus);
         ATTRIBUTES.register(modBus);
         EFFECTS.register(modBus);
+        SOUNDS.register(modBus);
         modBus.addListener(AbysswalkerRegistry::onAttributeModification);
     }
 

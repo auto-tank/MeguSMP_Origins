@@ -3,6 +3,8 @@ package com.drigohhh.megusmporigins.abysswalker;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.block.abysswalker.RiftAnchorBlockEntity;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
+import com.drigohhh.megusmporigins.particula.Repatriation;
+import com.drigohhh.megusmporigins.phantomfantasia.Psychosis;
 import com.drigohhh.megusmporigins.registry.abysswalker.AbysswalkerRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
@@ -43,9 +45,10 @@ import java.util.UUID;
 // Sem âncora: o Abysswalker leva 3s para fixar uma âncora (RiftAnchorBlock) nos próprios pés; ela aparece onde ele
 // estiver no fim dos 3s. O lugar é checado já no aperto e de novo no fim (precisa estar vazio e ter chão embaixo);
 // dano nesses 3s cancela, sem recarga.
-// Com âncora: apertar de novo o leva até ela, sem limite de distância, desde que esteja na mesma dimensão;
-// a âncora some e a skill entra em recarga de 10min. A âncora dura 1h; ao vencer ela se desfaz e o dono é avisado,
-// e se alguém a quebrar antes, o dono também é avisado.
+// Com âncora: apertar de novo o leva até ela, sem limite de distância e de qualquer dimensão (menos de dentro de uma
+// psicose ou da Repatriação, e do The Hollow só para o Overworld, como qualquer saída de lá); a âncora some e a skill
+// entra em recarga de 10min. Se a viagem for barrada, a âncora continua e nada é gasto.
+// A âncora dura 1h; ao vencer ela se desfaz e o dono é avisado, e se alguém a quebrar antes, o dono também é avisado.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class RiftAnchor {
     public static final int CAST_TICKS = 3 * 20;
@@ -217,37 +220,46 @@ public final class RiftAnchor {
     // === Ir até a âncora ===
 
     private static void travel(ServerPlayer player, AnchorPoint point) {
-        if (player.level().dimension() != point.dimension()) {
-            player.displayClientMessage(Component.literal("Sua âncora está em outra dimensão"), true);
+        // Numa psicose ou na Repatriação a volta é a delas (o corpo, o inventário guardado): a âncora não tira ninguém
+        // de lá, como o Portal da Yamato
+        boolean otherDimension = player.level().dimension() != point.dimension();
+        if (otherDimension && (Psychosis.hasTrip(player) || Repatriation.isRepatriating(player))) {
+            player.displayClientMessage(Component.literal("A âncora não te alcança aqui"), true);
             return;
         }
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.server.getLevel(point.dimension());
         BlockPos pos = point.pos();
-        // A âncora pode estar a qualquer distância: carrega o chunk dela para conferir se ainda existe
-        level.getChunkAt(pos);
-        if (!isOwnAnchor(level, pos, player.getUUID())) {
+        // A âncora pode estar a qualquer distância e em qualquer dimensão: carrega o chunk dela para conferir se ainda
+        // existe (a dimensão some se o mod dela sair do servidor)
+        if (level != null) {
+            level.getChunkAt(pos);
+        }
+        if (level == null || !isOwnAnchor(level, pos, player.getUUID())) {
             // Foi quebrada enquanto o dono estava offline
             player.removeData(AbysswalkerRegistry.ANCHOR);
             player.displayClientMessage(Component.literal("Sua âncora foi destruída"), true);
             return;
         }
 
-        // Tira o registro antes de remover o bloco, para a remoção não contar como "destruída"
-        player.removeData(AbysswalkerRegistry.ANCHOR);
-        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0, player.getZ(),
-                30, 0.3, 0.6, 0.3, 0.1);
-        level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.6f);
-
+        ServerLevel from = player.serverLevel();
+        Vec3 origin = player.position();
         double x = pos.getX() + 0.5;
         double y = pos.getY();
         double z = pos.getZ() + 0.5;
         player.teleportTo(level, x, y, z, player.getYRot(), player.getXRot());
+        if (player.level() != level) {
+            // Outra regra barrou a troca de dimensão (o The Hollow só deixa sair para o Overworld, e avisa por conta
+            // própria): a âncora fica onde está, sem recarga
+            return;
+        }
+        // Tira o registro antes de remover o bloco, para a remoção não contar como "destruída"
+        player.removeData(AbysswalkerRegistry.ANCHOR);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         player.resetFallDistance();
         startCooldown(player);
 
+        from.sendParticles(ParticleTypes.REVERSE_PORTAL, origin.x, origin.y + 1.0, origin.z, 30, 0.3, 0.6, 0.3, 0.1);
+        from.playSound(null, origin.x, origin.y, origin.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.6f);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, x, y + 1.0, z, 30, 0.3, 0.6, 0.3, 0.1);
         level.playSound(null, x, y, z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.8f);
         level.playSound(null, x, y, z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.PLAYERS, 0.8f, 1.0f);
