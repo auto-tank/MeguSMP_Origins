@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:spectral_arrow",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_merc_focus"
+  },
+  "name": "Foco",
+  "description": "\"Respira. Escuta o coração. Mira.\" Por 8s, ao som de uma batida de coração que só você ouve, todo mob e jogador a até 30 blocos ganha um contorno vermelho que só você vê, inclusive através das paredes. Os marcados levam +25% do seu dano (+40% se você estiver procurado) e ficam com Fraqueza I por 5s a cada acerto seu. Arco, besta e tridente carregam 50% mais rápido (no lugar dos 25% do Caçador). Enquanto isso você fica com Lentidão II, que nada tira. Recarga: 30s depois do Foco."
+}

@@ -250,6 +250,8 @@
   "attribute.megusmp_origins.dark_torch": "Dark Torch",
   "attribute.megusmp_origins.torch_state": "Dark Torch Test",
   "attribute.megusmp_origins.shadow_state": "Shadow",
+  "attribute.megusmp_origins.mercenary": "Mercenary",
+  "attribute.megusmp_origins.quick_draw": "Quick Draw",
   "death.attack.megusmp_origins.shadow_pact": "%1$s paid for someone else's shadow",
   "death.attack.megusmp_origins.shadow_pact.player": "%1$s paid the shadow pact of %2$s",
   "attribute.megusmp_origins.parasite_state": "Parasitism",

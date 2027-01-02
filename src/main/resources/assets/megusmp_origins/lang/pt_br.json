@@ -250,6 +250,8 @@
   "attribute.megusmp_origins.dark_torch": "Tocha Escura",
   "attribute.megusmp_origins.torch_state": "Teste da Tocha Escura",
   "attribute.megusmp_origins.shadow_state": "Sombra",
+  "attribute.megusmp_origins.mercenary": "Mercenário",
+  "attribute.megusmp_origins.quick_draw": "Carga Rápida",
   "death.attack.megusmp_origins.shadow_pact": "%1$s pagou pela sombra de outra pessoa",
   "death.attack.megusmp_origins.shadow_pact.player": "%1$s pagou o pacto da sombra de %2$s",
   "attribute.megusmp_origins.parasite_state": "Parasitismo",

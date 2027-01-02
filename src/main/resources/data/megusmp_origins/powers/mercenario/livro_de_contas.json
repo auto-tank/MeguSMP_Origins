@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:writable_book",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_merc_ledger"
+  },
+  "name": "Livro de Contas",
+  "description": "\"Uma vida foi poupada, agora cobre o preço.\" A tecla abre o livro. Pelo tempo jogado, ele abre uma cobrança: no modo Pacífico, a cada 15 min, 10 abates de mobs hostis ou 3 esmeraldas; no Neutro, a cada 30 min, 50 abates ou 16 esmeraldas; no Agressivo, a cada 60 min, 100 abates ou 32 esmeraldas. Os abates só contam depois que a cobrança abre, e as esmeraldas você paga pelo livro. Pagar desce um modo. Um aliado também pode pagar: agachado, com clique direito em você segurando as esmeraldas (o mesmo aliado não paga duas seguidas). Até a próxima cobrança, a Resiliência recarrega em 30s perto dele. Abater um jogador quita tudo, mas sobe um modo: no Neutro e no Agressivo você está procurado, brilha para todos por 10s a cada 5 min e o Foco causa +40%. A mesma vida só vale de novo depois de 1 hora de jogo. Sem pagar, as penalidades vêm 10, 30, 60 e 90 min depois da cobrança: -15% de dano e sem a carga rápida; sem resistência a repulsão e sem a cura por abate; -30% de dano; -45% de dano, sem Visão Noturna e sem a Resiliência. Pagar tira todas."
+}

@@ -31,6 +31,10 @@
     "megusmp_origins:megalodon",
     "megusmp_origins:superior_um",
     "megusmp_origins:tocha_escura",
+<<<<<<< HEAD
     "megusmp_origins:minhoca_cosmica"
+=======
+    "megusmp_origins:mercenario"
+>>>>>>> 8d8029f8f9e648100af47e2d667be068ef30077a
   ]
 }

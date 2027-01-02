@@ -26,6 +26,7 @@ import com.drigohhh.megusmporigins.mediador.HiggsMeter;
 import com.drigohhh.megusmporigins.mediador.Photon;
 import com.drigohhh.megusmporigins.megalodon.AbyssalEchoes;
 import com.drigohhh.megusmporigins.megalodon.Megalodon;
+<<<<<<< HEAD
 import com.drigohhh.megusmporigins.minhoca.Adapt;
 import com.drigohhh.megusmporigins.minhoca.CosmicWorm;
 import com.drigohhh.megusmporigins.minhoca.DesertForm;
@@ -33,6 +34,12 @@ import com.drigohhh.megusmporigins.minhoca.SpatialForm;
 import com.drigohhh.megusmporigins.minhoca.StructureSense;
 import com.drigohhh.megusmporigins.minhoca.WormFlight;
 import com.drigohhh.megusmporigins.minhoca.WormGrab;
+=======
+import com.drigohhh.megusmporigins.mercenario.Focus;
+import com.drigohhh.megusmporigins.mercenario.Ledger;
+import com.drigohhh.megusmporigins.mercenario.Mercenary;
+import com.drigohhh.megusmporigins.mercenario.Resilience;
+>>>>>>> 8d8029f8f9e648100af47e2d667be068ef30077a
 import com.drigohhh.megusmporigins.monarca.GreatSplit;
 import com.drigohhh.megusmporigins.monarca.MistBar;
 import com.drigohhh.megusmporigins.monarca.PossessionCaster;
@@ -123,7 +130,8 @@ public final class ClockTicker {
             group(BladeDomain::isWeaponMaster, DullEdge::syncClock),
             group(Rendezvous::isEvolved, Irreverence::syncClock, Rendezvous::syncClock),
             group(HauntedSibilantBreeze::isWindweaver, HauntedSibilantBreeze::syncClock),
-            group(ShadowBody::isDarkTorch, DarkTorch::syncClock, ShadowCommand::syncClock));
+            group(ShadowBody::isDarkTorch, DarkTorch::syncClock, ShadowCommand::syncClock),
+            group(Mercenary::isMercenary, Focus::syncClock, Ledger::syncClock, Resilience::syncClock));
 
     // Os grupos de cada jogador, um bit para cada
     private static final Map<UUID, Long> ACTIVE = PlayerMemory.untilLogout();
