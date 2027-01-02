@@ -183,9 +183,10 @@ public final class YamatoPortal {
     }
 
     // Quem está numa psicose ou na Repatriação não usa nem atravessa o portal, para lugar nenhum: essas viagens têm a
-    // volta delas (o corpo, o inventário guardado). Nem quem está preso na arena do Hollow Break (EnderLock)
+    // volta delas (o corpo, o inventário guardado). Nem quem está numa arena do Hollow Break (EnderLock.isHeld: também o
+    // Abysswalker dono dela, que não tem o Ender Lock)
     public static boolean sealed(ServerPlayer player) {
-        return Psychosis.hasTrip(player) || Repatriation.isRepatriating(player) || EnderLock.isLocked(player);
+        return Psychosis.hasTrip(player) || Repatriation.isRepatriating(player) || EnderLock.isHeld(player);
     }
 
     // Ele pode ir para esse destino agora (nunca durante uma psicose ou a Repatriação)
@@ -301,7 +302,7 @@ public final class YamatoPortal {
     @Nullable
     private static ServerPlayer reachable(MinecraftServer server, UUID id) {
         ServerPlayer target = server.getPlayerList().getPlayer(id);
-        return target == null || !target.isAlive() || target.isSpectator() || EnderLock.isLocked(target) ? null : target;
+        return target == null || !target.isAlive() || target.isSpectator() || EnderLock.isHeld(target) ? null : target;
     }
 
     private static void channel(ServerPlayer player, Channel channel, Component name) {

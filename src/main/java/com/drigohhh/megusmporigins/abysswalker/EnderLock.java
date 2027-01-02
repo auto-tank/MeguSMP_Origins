@@ -30,12 +30,19 @@ import java.util.UUID;
 //   funcionam: as que são um comando só param em onCommand; a troca da Projeção de Duplicatas e o teleporte da Lâmina
 //   Ilusória, que dividem a tecla com outra coisa, perguntam antes (refuse);
 // - ninguém de fora chega até ele: o Portal da Yamato e o Abyssal Invitation não o alcançam.
+// O próprio Abysswalker não recebe o Ender Lock na arena dele: lá o Abyss Veil, as pérolas e a fruta do coro funcionam
+// (a arena o segura dentro dela), mas o Riftwalk, o Rift Anchor e o Abyssal Invitation continuam parados, porque
+// abririam uma saída ou uma entrada (para sair, ele usa o Hollow Break de novo). Também ninguém de fora chega até ele
+// (isHeld).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class EnderLock {
     private static final Set<String> BLOCKED_SKILLS = Set.of(
             "megusmp_origins_riftwalk", "megusmp_origins_rift_anchor", "megusmp_origins_abyss_veil",
             "megusmp_origins_abyssal_invitation", "megusmp_origins_yamato_portal", "megusmp_origins_trickster",
             "megusmp_origins_return_trace", "megusmp_origins_out_of_draft", "megusmp_origins_lethal_speed");
+    // Paradas na arena até para quem não tem o Ender Lock (o Abysswalker dono dela)
+    private static final Set<String> ARENA_BLOCKED_SKILLS = Set.of(
+            "megusmp_origins_riftwalk", "megusmp_origins_rift_anchor", "megusmp_origins_abyssal_invitation");
     // Um portal tenta de novo a cada tick: o aviso sai no máximo uma vez por segundo
     private static final int MESSAGE_INTERVAL = 20;
 
@@ -47,19 +54,37 @@ public final class EnderLock {
         return entity.hasEffect(AbysswalkerRegistry.ENDER_LOCK);
     }
 
+    // Dentro de uma arena do Hollow Break, com ou sem o Ender Lock (o Abysswalker dono dela não tem): nenhuma viagem de
+    // fora chega até ele, e as que partiriam dele não saem
+    public static boolean isHeld(LivingEntity entity) {
+        return isLocked(entity) || HollowArena.isIn(entity);
+    }
+
     // Preso: avisa o jogador e devolve true
     public static boolean refuse(ServerPlayer player) {
         if (!isLocked(player)) {
             return false;
         }
+        warn(player, "message.megusmp_origins.ender_lock.locked");
+        return true;
+    }
+
+    // Uma skill que abriria uma saída ou uma entrada na arena, onde quer que ele esteja nela
+    private static boolean refuseInArena(ServerPlayer player) {
+        if (!HollowArena.isIn(player)) {
+            return false;
+        }
+        warn(player, "message.megusmp_origins.hollow_break.own_arena");
+        return true;
+    }
+
+    private static void warn(ServerPlayer player, String key) {
         int now = player.server.getTickCount();
         Integer last = LAST_MESSAGE.get(player.getUUID());
         if (last == null || now - last >= MESSAGE_INTERVAL) {
             LAST_MESSAGE.put(player.getUUID(), now);
-            player.displayClientMessage(Component.translatable("message.megusmp_origins.ender_lock.locked")
-                    .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+            player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.LIGHT_PURPLE), true);
         }
-        return true;
     }
 
     @SubscribeEvent
@@ -70,7 +95,7 @@ public final class EnderLock {
         }
         String command = event.getParseResults().getReader().getString().trim();
         String name = (command.startsWith("/") ? command.substring(1) : command).split(" ", 2)[0];
-        if (BLOCKED_SKILLS.contains(name) && refuse(player)) {
+        if (BLOCKED_SKILLS.contains(name) && refuse(player) || ARENA_BLOCKED_SKILLS.contains(name) && refuseInArena(player)) {
             event.setCanceled(true);
         }
     }

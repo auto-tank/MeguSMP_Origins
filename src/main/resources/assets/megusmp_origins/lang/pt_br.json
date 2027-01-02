@@ -53,6 +53,7 @@
   "message.megusmp_origins.hollow_break.interrupted": "A ruptura foi interrompida!",
   "message.megusmp_origins.hollow_break.dragged": "O Hollow se rompeu: não há saída até a arena se fechar",
   "message.megusmp_origins.hollow_break.returned": "A arena se fechou e devolveu você",
+  "message.megusmp_origins.hollow_break.own_arena": "Não dá para usar isso dentro da sua arena",
   "message.megusmp_origins.paradox_heart.linked": "%s se ligou a você: cada ferida que você abrir será sua",
   "message.megusmp_origins.paradox_heart.unlinked": "A ligação com %s se desfez",
   "message.megusmp_origins.paradox_heart.cannot": "Fora do rascunho você não existe: não há o que contradizer",

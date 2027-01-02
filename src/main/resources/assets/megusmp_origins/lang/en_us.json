@@ -53,6 +53,7 @@
   "message.megusmp_origins.hollow_break.interrupted": "The rupture was interrupted!",
   "message.megusmp_origins.hollow_break.dragged": "The Hollow broke open: there is no way out until the arena closes",
   "message.megusmp_origins.hollow_break.returned": "The arena closed and sent you back",
+  "message.megusmp_origins.hollow_break.own_arena": "You can't use that inside your arena",
   "message.megusmp_origins.paradox_heart.linked": "%s is now bound to you: every wound you open will be your own",
   "message.megusmp_origins.paradox_heart.unlinked": "Your bond with %s came undone",
   "message.megusmp_origins.paradox_heart.cannot": "Out of the draft you do not exist: there is nothing to contradict",

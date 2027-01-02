@@ -34,8 +34,12 @@ public final class RustingBodyClient {
     private static final float SPRINT_WATER_DRAG = 0.9F;
     private static final float EFFICIENT_WATER_DRAG = 0.54600006F;
 
-    // Evoluído: metade do impulso vanilla para cima na água e na lava (0,04 por tick) e o afundar de quem está parado
+    // Evoluído: parte do impulso vanilla para cima (0,04 por tick) é desfeita, e quem está parado afunda um pouco mais.
+    // Na água sai metade do impulso. A lava corta metade da velocidade a cada tick e puxa 0,02 para baixo, o que já
+    // come metade do impulso: tirar mais 0,02 zerava a subida (ele boiava no lugar sem conseguir sair). Lá sai só 0,01,
+    // e ele sobe na metade da velocidade vanilla (0,02 por tick em vez de 0,04).
     private static final double HEAVY_SWIM_DAMPING = 0.02;
+    private static final double HEAVY_LAVA_SWIM_DAMPING = 0.01;
     private static final double HEAVY_SINK = 0.008;
 
     // Ticks desde o começo do pulo do fundo (-1: sem pulo)
@@ -114,12 +118,13 @@ public final class RustingBodyClient {
         me.setSwimming(false);
     }
 
-    // O Evoluído na água ou na lava (o vanilla soma 0,04 por tick para cima a quem segura o pulo: metade é desfeita)
+    // O Evoluído na água ou na lava (o vanilla soma 0,04 por tick para cima a quem segura o pulo: parte é desfeita)
     private static void heavySwim(LocalPlayer me, Input input) {
         if (me.onGround() || me.level().getBlockState(me.blockPosition()).is(Blocks.BUBBLE_COLUMN)) {
             return;
         }
-        double extra = input.jumping ? -HEAVY_SWIM_DAMPING : -HEAVY_SINK;
+        double damping = me.isInWater() ? HEAVY_SWIM_DAMPING : HEAVY_LAVA_SWIM_DAMPING;
+        double extra = input.jumping ? -damping : -HEAVY_SINK;
         me.setDeltaMovement(me.getDeltaMovement().add(0.0, extra, 0.0));
     }
 

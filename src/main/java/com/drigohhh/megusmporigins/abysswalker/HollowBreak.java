@@ -88,8 +88,9 @@ import java.util.UUID;
 //   posição em volta do Abysswalker, encolhida para caber. Ficam de fora: chefes e mobs que não trocam de dimensão, os
 //   animais aquáticos, os espectros do Monarca, quem está fora de alcance (o Abyss Veil, o Fora do Rascunho, a psicose, a
 //   Repatriação, o Pinóquio petrificado) e quem está no criativo ou no espectador.
-// - Todo jogador levado, inclusive o Abysswalker, recebe o Ender Lock (EnderLock), e o Abysswalker tem Força I e
-//   Resistência I enquanto estiver lá.
+// - Todo jogador levado recebe o Ender Lock (EnderLock). O Abysswalker não: lá ele usa o Abyss Veil, pérolas e fruta do
+//   coro, mas não o Riftwalk, o Rift Anchor nem o Abyssal Invitation, e ninguém de fora chega até ele. Enquanto estiver
+//   lá, ele tem Força I e Resistência II.
 // - Dura 5 min, ou até o Abysswalker usar a skill de novo, morrer ou sair do jogo. Aí cada um volta para onde estava (o
 //   lugar de cada um fica salvo nele mesmo, no TAG), e o que caiu lá dentro (itens, corpos, flechas) vai para onde o dono
 //   estava. Quem morre na arena renasce como sempre e não é trazido de volta.
@@ -114,6 +115,8 @@ public final class HollowBreak {
     // Uma arena de antes de o servidor cair espera as entidades dela carregarem por até 1 min
     private static final int MAX_LOADING_TICKS = 60 * 20;
     private static final int BUFF_TICKS = 15 * 20;
+    private static final int STRENGTH_AMPLIFIER = 0;
+    private static final int RESISTANCE_AMPLIFIER = 1;
     private static final int BUFF_REFRESH_TICKS = 11 * 20;
     private static final int BORDER_INTERVAL = 5 * 20;
     // Um corpo ou item a até isto de onde alguém morreu na arena é dele
@@ -508,7 +511,11 @@ public final class HollowBreak {
 
     // ===== Na arena =====
 
+    // O Abysswalker, dono da arena, fica sem o Ender Lock
     private static void lock(ServerPlayer player, Arena arena) {
+        if (player.getUUID().equals(arena.caster)) {
+            return;
+        }
         int left = (int) Math.max(1, arena.endsAt - player.level().getGameTime());
         MobEffectInstance current = player.getEffect(AbysswalkerRegistry.ENDER_LOCK);
         if (current == null || Math.abs(current.getDuration() - left) > 2 * 20) {
@@ -557,24 +564,24 @@ public final class HollowBreak {
             player.resetFallDistance();
         }
         if (player.getUUID().equals(arena.caster)) {
-            buff(player, MobEffects.DAMAGE_BOOST);
-            buff(player, MobEffects.DAMAGE_RESISTANCE);
+            buff(player, MobEffects.DAMAGE_BOOST, STRENGTH_AMPLIFIER);
+            buff(player, MobEffects.DAMAGE_RESISTANCE, RESISTANCE_AMPLIFIER);
         }
     }
 
-    // Força I e Resistência I, renovadas antes de o ícone começar a piscar
-    private static void buff(ServerPlayer player, Holder<MobEffect> effect) {
+    // Força I e Resistência II, renovadas antes de o ícone começar a piscar (um efeito mais forte dele fica como está)
+    private static void buff(ServerPlayer player, Holder<MobEffect> effect, int amplifier) {
         MobEffectInstance current = player.getEffect(effect);
-        if (current == null || current.getAmplifier() == 0 && !current.isInfiniteDuration()
-                && current.getDuration() < BUFF_REFRESH_TICKS) {
-            player.addEffect(new MobEffectInstance(effect, BUFF_TICKS, 0, false, false, true));
+        if (current == null || current.getAmplifier() < amplifier || current.getAmplifier() == amplifier
+                && !current.isInfiniteDuration() && current.getDuration() < BUFF_REFRESH_TICKS) {
+            player.addEffect(new MobEffectInstance(effect, BUFF_TICKS, amplifier, false, false, true));
         }
     }
 
     // Tira o que sobrou do efeito da arena (uma poção dele, mais longa ou mais forte, fica)
-    private static void removeBuff(ServerPlayer player, Holder<MobEffect> effect) {
+    private static void removeBuff(ServerPlayer player, Holder<MobEffect> effect, int amplifier) {
         MobEffectInstance current = player.getEffect(effect);
-        if (current != null && current.getAmplifier() == 0 && !current.isInfiniteDuration()
+        if (current != null && current.getAmplifier() == amplifier && !current.isInfiniteDuration()
                 && current.getDuration() <= BUFF_TICKS && !current.isVisible()) {
             player.removeEffect(effect);
         }
@@ -684,8 +691,8 @@ public final class HollowBreak {
     private static void release(ServerPlayer player) {
         player.getPersistentData().remove(TAG);
         player.removeEffect(AbysswalkerRegistry.ENDER_LOCK);
-        removeBuff(player, MobEffects.DAMAGE_BOOST);
-        removeBuff(player, MobEffects.DAMAGE_RESISTANCE);
+        removeBuff(player, MobEffects.DAMAGE_BOOST, STRENGTH_AMPLIFIER);
+        removeBuff(player, MobEffects.DAMAGE_RESISTANCE, RESISTANCE_AMPLIFIER);
     }
 
     // Tudo que não é jogador e ainda está na arena: os mobs voltam para onde estavam; itens, corpos, experiência, flechas
