@@ -498,6 +498,8 @@
   "message.megusmp_origins.worm.catalyst_broken": "Seu catalisador em %s %s %s foi quebrado!",
   "message.megusmp_origins.worm.catalyst_ready": "Seu catalisador em %s %s %s estabilizou",
   "message.megusmp_origins.worm.catalyst_void": "Seu catalisador voltou do vazio para o seu inventário",
+  "message.megusmp_origins.worm.catalyst_returned": "Seu catalisador voltou para o seu inventário",
+  "message.megusmp_origins.worm.catalyst_full": "Seu catalisador quer voltar, mas o seu inventário está cheio",
   "message.megusmp_origins.worm.storm_lingers": "A tempestade passou, mas a força dela fica com você por %smin",
   "message.megusmp_origins.worm.spatial_strong": "O céu é seu: voo livre",
   "message.megusmp_origins.worm.spatial_weak": "Você está longe do seu lar...",

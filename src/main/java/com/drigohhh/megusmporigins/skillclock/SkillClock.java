@@ -125,7 +125,11 @@ public enum SkillClock {
     // recarga)
     TORCH_PROOF(Items.TORCH, 1),
     TORCH_COMMAND(Items.INK_SAC, 2),
-<<<<<<< HEAD
+    // Mercenário (o Foco: os 8s e depois a recarga; o Livro de Contas: o tempo até a cobrança e, com ela aberta, até a
+    // próxima penalidade, cheio na última; a Resiliência, a passiva: só a recarga)
+    MERC_FOCUS(Items.SPECTRAL_ARROW, 1),
+    MERC_LEDGER(Items.WRITABLE_BOOK, 2),
+    MERC_RESILIENCE(Items.GOLDEN_APPLE, 3),
     // Minhoca Cósmica (o Adaptar...: a recarga que todas as formas dividem; o Instinto, conforme a forma: o voo e depois
     // a recarga, a recarga dos sentidos, a da escavação depois de um combate, a do raio e a do arremesso)
     WORM_ADAPT(Items.ENDER_EYE, 1),
@@ -134,13 +138,6 @@ public enum SkillClock {
     WORM_DIG(Items.IRON_SHOVEL, 2),
     WORM_LIGHTNING(Items.LIGHTNING_ROD, 2),
     WORM_GRAB(Items.LEAD, 2);
-=======
-    // Mercenário (o Foco: os 8s e depois a recarga; o Livro de Contas: o tempo até a cobrança e, com ela aberta, até a
-    // próxima penalidade, cheio na última; a Resiliência, a passiva: só a recarga)
-    MERC_FOCUS(Items.SPECTRAL_ARROW, 1),
-    MERC_LEDGER(Items.WRITABLE_BOOK, 2),
-    MERC_RESILIENCE(Items.GOLDEN_APPLE, 3);
->>>>>>> 8d8029f8f9e648100af47e2d667be068ef30077a
 
     public final Item icon;
     public final int skill;

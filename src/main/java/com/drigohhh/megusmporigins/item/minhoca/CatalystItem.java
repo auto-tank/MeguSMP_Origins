@@ -20,12 +20,11 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 
 import java.util.List;
-import java.util.UUID;
 
 // O catalisador espacial na mão. Quem decide se ele pode ser colocado é o servidor (Catalysts.mayPlace): o cliente não
 // adianta o bloco, senão ele apareceria e sumiria quando a resposta é não (ou uma explosão).
-// No chão: nada o destrói, só a dona o pega (quem o largou, se é uma Minhoca Cósmica) e, caindo no void, ele volta para o
-// inventário dela.
+// No chão: nada o destrói e só a dona o pega (quem o largou, se é uma Minhoca Cósmica). Depois de 1 min ali, ou na hora em
+// que cai no void, ele volta para o inventário dela (Catalysts, "No chão").
 public class CatalystItem extends BlockItem {
     // Abaixo do fundo do mundo por isso, é o void
     private static final int VOID_DEPTH = 8;
@@ -69,25 +68,19 @@ public class CatalystItem extends BlockItem {
         // Largado por uma Minhoca Cósmica: fica dela
         if (entity.getTarget() == null && entity.tickCount < 5 && entity.getOwner() instanceof ServerPlayer thrower
                 && CosmicWorm.isWorm(thrower)) {
-            entity.setTarget(thrower.getUUID());
-            entity.setUnlimitedLifetime();
+            Catalysts.claim(entity, thrower.getUUID());
         }
-        if (entity.getY() > level.getMinBuildHeight() - VOID_DEPTH) {
-            return false;
+        boolean inVoid = entity.getY() <= level.getMinBuildHeight() - VOID_DEPTH;
+        if (Catalysts.onGround(level, entity, inVoid)) {
+            return true;
         }
-        UUID owner = entity.getTarget();
-        ServerPlayer player = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
-        if (player == null || !player.isAlive()) {
-            // Ela não está no jogo: ele espera na beira do void, sem cair
+        if (inVoid) {
+            // Ela não pode receber agora: ele espera ali, sem cair, e volta assim que ela puder
             entity.setDeltaMovement(0, 0, 0);
             entity.setNoGravity(true);
-            entity.setPos(entity.getX(), level.getMinBuildHeight() - VOID_DEPTH + 1, entity.getZ());
-            return false;
+            entity.setPos(entity.getX(), level.getMinBuildHeight() - VOID_DEPTH, entity.getZ());
         }
-        player.getInventory().placeItemBackInInventory(stack.copy());
-        player.displayClientMessage(Component.translatable("message.megusmp_origins.worm.catalyst_void"), true);
-        entity.discard();
-        return true;
+        return false;
     }
 
     @Override

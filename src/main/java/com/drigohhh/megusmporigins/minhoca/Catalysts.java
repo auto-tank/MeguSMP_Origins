@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.minhoca;
 
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.block.minhoca.CatalystBlock;
+import com.drigohhh.megusmporigins.item.minhoca.CatalystItem;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.CatalystSyncPayload;
 import com.drigohhh.megusmporigins.registry.minhoca.MinhocaRegistry;
@@ -14,6 +15,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -26,6 +28,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -34,16 +37,23 @@ import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 // Os catalisadores espaciais no mundo: de quem é cada um, onde está e quando estabiliza. Fica salvo com o servidor (no
@@ -51,14 +61,17 @@ import java.util.UUID;
 // - Só a Minhoca Cósmica os coloca. Colocado, ele leva 2 min para se estabilizar e então liga.
 // - Limite: 1; 2 no nível 10; 3 no nível 20; do nível 40 em diante, o nível dividido por 8, até 10. Passar do limite a faz
 //   EXPLODIR (sem quebrar blocos). Se o nível cair depois, os que passam do limite ficam dormindo (os mais antigos valem).
-// - Nada além de um jogador o quebra (explosão, fogo, lava, pistão...). Quebrado, o item cai ali e só a dona o pega; ele
-//   não some, não queima e, caindo no void, volta para o inventário dela (CatalystItem). Se quem quebrou não foi ela, só
-//   depois de 1 min dá para colocar um de novo, e ela, se voava por causa dele, cai flutuando (SpatialForm).
+// - Nada além de um jogador o quebra (explosão, fogo, lava, pistão...). Quebrado, o item cai ali. Se quem quebrou não foi a
+//   dona, só depois de 1 min dá para colocar um de novo, e ela, se voava por causa dele, cai flutuando (SpatialForm).
+// - No chão (quebrado, largado por ela ou caído quando ela morre), só a dona o pega; ele não some, não queima e, se ela não
+//   o buscar em 1 min, ou se ele cair no void, volta para o inventário dela, mesmo de um chunk descarregado. Com ela fora
+//   do jogo, morta ou sem espaço, ele espera.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Catalysts extends SavedData {
     private static final String NAME = "megusmp_origins_catalysts";
     public static final int STABILIZE_TICKS = 2 * 60 * 20;
     private static final int BROKEN_COOLDOWN_TICKS = 60 * 20;
+    private static final int RETURN_TICKS = 60 * 20;
     private static final int HARD_LIMIT = 10;
     // Sem armadura é morte certa; com uma boa, dói muito
     private static final float EXPLOSION_POWER = 3.0f;
@@ -84,8 +97,27 @@ public final class Catalysts extends SavedData {
         }
     }
 
+    // Um catalisador no chão, esperando a dona
+    private static final class Loose {
+        final UUID owner;
+        final long returnAt;
+        ItemStack stack;
+        // Já soube que está sem espaço (não precisa ser salvo)
+        boolean warned;
+
+        private Loose(UUID owner, long returnAt, ItemStack stack) {
+            this.owner = owner;
+            this.returnAt = returnAt;
+            this.stack = stack;
+        }
+    }
+
     // Na ordem em que foram colocados
     private final List<Entry> entries = new ArrayList<>();
+    // Os que estão no chão, pelo id do item no mundo
+    private final Map<UUID, Loose> loose = new HashMap<>();
+    // Os devolvidos enquanto o chunk estava descarregado: o item ainda está salvo lá, e some quando o chunk carregar
+    private final Set<UUID> returned = new HashSet<>();
     // O que cada dona já sabe (para mandar de novo só quando muda)
     private static final Map<UUID, CatalystSyncPayload> SENT = PlayerMemory.untilLogout();
 
@@ -106,6 +138,16 @@ public final class Catalysts extends SavedData {
                         saved.getLong("ready_at"), saved.getBoolean("announced")));
             }
         }
+        for (Tag item : tag.getList("loose", Tag.TAG_COMPOUND)) {
+            CompoundTag saved = (CompoundTag) item;
+            ItemStack stack = ItemStack.parseOptional(registries, saved.getCompound("item"));
+            if (!stack.isEmpty() && saved.hasUUID("id") && saved.hasUUID("owner")) {
+                data.loose.put(saved.getUUID("id"), new Loose(saved.getUUID("owner"), saved.getLong("return_at"), stack));
+            }
+        }
+        for (Tag id : tag.getList("returned", Tag.TAG_INT_ARRAY)) {
+            data.returned.add(NbtUtils.loadUUID(id));
+        }
         return data;
     }
 
@@ -123,6 +165,19 @@ public final class Catalysts extends SavedData {
             list.add(saved);
         }
         tag.put("catalysts", list);
+        ListTag ground = new ListTag();
+        this.loose.forEach((id, item) -> {
+            CompoundTag saved = new CompoundTag();
+            saved.putUUID("id", id);
+            saved.putUUID("owner", item.owner);
+            saved.putLong("return_at", item.returnAt);
+            saved.put("item", item.stack.save(registries));
+            ground.add(saved);
+        });
+        tag.put("loose", ground);
+        ListTag ghosts = new ListTag();
+        this.returned.forEach(id -> ghosts.add(NbtUtils.createUUID(id)));
+        tag.put("returned", ghosts);
         return tag;
     }
 
@@ -230,8 +285,7 @@ public final class Catalysts extends SavedData {
                 0.3, 0.5, 0.3, 0.3);
         ItemEntity item = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, new ItemStack(tier.item()));
         item.setDefaultPickUpDelay();
-        item.setTarget(owner);
-        item.setUnlimitedLifetime();
+        claim(item, owner);
         level.addFreshEntity(item);
         if (owner == null || owner.equals(breaker)) {
             return;
@@ -260,6 +314,126 @@ public final class Catalysts extends SavedData {
         }
         return before - data.entries.size();
     }
+
+    // ===== No chão =====
+
+    // Só a dona o pega, e ele não some com o tempo
+    public static void claim(ItemEntity item, @Nullable UUID owner) {
+        item.setTarget(owner);
+        item.setUnlimitedLifetime();
+    }
+
+    // Todo tick de um catalisador no chão (CatalystItem). Devolve se ele saiu do mundo agora
+    public static boolean onGround(ServerLevel level, ItemEntity item, boolean inVoid) {
+        UUID owner = item.getTarget();
+        if (owner == null) {
+            return false;
+        }
+        MinecraftServer server = level.getServer();
+        Catalysts data = get(server);
+        if (data.returned.remove(item.getUUID())) {
+            data.setDirty();
+            item.discard();
+            return true;
+        }
+        Loose entry = data.loose.get(item.getUUID());
+        if (entry == null) {
+            entry = new Loose(owner, server.overworld().getGameTime() + RETURN_TICKS, item.getItem().copy());
+            data.loose.put(item.getUUID(), entry);
+            data.setDirty();
+        } else if (entry.stack.getCount() != item.getItem().getCount()) {
+            entry.stack = item.getItem().copy();
+            data.setDirty();
+        }
+        return inVoid && data.giveBack(server, item.getUUID(), entry, "message.megusmp_origins.worm.catalyst_void");
+    }
+
+    // De volta ao inventário da dona. Falso = ela não pode receber agora, e ele continua onde está
+    private boolean giveBack(MinecraftServer server, UUID id, Loose entry, String message) {
+        ServerPlayer owner = server.getPlayerList().getPlayer(entry.owner);
+        if (owner == null || !owner.isAlive()) {
+            return false;
+        }
+        if (!hasRoom(owner.getInventory(), entry.stack)) {
+            if (!entry.warned) {
+                entry.warned = true;
+                owner.displayClientMessage(Component.translatable("message.megusmp_origins.worm.catalyst_full")
+                        .withStyle(ChatFormatting.RED), false);
+            }
+            return false;
+        }
+        this.loose.remove(id);
+        Entity item = find(server, id);
+        if (item == null) {
+            this.returned.add(id);
+        } else {
+            ((ServerLevel) item.level()).sendParticles(ParticleTypes.REVERSE_PORTAL, item.getX(), item.getY() + 0.3, item.getZ(),
+                    30, 0.15, 0.2, 0.15, 0.1);
+            item.discard();
+        }
+        this.setDirty();
+        owner.getInventory().add(entry.stack.copy());
+        owner.playNotifySound(SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.4f, 1.0f);
+        owner.displayClientMessage(Component.translatable(message).withColor(WormForm.SPATIAL.color), true);
+        return true;
+    }
+
+    // Cabe inteiro (o que está num chunk descarregado não pode voltar pela metade)
+    private static boolean hasRoom(Inventory inventory, ItemStack stack) {
+        int slot = inventory.getSlotWithRemainingSpace(stack);
+        return inventory.getFreeSlot() >= 0
+                || slot >= 0 && inventory.getItem(slot).getCount() + stack.getCount() <= stack.getMaxStackSize();
+    }
+
+    @Nullable
+    private static Entity find(MinecraftServer server, UUID id) {
+        for (ServerLevel level : server.getAllLevels()) {
+            Entity entity = level.getEntity(id);
+            if (entity != null) {
+                return entity;
+            }
+        }
+        return null;
+    }
+
+    // Morta, o que ela carregava cai como dela (por último: outro mod pode guardar os itens num túmulo)
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDeathDrops(LivingDropsEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && CosmicWorm.isWorm(player)) {
+            for (ItemEntity item : event.getDrops()) {
+                if (item.getItem().getItem() instanceof CatalystItem) {
+                    claim(item, player.getUUID());
+                }
+            }
+        }
+    }
+
+    // O chunk carregou com um que já foi devolvido
+    @SubscribeEvent
+    public static void onItemJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof ItemEntity item
+                && item.getItem().getItem() instanceof CatalystItem) {
+            Catalysts data = get(level.getServer());
+            if (data.returned.remove(item.getUUID())) {
+                data.setDirty();
+                event.setCanceled(true);
+            }
+        }
+    }
+
+    // Pego ou destruído: não há mais o que devolver (um chunk que só descarregou não conta)
+    @SubscribeEvent
+    public static void onItemLeave(EntityLeaveLevelEvent event) {
+        if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof ItemEntity item
+                && item.getRemovalReason() != null && item.getRemovalReason().shouldDestroy()) {
+            Catalysts data = get(level.getServer());
+            if (data.loose.remove(item.getUUID()) != null) {
+                data.setDirty();
+            }
+        }
+    }
+
+    // ===== A cada segundo =====
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
@@ -292,6 +466,11 @@ public final class Catalysts extends SavedData {
         }
         if (changed) {
             data.setDirty();
+        }
+        for (Map.Entry<UUID, Loose> item : List.copyOf(data.loose.entrySet())) {
+            if (now >= item.getValue().returnAt) {
+                data.giveBack(server, item.getKey(), item.getValue(), "message.megusmp_origins.worm.catalyst_returned");
+            }
         }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             sync(player);

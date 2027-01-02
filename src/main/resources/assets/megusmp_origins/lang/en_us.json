@@ -498,6 +498,8 @@
   "message.megusmp_origins.worm.catalyst_broken": "Your catalyst at %s %s %s was broken!",
   "message.megusmp_origins.worm.catalyst_ready": "Your catalyst at %s %s %s has stabilized",
   "message.megusmp_origins.worm.catalyst_void": "Your catalyst returned from the void to your inventory",
+  "message.megusmp_origins.worm.catalyst_returned": "Your catalyst returned to your inventory",
+  "message.megusmp_origins.worm.catalyst_full": "Your catalyst wants to return, but your inventory is full",
   "message.megusmp_origins.worm.storm_lingers": "The storm has passed, but its strength stays with you for %smin",
   "message.megusmp_origins.worm.spatial_strong": "The sky is yours: free flight",
   "message.megusmp_origins.worm.spatial_weak": "You are far from your home...",
