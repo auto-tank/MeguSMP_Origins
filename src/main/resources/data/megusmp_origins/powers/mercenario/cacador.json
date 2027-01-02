@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:multiple",
+  "name": "Caçador",
+  "description": "\"Quem ouve os passos já foi caçado.\" Você tem Visão Noturna. Seus passos não fazem barulho para ninguém e não ativam sensores de sculk nem o Warden. Arco, besta e tridente carregam 25% mais rápido.",
+  "marker": {
+    "type": "neoorigins:attribute_modifier",
+    "attribute": "megusmp_origins:mercenary",
+    "amount": 1.0,
+    "operation": "add_value",
+    "hidden": true
+  }
+}

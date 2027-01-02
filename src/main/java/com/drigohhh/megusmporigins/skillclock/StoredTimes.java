@@ -32,6 +32,7 @@ import com.drigohhh.megusmporigins.registry.inacabado.InacabadoRegistry;
 import com.drigohhh.megusmporigins.registry.interprete.InterpreteRegistry;
 import com.drigohhh.megusmporigins.registry.mediador.MediadorRegistry;
 import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
+import com.drigohhh.megusmporigins.registry.mercenario.MercenarioRegistry;
 import com.drigohhh.megusmporigins.registry.monarca.MonarcaRegistry;
 import com.drigohhh.megusmporigins.registry.oraculo.OraculoRegistry;
 import com.drigohhh.megusmporigins.registry.particula.ParticulaRegistry;
@@ -126,6 +127,8 @@ public final class StoredTimes {
             until(MediadorRegistry.GLUON_COOLDOWN_END, Gluon.COOLDOWN_TICKS),
             // Megalodon
             until(MegalodonRegistry.ECHO_COOLDOWN_END, AbyssalEchoes.COOLDOWN_TICKS),
+            // Mercenário (o Livro de Contas conta em ticks jogados, não no relógio do mundo: fica de fora)
+            used(MercenarioRegistry.FOCUS_USED),
             // Monarca Espectral
             until(MonarcaRegistry.MIST_WEAK_END, SpectralMist.WEAK_TICKS),
             // Oráculo do Indicador

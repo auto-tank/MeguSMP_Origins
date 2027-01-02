@@ -61,7 +61,9 @@ public final class SoulMend {
         }
     }
 
-    private static boolean playerFell(ServerPlayer victim, DamageSource source, boolean canceled) {
+    // Um jogador caiu por esta morte (também usado pelo Livro de Contas e pela Resiliência do Mercenário). canceled: se
+    // a morte foi cancelada (o handler precisa de receiveCanceled)
+    public static boolean playerFell(ServerPlayer victim, DamageSource source, boolean canceled) {
         if (SpectralForm.isFantasma(victim)) {
             return !canceled;
         }

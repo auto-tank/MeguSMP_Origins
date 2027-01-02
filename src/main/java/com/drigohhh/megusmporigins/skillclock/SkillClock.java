@@ -120,7 +120,12 @@ public enum SkillClock {
     // Tocha Escura e sua Fome (a Prova da Tocha: só a recarga; o Comando da Tocha: cheio enquanto o pacto durar e depois a
     // recarga)
     TORCH_PROOF(Items.TORCH, 1),
-    TORCH_COMMAND(Items.INK_SAC, 2);
+    TORCH_COMMAND(Items.INK_SAC, 2),
+    // Mercenário (o Foco: os 8s e depois a recarga; o Livro de Contas: o tempo até a cobrança e, com ela aberta, até a
+    // próxima penalidade, cheio na última; a Resiliência, a passiva: só a recarga)
+    MERC_FOCUS(Items.SPECTRAL_ARROW, 1),
+    MERC_LEDGER(Items.WRITABLE_BOOK, 2),
+    MERC_RESILIENCE(Items.GOLDEN_APPLE, 3);
 
     public final Item icon;
     public final int skill;

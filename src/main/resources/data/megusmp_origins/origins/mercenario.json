@@ -1,0 +1,17 @@
+{
+  "unchoosable": true,
+  "powers": [
+    "megusmp_origins:mercenario/foco",
+    "megusmp_origins:mercenario/livro_de_contas",
+    "megusmp_origins:mercenario/cacador",
+    "megusmp_origins:mercenario/resiliencia",
+    "megusmp_origins:ygvar/espaco_do_cristal"
+  ],
+  "icon": {
+    "id": "minecraft:crossbow"
+  },
+  "order": 31,
+  "impact": 2,
+  "name": "Mercenário",
+  "description": "Contratado para proteger os cientistas que estudavam os cristais, estava perto demais do epicentro quando a catástrofe aconteceu: a energia do cristal marcou os seus olhos e os seus instintos. Acordou com uma arma de longo alcance e um livro de contas ao lado, aberto numa frase: \"Uma vida foi poupada, agora cobre o preço\". O Foco revela tudo ao seu redor, e o Livro de Contas cobra de tempos em tempos, em abates ou em esmeraldas. Quem não paga enfraquece, e quem paga com vidas vira procurado."
+}

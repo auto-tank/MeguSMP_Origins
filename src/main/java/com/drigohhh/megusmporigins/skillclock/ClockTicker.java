@@ -26,6 +26,10 @@ import com.drigohhh.megusmporigins.mediador.HiggsMeter;
 import com.drigohhh.megusmporigins.mediador.Photon;
 import com.drigohhh.megusmporigins.megalodon.AbyssalEchoes;
 import com.drigohhh.megusmporigins.megalodon.Megalodon;
+import com.drigohhh.megusmporigins.mercenario.Focus;
+import com.drigohhh.megusmporigins.mercenario.Ledger;
+import com.drigohhh.megusmporigins.mercenario.Mercenary;
+import com.drigohhh.megusmporigins.mercenario.Resilience;
 import com.drigohhh.megusmporigins.monarca.GreatSplit;
 import com.drigohhh.megusmporigins.monarca.MistBar;
 import com.drigohhh.megusmporigins.monarca.PossessionCaster;
@@ -111,7 +115,8 @@ public final class ClockTicker {
             group(SlipperyPresence::has, DuplicateProjection::syncClock, TricksterShadow::syncClock),
             group(BladeDomain::isWeaponMaster, DullEdge::syncClock),
             group(HauntedSibilantBreeze::isWindweaver, HauntedSibilantBreeze::syncClock),
-            group(ShadowBody::isDarkTorch, DarkTorch::syncClock, ShadowCommand::syncClock));
+            group(ShadowBody::isDarkTorch, DarkTorch::syncClock, ShadowCommand::syncClock),
+            group(Mercenary::isMercenary, Focus::syncClock, Ledger::syncClock, Resilience::syncClock));
 
     // Os grupos de cada jogador, um bit para cada
     private static final Map<UUID, Long> ACTIVE = PlayerMemory.untilLogout();

@@ -21,7 +21,7 @@ import java.util.UUID;
 // - o efeito tem 15s e é renovado, então nunca chega aos últimos 10s, em que a Visão Noturna pisca;
 // - ao sair, tira só o efeito daqui (escondido e de até 15s), não o de uma poção.
 // Os mesmos renew/removeOurs servem para a Fraqueza I e a Fadiga de Mineração I do sol e a Velocidade I da noite
-// (QuartzEyes) e para a Pressa I da caverna (DepthsChild).
+// (QuartzEyes), para a Pressa I da caverna (DepthsChild) e para a Visão Noturna do Caçador (Mercenário).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class EncridVision {
     public enum Source { ECHO, NIGHT }
@@ -50,7 +50,7 @@ public final class EncridVision {
     }
 
     // Põe (ou renova) o efeito escondido de 15s. Um mais forte ou mais longo (de poção ou de beacon) fica como está.
-    static void renew(ServerPlayer player, Holder<MobEffect> effect) {
+    public static void renew(ServerPlayer player, Holder<MobEffect> effect) {
         MobEffectInstance current = player.getEffect(effect);
         if (current == null || (current.getAmplifier() == 0 && !current.isInfiniteDuration()
                 && current.getDuration() <= EFFECT_TICKS)) {
@@ -59,7 +59,7 @@ public final class EncridVision {
     }
 
     // Tira só o que veio daqui: sem partículas, nível I e de até 15s
-    static void removeOurs(ServerPlayer player, Holder<MobEffect> effect) {
+    public static void removeOurs(ServerPlayer player, Holder<MobEffect> effect) {
         MobEffectInstance current = player.getEffect(effect);
         if (current != null && current.getAmplifier() == 0 && !current.isInfiniteDuration() && !current.isVisible()
                 && current.getDuration() <= EFFECT_TICKS) {

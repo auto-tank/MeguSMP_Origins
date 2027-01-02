@@ -34,6 +34,7 @@ import com.drigohhh.megusmporigins.registry.sculkdemon.SculkDemonRegistry;
 import com.drigohhh.megusmporigins.registry.skyborn.SkybornRegistry;
 import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
 import com.drigohhh.megusmporigins.registry.tochaescura.TochaEscuraRegistry;
+import com.drigohhh.megusmporigins.registry.mercenario.MercenarioRegistry;
 import com.drigohhh.megusmporigins.registry.anjo.AnjoRegistry;
 import com.drigohhh.megusmporigins.registry.corrompido.CorrompidoRegistry;
 import com.drigohhh.megusmporigins.registry.megalodon.MegalodonRegistry;
@@ -293,6 +294,14 @@ public class MeguSMPOrigins {
         // tocha ao lado da hotbar e a sombra) se registram sozinhos via @EventBusSubscriber. A lista no canto da tela é a
         // TrackerListPayload, a mesma do Parasitismo.
         TochaEscuraRegistry.register(modEventBus);
+
+        // === MÓDULO: MERCENÁRIO ===
+        // Mercenary (o Caçador: a Visão Noturna, os passos sem som e a carga rápida; a repulsão e o dano que ele causa),
+        // Focus (o Foco: o contorno privado, a batida e a Lentidão II), Resilience (as curas da Resiliência), Ledger (o
+        // Livro de Contas: os modos, as cobranças, as penalidades e os pagamentos) e os do cliente (LedgerScreen: o livro
+        // desenhado; MercenaryClient: os próprios passos) se registram sozinhos via @EventBusSubscriber. O livro vai e
+        // volta pelo LedgerMenuPayload e pelo LedgerPayPayload.
+        MercenarioRegistry.register(modEventBus);
 
         // === RELÓGIOS DE SKILL (Burning Requiem, as duas skills da Réplica de Ícarus, a Queda do Intérprete, a
         // Ecolocalização Sísmica da Encrid, as correntes e a Proteção de Corrente da Aversão e Zelo, o Delusion's Gift
