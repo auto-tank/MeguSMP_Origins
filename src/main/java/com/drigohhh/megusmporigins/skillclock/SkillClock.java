@@ -124,7 +124,15 @@ public enum SkillClock {
     // Tocha Escura e sua Fome (a Prova da Tocha: só a recarga; o Comando da Tocha: cheio enquanto o pacto durar e depois a
     // recarga)
     TORCH_PROOF(Items.TORCH, 1),
-    TORCH_COMMAND(Items.INK_SAC, 2);
+    TORCH_COMMAND(Items.INK_SAC, 2),
+    // Minhoca Cósmica (o Adaptar...: a recarga que todas as formas dividem; o Instinto, conforme a forma: o voo e depois
+    // a recarga, a recarga dos sentidos, a da escavação depois de um combate, a do raio e a do arremesso)
+    WORM_ADAPT(Items.ENDER_EYE, 1),
+    WORM_FLIGHT(Items.PHANTOM_MEMBRANE, 2),
+    WORM_SENSE(Items.COMPASS, 3),
+    WORM_DIG(Items.IRON_SHOVEL, 2),
+    WORM_LIGHTNING(Items.LIGHTNING_ROD, 2),
+    WORM_GRAB(Items.LEAD, 2);
 
     public final Item icon;
     public final int skill;

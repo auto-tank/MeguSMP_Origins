@@ -29,7 +29,7 @@ import org.joml.Vector3f;
 // - caído: a skin em preto e branco para todos (GrayPlayerRender), e a câmera dele travada. Os comandos já estão presos
 //   pelo Stun, e a tela em preto e branco é do OutOfDraftView;
 // - no Irreverence and Opposition, o salto é dele: quando para de subir fica preso no ar, sem gravidade nem comandos de
-//   andar, até a descida, que é reta;
+//   andar, mirando (SlamMarker), até a descida, em linha reta para o ponto que o servidor mandou (slamTo);
 // - na forma, fagulhas nas cores da Ômega em volta dele (só no cliente, sem pacotes).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID, value = Dist.CLIENT)
 public final class RendezvousClient {
@@ -45,6 +45,10 @@ public final class RendezvousClient {
     private static int leapTicks;
     private static boolean lifted;
     private static boolean holding;
+    // A descida: para onde, e se um bloco fechou o caminho (daí em diante é reto para baixo)
+    private static Vec3 slamTarget;
+    private static boolean slamming;
+    private static boolean blocked;
 
     private RendezvousClient() {}
 
@@ -76,19 +80,33 @@ public final class RendezvousClient {
             return;
         }
         if (Rendezvous.isSlamming(me)) {
-            me.setDeltaMovement(0.0, -Irreverence.SLAM_SPEED, 0.0);
+            slamming = true;
+            blocked |= me.onGround() || me.horizontalCollision || slamTarget == null;
+            me.setDeltaMovement(Irreverence.slamVelocity(me.position(), blocked ? me.position() : slamTarget, blocked));
             return;
+        }
+        blocked = false;
+        if (slamming) {
+            // Bateu no chão: para ali, em vez de escorregar com o impulso
+            slamming = false;
+            me.setDeltaMovement(0.0, Math.min(me.getDeltaMovement().y, 0.0), 0.0);
         }
         if (!Rendezvous.isLeaping(me)) {
             leapTicks = 0;
             lifted = false;
             holding = false;
+            slamTarget = null;
             return;
         }
         Vec3 velocity = me.getDeltaMovement();
         lifted |= velocity.y > 0.1;
-        holding |= lifted && (velocity.y <= 0.02 || me.getGravity() < 1.0E-4) || ++leapTicks >= LIFT_TIMEOUT && !lifted;
+        holding |= lifted && velocity.y <= 0.02 || ++leapTicks >= LIFT_TIMEOUT && !lifted;
         me.setDeltaMovement(0.0, holding ? 0.0 : velocity.y, 0.0);
+    }
+
+    // O servidor escolheu onde ele vai cair (IrreverenceSlamPayload); chega pouco antes de o estado mudar
+    public static void slamTo(Vec3 target) {
+        slamTarget = target;
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

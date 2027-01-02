@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:ender_eye",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_adapt"
+  },
+  "name": "Adaptar...",
+  "description": "\"Em uma roda de escolhas, todas as formas residem.\" Abre a roda das formas: clique na que quiser (ou aperte o número dela). A forma dura até você trocar. A recarga é uma só para todas, e quem manda nela é a forma ESCOLHIDA: Cósmica 30s; Aquática 3min30 (20s a menos no nível 5); Deserta 5min30 (20s a menos no nível 5); Infernal 1min30 no Nether e 5min30 fora dele; Espacial 2min30 (5min30 a partir do nível 25). A Aquática não pode ser escolhida no Nether; a Deserta, em combate com jogadores; a Infernal, antes do nível 10. Ao morrer, você volta na forma Cósmica."
+}

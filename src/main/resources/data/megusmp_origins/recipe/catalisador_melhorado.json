@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ada",
+    "dcd",
+    "ada"
+  ],
+  "key": {
+    "a": {
+      "item": "minecraft:amethyst_block"
+    },
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "c": {
+      "item": "megusmp_origins:catalisador_espacial"
+    }
+  },
+  "result": {
+    "id": "megusmp_origins:catalisador_melhorado",
+    "count": 1
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_icon": "minecraft:phantom_membrane",
+  "cooldown_ticks": 0,
+  "entity_action": {
+    "type": "neoorigins:execute_command",
+    "command": "megusmp_origins_worm_instinct"
+  },
+  "name": "Instinto",
+  "description": "\"Cada corpo sabe o que fazer.\" A mesma tecla faz uma coisa em cada forma. Cósmica: começa e termina o voo. Aquática (nível 20): sente as estruturas por perto. Deserta: um toque mergulha na terra; segurando a tecla, sente as estruturas. Infernal (nível 25): agarra quem está na mira e, apertando de novo, arremessa. Espacial: conjura um raio onde você mira, no alcance de um catalisador seu ou na tempestade; fora deles, o voo curto."
+}

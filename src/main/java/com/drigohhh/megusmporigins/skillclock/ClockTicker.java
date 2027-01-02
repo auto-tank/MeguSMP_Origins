@@ -26,6 +26,13 @@ import com.drigohhh.megusmporigins.mediador.HiggsMeter;
 import com.drigohhh.megusmporigins.mediador.Photon;
 import com.drigohhh.megusmporigins.megalodon.AbyssalEchoes;
 import com.drigohhh.megusmporigins.megalodon.Megalodon;
+import com.drigohhh.megusmporigins.minhoca.Adapt;
+import com.drigohhh.megusmporigins.minhoca.CosmicWorm;
+import com.drigohhh.megusmporigins.minhoca.DesertForm;
+import com.drigohhh.megusmporigins.minhoca.SpatialForm;
+import com.drigohhh.megusmporigins.minhoca.StructureSense;
+import com.drigohhh.megusmporigins.minhoca.WormFlight;
+import com.drigohhh.megusmporigins.minhoca.WormGrab;
 import com.drigohhh.megusmporigins.monarca.GreatSplit;
 import com.drigohhh.megusmporigins.monarca.MistBar;
 import com.drigohhh.megusmporigins.monarca.PossessionCaster;
@@ -100,6 +107,8 @@ public final class ClockTicker {
             group(WindFlight::isInterpreter, FloatDown::syncClock),
             group(HiggsMeter::isMediador, Gluon::syncClock, Photon::syncClock),
             group(Megalodon::isMegalodon, AbyssalEchoes::syncClock),
+            group(CosmicWorm::isWorm, Adapt::syncClock, WormFlight::syncClock, StructureSense::syncClock,
+                    DesertForm::syncClock, WormGrab::syncClock, SpatialForm::syncClock),
             group(PossessionCaster::isMonarca, PossessionCaster::syncClock),
             group(MistBar::isEvolved, SpectralMist::syncClock, GreatSplit::syncClock),
             group(TarStock::isParticula, TarDomain::syncClock, TarDrain::syncClock),

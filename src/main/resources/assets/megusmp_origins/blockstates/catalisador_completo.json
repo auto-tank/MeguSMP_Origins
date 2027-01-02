@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "lit=false": { "model": "megusmp_origins:block/catalisador_completo" },
+    "lit=true": { "model": "megusmp_origins:block/catalisador_completo_aceso" }
+  }
+}
