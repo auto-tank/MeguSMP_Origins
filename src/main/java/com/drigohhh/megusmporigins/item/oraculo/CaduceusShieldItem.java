@@ -14,6 +14,8 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
 
 import java.util.List;
 
@@ -27,6 +29,12 @@ public class CaduceusShieldItem extends ShieldItem implements CaduceusPiece {
     @Override
     public CaduceusWeapon weapon() {
         return CaduceusWeapon.SHIELD;
+    }
+
+    // As do escudo e o golpe em área da espada
+    @Override
+    public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
+        return super.canPerformAction(stack, itemAbility) || itemAbility == ItemAbilities.SWORD_SWEEP;
     }
 
     @Override

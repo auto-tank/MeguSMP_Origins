@@ -3,10 +3,12 @@ package com.drigohhh.megusmporigins.superiorum;
 import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.darkslayer.DarkSlayer;
 import com.drigohhh.megusmporigins.entity.superiorum.MoonSlashEntity;
+import com.drigohhh.megusmporigins.item.superiorum.EnvySwordItem;
 import com.drigohhh.megusmporigins.registry.superiorum.SuperiorUmRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import com.drigohhh.megusmporigins.util.ParticleBatch;
+import com.drigohhh.megusmporigins.util.WeaponSkills;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
@@ -21,7 +23,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -44,8 +45,9 @@ import java.util.concurrent.ConcurrentHashMap;
 // noite. Um corte horizontal (MoonSlashEntity) que sai dela e corre até RANGE blocos em SWEEP_TICKS, num arco de
 // ±HALF_ANGLE graus para a frente, na altura dela (de -0,5 a +3 blocos dos pés), sem atravessar paredes (precisa ver o
 // alvo). Cada inimigo que a frente do corte alcança leva BASE_DAMAGE (4 corações) + o bônus de dano da arma na mão (a
-// Espada da Inveja: 19 no total), com a Afiação e os outros encantamentos de dano da arma contando; a Força não conta.
-// O dano respeita a armadura. Quem é cortado fica com Wither por 3s e é empurrado de leve.
+// Espada da Inveja: 19 no total), com os encantamentos da arma (WeaponSkills); a Força não conta. O dano respeita a
+// armadura. Quem é cortado fica com Wither por 3s (e cego por 1s, se a arma for a Espada da Inveja, como nos golpes dela)
+// e é empurrado de leve.
 // O som: o corte e o fogo correndo. Recarga: COOLDOWN_TICKS (7s).
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Ouroboros {
@@ -209,15 +211,18 @@ public final class Ouroboros {
 
     private static void cut(ServerPlayer player, Slash slash, LivingEntity target, Vec3 flat) {
         DamageSource source = SuperiorUm.damage(player, SuperiorUm.OUROBOROS_DAMAGE);
-        float damage = EnchantmentHelper.modifyDamage(slash.level, slash.weapon, target, source, slash.damage);
-        if (!DarkSlayer.strike(target, source, damage)) {
+        if (!DarkSlayer.strike(target, source, WeaponSkills.damage(player, slash.weapon, target, slash.damage))) {
             return;
+        }
+        if (slash.weapon.getItem() instanceof EnvySwordItem) {
+            EnvySwordItem.blind(target, player);
         }
         target.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, 0, false, true, true), player);
         double resistance = Math.max(0.0, 1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
         Vec3 push = flat.lengthSqr() > 1.0E-4 ? flat.normalize() : slash.forward;
         target.push(push.x * PUSH * resistance, 0.15 * resistance, push.z * PUSH * resistance);
         target.hurtMarked = true;
+        WeaponSkills.afterHit(player, slash.weapon, target, push);
         Vec3 at = target.getBoundingBox().getCenter();
         slash.level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
         slash.level.sendParticles(SuperiorUm.CRIMSON_DUST, at.x, at.y, at.z, 10, 0.3, 0.4, 0.3, 0.0);

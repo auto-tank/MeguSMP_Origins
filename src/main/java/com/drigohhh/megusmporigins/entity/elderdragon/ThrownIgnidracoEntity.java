@@ -2,6 +2,7 @@ package com.drigohhh.megusmporigins.entity.elderdragon;
 
 import com.drigohhh.megusmporigins.elderdragon.Ignidraco;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
+import com.drigohhh.megusmporigins.util.WeaponSkills;
 import com.drigohhh.megusmporigins.registry.elderdragon.ElderDragonRegistry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -29,7 +30,8 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 // A Ignidraco arremessada (o Q do Pantheon). Voa como um tridente e acerta uma criatura só, com o dano completo do golpe
-// (o dano da lança na mão no momento do arremesso, com Força, encantamentos e o bônus de nível). Depois:
+// (o dano da lança na mão no momento do arremesso, com Força e o bônus de nível) e os encantamentos dela (WeaponSkills).
+// Depois:
 // - cravada (no alvo, andando junto com ele, ou num bloco) por STUCK_TICKS: nesse tempo a tecla da Ignidraco puxa o
 //   dono até ela (o E+Q do Jarvan; o movimento é feito no cliente dele, ver IgnidracoClient);
 // - então volta voando para o dono, como a Lealdade do tridente.
@@ -287,19 +289,23 @@ public class ThrownIgnidracoEntity extends AbstractArrow {
         Entity target = result.getEntity();
         Entity owner = getOwner();
         DamageSource source = damageSources().trident(this, owner == null ? this : owner);
-        float amount = damage;
-        if (level() instanceof ServerLevel serverLevel) {
-            amount = EnchantmentHelper.modifyDamage(serverLevel, getWeaponItem(), target, source, amount);
-        }
         dealtDamage = true;
         // O cliente não prevê os acertos (canHitEntity): recebe a posição e a velocidade já neste tick
         hasImpulse = true;
-        if (target.hurt(source, amount)) {
-            if (level() instanceof ServerLevel serverLevel) {
-                EnchantmentHelper.doPostAttackEffectsWithItemSource(serverLevel, target, source, getWeaponItem());
+        boolean hurt;
+        if (owner instanceof ServerPlayer player) {
+            float amount = WeaponSkills.damage(player, getWeaponItem(), target, damage);
+            hurt = WeaponSkills.hurtWithThrown(player, getWeaponItem(), target, source, amount);
+        } else {
+            hurt = target.hurt(source, damage);
+        }
+        if (hurt) {
+            if (owner instanceof ServerPlayer player) {
+                // Os encantamentos da armadura do alvo (Espinhos); os da arma vêm no afterHit
+                EnchantmentHelper.doPostAttackEffectsWithItemSource(player.serverLevel(), target, source, null);
+                WeaponSkills.afterHit(player, getWeaponItem(), target, getDeltaMovement());
             }
             if (target instanceof LivingEntity living) {
-                doKnockback(living, source);
                 doPostHurtEffects(living);
             }
             playSound(SoundEvents.TRIDENT_HIT, 1.0f, 1.0f);

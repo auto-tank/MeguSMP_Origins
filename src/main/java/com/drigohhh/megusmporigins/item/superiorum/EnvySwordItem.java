@@ -99,9 +99,14 @@ public class EnvySwordItem extends Item {
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (!target.level().isClientSide) {
-            target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, BLIND_TICKS, 0, false, true, true), attacker);
+            blind(target, attacker);
         }
         return true;
+    }
+
+    // Também no Ouroboros feito com ela
+    public static void blind(LivingEntity target, LivingEntity attacker) {
+        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, BLIND_TICKS, 0, false, true, true), attacker);
     }
 
     // ===== Só na mão do dono =====

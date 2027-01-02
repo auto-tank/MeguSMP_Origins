@@ -8,6 +8,7 @@ import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.network.SkillKeyPayload;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.megusmporigins.skillclock.KeyPress;
+import com.drigohhh.megusmporigins.util.Sweep;
 import com.drigohhh.megusmporigins.util.WeaponUpgrades;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
@@ -70,6 +71,7 @@ import java.util.UUID;
 //   alguém e volta disponível no rodízio se errou (refund).
 // - Efeitos: Viperidae, Igna e Obscura aplicam o efeito delas no golpe e no arremesso (applyHitEffect); a Nereid cura
 //   e dá absorção ao ser sacada, uma vez por rodada (NEREID_BLESSED); a Arashi dá Velocidade II e Salto I enquanto está na mão.
+//   O golpe em área (todas têm, como as espadas) dá só o dano da varredura em quem está em volta do alvo.
 // - Passiva: com qualquer arma na mão, Velocidade I e +1 nível de Afiação (sharpnessBonus).
 // - Enquanto o Dull Edge (o 1º Ato, DullEdge) dura, as armas estão nele: sacar, guardar e arremessar ficam travados.
 // - Evoluído: na forma do Magnum Opus: Rendezvous (Rendezvous) as armas estão quebradas (shatter): a primeira tecla é o
@@ -448,8 +450,8 @@ public final class BladeDomain {
         DamageSource source = event.getSource();
         if (source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() instanceof ServerPlayer player
                 && player.getMainHandItem().getItem() instanceof ArsenalWeaponItem item && event.getNewDamage() > 0) {
-            // Os aliados levam só o golpe, sem o efeito da arma
-            if (!MediadorAllies.isAlly(player, event.getEntity())) {
+            // Os aliados, e quem só foi pego pelo golpe em área, levam só o dano, sem o efeito da arma
+            if (!MediadorAllies.isAlly(player, event.getEntity()) && !Sweep.isSwept(player, event.getEntity(), source)) {
                 applyHitEffect(item.weapon(), event.getEntity());
             }
             // Acertou alguém: guardar esta arma agora conta como usada

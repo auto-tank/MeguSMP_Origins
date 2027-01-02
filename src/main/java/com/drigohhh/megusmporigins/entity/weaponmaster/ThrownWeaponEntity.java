@@ -1,6 +1,7 @@
 package com.drigohhh.megusmporigins.entity.weaponmaster;
 
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
+import com.drigohhh.megusmporigins.util.WeaponSkills;
 import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.megusmporigins.weaponmaster.Arsenal;
 import com.drigohhh.megusmporigins.weaponmaster.BladeDomain;
@@ -28,7 +29,7 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 // Uma arma do Non-ending Arsenal arremessada (BladeDomain). Voa como um tridente; acertando uma criatura, dá o dano do
-// golpe da arma (com os encantamentos dela) e o efeito dela (Viperidae, Igna, Obscura), fica presa no alvo por 2s e cai. No chão (ou cravada num
+// golpe da arma com os encantamentos dela (WeaponSkills) e o efeito dela (Viperidae, Igna, Obscura), fica presa no alvo por 2s e cai. No chão (ou cravada num
 // bloco, pela ponta), só o dono a pega, passando por cima, e ela volta para o Blade Domain. Volta sozinha depois de 20s,
 // se o dono sair do jogo ou se ela sumir do mundo por qualquer motivo. Nunca é salva com o mundo.
 // Se o arremesso não acertou ninguém (errou, ou o golpe foi bloqueado), ela volta disponível no rodízio; acertando, ela
@@ -164,13 +165,19 @@ public class ThrownWeaponEntity extends AbstractArrow {
         // O cliente não prevê os acertos (canHitEntity): recebe a posição e a velocidade já neste tick
         hasImpulse = true;
         float amount = (float) weapon().damage;
-        if (level() instanceof ServerLevel serverLevel) {
-            amount = EnchantmentHelper.modifyDamage(serverLevel, getWeaponItem(), target, source, amount);
+        boolean hurt;
+        if (owner instanceof ServerPlayer player) {
+            amount = WeaponSkills.damage(player, getWeaponItem(), target, amount);
+            hurt = WeaponSkills.hurtWithThrown(player, getWeaponItem(), target, source, amount);
+        } else {
+            hurt = target.hurt(source, amount);
         }
-        if (target.hurt(source, amount) && target instanceof LivingEntity living) {
+        if (hurt && target instanceof LivingEntity living) {
             landed = true;
-            if (level() instanceof ServerLevel serverLevel) {
-                EnchantmentHelper.doPostAttackEffectsWithItemSource(serverLevel, target, source, getWeaponItem());
+            if (owner instanceof ServerPlayer player) {
+                // Os encantamentos da armadura do alvo (Espinhos); os da arma vêm no afterHit
+                EnchantmentHelper.doPostAttackEffectsWithItemSource(player.serverLevel(), target, source, null);
+                WeaponSkills.afterHit(player, getWeaponItem(), target, getDeltaMovement());
             }
             BladeDomain.applyHitEffect(weapon(), living);
             stuckIn = target;

@@ -6,6 +6,7 @@ import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.darkslayer.DarkSlayerRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
+import com.drigohhh.megusmporigins.util.WeaponSkills;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -32,7 +34,8 @@ import java.util.UUID;
 // Judgement Cut (o poder do NeoOrigins só roda /megusmp_origins_judgement_cut), só com a Yamato desembainhada:
 // - o primeiro aperto dá um backdash de ~1 bloco para trás e, no meio dele, o primeiro corte;
 // - cada corte acerta o ponto mirado a até 24 blocos (o inimigo na mira, senão o bloco, senão o fim do alcance): uma
-//   distorção de cortes de 2,5 blocos de raio que dá 8 de dano a cada inimigo dentro dela (aliados do FTB Teams não);
+//   distorção de cortes de 2,5 blocos de raio que dá 8 de dano a cada inimigo dentro dela (aliados do FTB Teams não),
+//   com os encantamentos da Yamato (WeaponSkills; é só com a Repulsão que os cortes empurram);
 // - apertar de novo em até 0,5s depois de um corte faz mais um, até 3. Um aperto no meio do backdash ou colado no corte
 //   anterior fica guardado e sai logo em seguida;
 // - a recarga de 6s começa quando a sequência acaba (depois do 3º corte, ou 0,5s depois do último sem aperto novo).
@@ -135,12 +138,14 @@ public final class JudgementCut {
         }
 
         DamageSource source = DarkSlayer.damage(player, DarkSlayer.JUDGEMENT_CUT_DAMAGE, null);
+        ItemStack yamato = player.getMainHandItem();
         final Vec3 point = center;
         AABB area = new AABB(point, point).inflate(RADIUS);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
                 living -> living.getBoundingBox().distanceToSqr(point) <= RADIUS * RADIUS
                         && MediadorAllies.isHarmableFoe(player, living))) {
-            if (DarkSlayer.strike(target, source, DAMAGE)) {
+            if (DarkSlayer.strike(target, source, WeaponSkills.damage(player, yamato, target, DAMAGE))) {
+                WeaponSkills.afterHit(player, yamato, target, target.position().subtract(player.position()));
                 Vec3 at = target.getBoundingBox().getCenter();
                 level.sendParticles(ParticleTypes.ENCHANTED_HIT, at.x, at.y, at.z, 12, 0.3, 0.4, 0.3, 0.3);
                 level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 6, 0.2, 0.3, 0.2, 0.2);

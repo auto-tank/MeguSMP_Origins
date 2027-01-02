@@ -5,6 +5,7 @@ import com.drigohhh.megusmporigins.registry.fragmentado.FragmentadoRegistry;
 import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import com.drigohhh.megusmporigins.util.ParticleBatch;
+import com.drigohhh.megusmporigins.util.WeaponSkills;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,15 +13,17 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
 // Erasing me Erasing you: o clique direito com a Arayashiki desembainhada (ArayashikiItem.use). Cortes brancos em todo o
 // redor, num raio de 10 blocos: cada ser atingido (menos os aliados dele, o time do FTB Teams, e os pets deles) leva 2
-// corações de dano que atravessam a armadura (tipo megusmp_origins:erasing) e recebe o Defragmentation. Se acertou alguém, o Fragmentado também recebe o Defragmentation (uma vez por uso, não importa
+// corações de dano que atravessam a armadura (tipo megusmp_origins:erasing), com os encantamentos da Arayashiki (WeaponSkills), e recebe o Defragmentation. Se acertou alguém, o Fragmentado também recebe o Defragmentation (uma vez por uso, não importa
 // quantos acertou), sem perder os buffs da espada. Cada uso soma 15 de Muga. Recarga de 15s desde o uso, salva com o
 // jogador (o relógio da tecla 3).
 public final class ErasingSlash {
@@ -46,8 +49,12 @@ public final class ErasingSlash {
                 e -> e != player && e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand)
                         && !(e instanceof Player p && p.isCreative()) && !MediadorAllies.isAlly(player, e)
                         && e.distanceToSqr(player) <= RADIUS * RADIUS);
+        ItemStack blade = player.getMainHandItem();
+        DamageSource source = level.damageSources().source(FragmentadoRegistry.ERASING, player);
         for (LivingEntity target : targets) {
-            target.hurt(level.damageSources().source(FragmentadoRegistry.ERASING, player), DAMAGE);
+            if (target.hurt(source, WeaponSkills.damage(player, blade, target, DAMAGE))) {
+                WeaponSkills.afterHit(player, blade, target, target.position().subtract(player.position()));
+            }
             Defragmentation.apply(target, player, false);
             cutMark(level, target);
         }

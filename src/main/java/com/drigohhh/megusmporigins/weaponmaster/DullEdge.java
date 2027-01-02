@@ -11,6 +11,7 @@ import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import com.drigohhh.megusmporigins.util.Modifiers;
 import com.drigohhh.megusmporigins.util.PlayerMemory;
+import com.drigohhh.megusmporigins.util.Sweep;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
@@ -61,7 +62,8 @@ import java.util.UUID;
 // se interrompida).
 // 2º Ato, Severing Requiem: o primeiro acerto (golpe ou arremesso) com uma arma do Arsenal depois do 1º Ato abre uma janela
 // de WINDOW_TICKS (5s), e todo acerto com elas até lá soma o dano guardado (não ignora armadura). Dentro da janela, um
-// clique apressado leva só uma parte, como no dano da arma; o primeiro golpe e os arremessos levam tudo. O medidor só
+// clique apressado leva só uma parte, como no dano da arma; o primeiro golpe e os arremessos levam tudo. Quem só foi pego
+// pelo golpe em área não leva o dano guardado. O medidor só
 // esvazia no fim, mas desde o primeiro golpe já não vale para o Rendezvous (isReleased). Se ele estiver com menos de 5
 // corações no primeiro golpe, cura metade do dano causado. Só com o medidor vazio o 1º Ato pode ser usado de novo.
 // Na forma do Magnum Opus: Rendezvous (Evoluído) quem faz isso é a Ômega, e até o primeiro golpe depende da recarga de
@@ -383,7 +385,7 @@ public final class DullEdge {
         DamageSource source = event.getSource();
         if (!(source.getEntity() instanceof ServerPlayer attacker) || attacker == event.getEntity()
                 || stored(attacker) <= 0 || isCasting(attacker) || !isArsenalHit(source, attacker)
-                || MediadorAllies.isAlly(attacker, event.getEntity())) {
+                || Sweep.isSwept(attacker, event.getEntity(), source) || MediadorAllies.isAlly(attacker, event.getEntity())) {
             return;
         }
         boolean byCharge = source.getDirectEntity() == attacker && (isReleased(attacker) || isOmegaHit(attacker));

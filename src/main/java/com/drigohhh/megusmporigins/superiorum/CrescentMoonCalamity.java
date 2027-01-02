@@ -9,6 +9,7 @@ import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import com.drigohhh.megusmporigins.skyborn.Skyborn;
 import com.drigohhh.megusmporigins.util.ParticleBatch;
+import com.drigohhh.megusmporigins.util.WeaponSkills;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -21,6 +22,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -43,6 +45,9 @@ import java.util.concurrent.ConcurrentHashMap;
 // (MoonVortexEntity), até RADIUS blocos:
 // - HITS golpes, um a cada HIT_INTERVAL ticks, cada um de meio coração verdadeiro (o tipo crescent_moon ignora a
 //   armadura e os encantamentos de proteção) em todo inimigo no alcance (de -2 a +5 blocos da altura dela);
+// - os encantamentos da arma na mão ao usar (WeaponSkills) contam como os de um golpe só, somando os HITS: o dano a mais
+//   é dividido entre eles (inteiro em cada um, uma Afiação V viraria 42 de dano verdadeiro), e a Repulsão, o Aspecto
+//   Flamejante e os outros vão no primeiro;
 // - no primeiro golpe em cada um: Cegueira 5s e Wither 3s;
 // - cada golpe empurra para fora (e um pouco para cima), como uma ventania: no fim, quem estava perto foi arremessado
 //   longe (a resistência a repulsão conta);
@@ -74,13 +79,15 @@ public final class CrescentMoonCalamity {
     private static final class Storm {
         final ServerLevel level;
         final Vec3 center;
+        final ItemStack weapon;
         final Set<UUID> struck = new HashSet<>();
         int ticks;
         int hits;
 
-        Storm(ServerLevel level, Vec3 center) {
+        Storm(ServerLevel level, Vec3 center, ItemStack weapon) {
             this.level = level;
             this.center = center;
+            this.weapon = weapon;
         }
     }
 
@@ -116,7 +123,7 @@ public final class CrescentMoonCalamity {
         ServerLevel level = player.serverLevel();
         player.setData(SuperiorUmRegistry.CRESCENT_MOON_USED, level.getGameTime());
         Vec3 center = player.position();
-        STORMS.put(player.getUUID(), new Storm(level, center));
+        STORMS.put(player.getUUID(), new Storm(level, center, player.getMainHandItem().copy()));
 
         MoonVortexEntity.spawn(level, center.add(0.0, 1.0, 0.0));
         DarkSlayer.swingYamato(player);
@@ -168,10 +175,12 @@ public final class CrescentMoonCalamity {
             if (flat.lengthSqr() > RADIUS * RADIUS) {
                 continue;
             }
-            if (!DarkSlayer.strike(target, source, HIT_DAMAGE)) {
+            float enchantments = WeaponSkills.damage(player, storm.weapon, target, HIT_DAMAGE) - HIT_DAMAGE;
+            if (!DarkSlayer.strike(target, source, HIT_DAMAGE + enchantments / HITS)) {
                 continue;
             }
             if (storm.struck.add(target.getUUID())) {
+                WeaponSkills.afterHit(player, storm.weapon, target, flat);
                 target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, BLIND_TICKS, 0, false, true, true), player);
                 target.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, 0, false, true, true), player);
             }

@@ -24,12 +24,14 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
 
 import java.util.List;
 
 // Uma das cinco armas do Non-ending Arsenal (Weapon Master). Só existe na mão de quem a sacou do Blade Domain: em
 // qualquer outro lugar (outro espaço do inventário, outra mão, o chão, outro jogador) ela some e volta para o Domain
-// (BladeDomain). Corta teia como uma espada. Não quebra e não pode ser largada. Recebe os encantamentos de espada por livro na bigorna, e a pedra de
+// (BladeDomain). Corta teia e tem o golpe em área de uma espada (sem o efeito da arma em quem está em volta, ver Sweep). Não quebra e não pode ser largada. Recebe os encantamentos de espada por livro na bigorna, e a pedra de
 // amolar os tira: só com um desses menus abertos ela pode sair da mão.
 public class ArsenalWeaponItem extends Item {
     private final Arsenal weapon;
@@ -59,6 +61,12 @@ public class ArsenalWeaponItem extends Item {
     @Override
     public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
         return !player.isCreative();
+    }
+
+    // O golpe em área de uma espada
+    @Override
+    public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
+        return itemAbility == ItemAbilities.SWORD_SWEEP;
     }
 
     @Override

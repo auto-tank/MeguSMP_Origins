@@ -7,5 +7,5 @@
     "command": "megusmp_origins_return_trace"
   },
   "name": "Traço de Retorno",
-  "description": "Desfaz sua forma e a refaz onde você estava 5s atrás. Por 5s depois disso nada te causa dano, mas nos primeiros 2,5s você também não consegue ferir nada. Refazer-se cobra seu preço: a náusea vem logo em seguida e, entre 6s e 12s depois, sua forma engasga 3 vezes, saltando 1 bloco para o lado e voltando logo depois. Recarga: 30s."
+  "description": "Desfaz sua forma e a refaz como ela era 5s atrás: você volta para onde estava, recupera a vida que tinha, e os efeitos negativos recebidos nesse tempo somem, como se nunca tivessem sido escritos. Por 5s depois disso nada te causa dano, mas nos primeiros 2,5s você também não consegue ferir nada. Refazer-se cobra seu preço: entre 6s e 12s depois, sua forma engasga 3 vezes, saltando 1 bloco para o lado e voltando logo depois. Recarga: 30s."
 }

@@ -24,12 +24,14 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
 
 import java.util.List;
 
 // Ômega, a maça do ódio: os cacos das cinco armas do Arsenal numa só, na forma do Magnum Opus: Rendezvous (Weapon Master
-// Evoluído). 15 de dano e a recarga de ataque da maça do vanilla; o que ela faz ao acertar está em Omega. Não é uma
-// MaceItem: o golpe não cresce com a queda.
+// Evoluído). 15 de dano, a recarga de ataque da maça do vanilla e o golpe em área de uma espada; o que ela faz ao acertar
+// está em Omega. Não é uma MaceItem: o golpe não cresce com a queda.
 // Só existe no espaço da hotbar em que surgiu, enquanto a forma durar: em qualquer outro lugar ela some (Omega.keep a põe
 // de volta). Não quebra, não pode ser largada, ir para baú, mochila ou bundle, nem ser pega com o mouse.
 public class OmegaItem extends Item {
@@ -53,6 +55,12 @@ public class OmegaItem extends Item {
     @Override
     public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
         return !player.isCreative();
+    }
+
+    // O golpe em área de uma espada
+    @Override
+    public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
+        return itemAbility == ItemAbilities.SWORD_SWEEP;
     }
 
     // ===== Só no espaço dela =====

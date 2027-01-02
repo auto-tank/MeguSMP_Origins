@@ -4,6 +4,7 @@ import com.drigohhh.megusmporigins.MeguSMPOrigins;
 import com.drigohhh.megusmporigins.item.oraculo.CaduceusPiece;
 import com.drigohhh.megusmporigins.mediador.MediadorAllies;
 import com.drigohhh.megusmporigins.registry.oraculo.OraculoRegistry;
+import com.drigohhh.megusmporigins.util.WeaponSkills;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -19,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -39,7 +41,8 @@ import java.util.UUID;
 // Execução (passiva do Oráculo do Indicador): golpes corpo a corpo carregados (Shin.isCharged) com as armas do Caduceus (CaduceusWeapon) em jogadores
 // e mobs (menos aliados, ver MediadorAllies) somam stacks, até 5. Cheios, ficam carregados e o próximo golpe com uma arma
 // dispara o efeito dela (e os stacks zeram):
-// - Escudo: um dash de ~4 blocos para frente que dá 4 de dano e empurra quem estiver no caminho;
+// - Escudo: um dash de ~4 blocos para frente que dá 4 de dano, com os encantamentos dele (WeaponSkills), e empurra quem
+//   estiver no caminho;
 // - Machadinha: Sangramento (BleedingEffect) no alvo por 5s;
 // - Rapieira: +2 de dano por 8s, com ela na mão (velocidade de ataque não ajudaria: ela já bate no ritmo da
 //   invulnerabilidade do alvo, um golpe a cada meio segundo);
@@ -76,11 +79,13 @@ public final class Execution {
     // Só no servidor: os dashes em andamento e o fim do bônus da Rapieira
     private static final class Dash {
         final Vec3 direction;
+        final ItemStack shield;
         int ticksLeft = DASH_TICKS;
         final Set<UUID> hit = new HashSet<>();
 
-        Dash(Vec3 direction) {
+        Dash(Vec3 direction, ItemStack shield) {
             this.direction = direction;
+            this.shield = shield;
         }
     }
 
@@ -197,7 +202,7 @@ public final class Execution {
         if (direction.lengthSqr() < 1.0E-4) {
             return;
         }
-        DASHES.put(player.getUUID(), new Dash(direction.normalize()));
+        DASHES.put(player.getUUID(), new Dash(direction.normalize(), player.getMainHandItem().copy()));
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SHIELD_BLOCK,
                 SoundSource.PLAYERS, 1.0f, 0.8f);
     }
@@ -213,12 +218,17 @@ public final class Execution {
                         && MediadorAllies.isHarmableFoe(player, target))) {
             dash.hit.add(target.getUUID());
             dashing = true;
+            boolean hurt;
             try {
-                target.hurt(player.damageSources().playerAttack(player), DASH_DAMAGE);
+                hurt = target.hurt(player.damageSources().playerAttack(player),
+                        WeaponSkills.damage(player, dash.shield, target, DASH_DAMAGE));
             } finally {
                 dashing = false;
             }
             target.knockback(DASH_KNOCKBACK, -dash.direction.x, -dash.direction.z);
+            if (hurt) {
+                WeaponSkills.afterHit(player, dash.shield, target, dash.direction);
+            }
         }
         dash.ticksLeft--;
         if (dash.ticksLeft <= 0) {

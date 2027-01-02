@@ -10,6 +10,7 @@ import com.drigohhh.megusmporigins.skillclock.SkillClock;
 import com.drigohhh.megusmporigins.skillclock.SkillClocks;
 import com.drigohhh.megusmporigins.util.ParticleBatch;
 import com.drigohhh.megusmporigins.util.PlayerMemory;
+import com.drigohhh.megusmporigins.util.WeaponSkills;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -23,7 +24,6 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -39,7 +39,7 @@ import java.util.UUID;
 //   sem projétil; a GreatSplitEntity é só o desenho. Guardar a Mimicry ou perder a forma no meio cancela o corte, sem
 //   gastar a recarga.
 // - BASE_DAMAGE (7 corações: 1,5 a mais que a Mimicry, para compensar a preparação) + DAMAGE_PER_BEAST (1 coração) por
-//   besta absorvida: de 16 a 26 de dano, mais os encantamentos de dano da Mimicry (a Força não conta). Respeita a
+//   besta absorvida: de 16 a 26 de dano, com os encantamentos da Mimicry (WeaponSkills; a Força não conta). Respeita a
 //   armadura, como os golpes da espada.
 // - Alcança RANGE blocos, num arco de ±HALF_ANGLE graus, de um bloco abaixo dos pés a 3,5 acima, sem atravessar paredes
 //   (ele precisa ver o alvo). Poupa os aliados. Quem é cortado é empurrado.
@@ -169,7 +169,7 @@ public final class GreatSplit {
                             ParticleBatch batch) {
         ServerLevel level = player.serverLevel();
         DamageSource source = DarkSlayer.damage(player, DAMAGE, player);
-        if (!DarkSlayer.strike(target, source, EnchantmentHelper.modifyDamage(level, weapon, target, source, damage))) {
+        if (!DarkSlayer.strike(target, source, WeaponSkills.damage(player, weapon, target, damage))) {
             return;
         }
         Vec3 away = target.position().subtract(player.position()).multiply(1.0, 0.0, 1.0);
@@ -177,6 +177,7 @@ public final class GreatSplit {
         double push = PUSH * Math.max(0.0, 1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
         target.push(away.x * push, 0.3 * push, away.z * push);
         target.hurtMarked = true;
+        WeaponSkills.afterHit(player, weapon, target, away);
         Vec3 at = target.getBoundingBox().getCenter();
         batch.add(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
         batch.add(DarkSlayer.CYAN_DUST, at.x, at.y, at.z, 12, 0.3, 0.4, 0.3, 0.0);

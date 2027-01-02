@@ -8,6 +8,7 @@ import com.drigohhh.megusmporigins.registry.weaponmaster.WeaponMasterRegistry;
 import com.drigohhh.megusmporigins.util.ParticleBatch;
 import com.drigohhh.megusmporigins.util.PlayerMemory;
 import com.drigohhh.megusmporigins.util.Soulbound;
+import com.drigohhh.megusmporigins.util.Sweep;
 import com.drigohhh.megusmporigins.util.WeaponStash;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
@@ -48,6 +49,7 @@ import java.util.UUID;
 //   fogo (Igna, dois pulsos de dano) no alvo; Velocidade II (Arashi), Regeneração II e 2 corações de absorção (Nereid) por
 //   2s nele.
 // - Golpe com a recarga (quase) cheia conta para o Vaultbreaker; o apressado, não.
+// - Quem só foi pego pelo golpe em área leva o dano da varredura e mais nada, e não conta para o Vaultbreaker.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Omega {
     private static final int DEBUFF_TICKS = 3 * 20;
@@ -169,7 +171,7 @@ public final class Omega {
         if (!source.is(DamageTypes.PLAYER_ATTACK) || !(source.getDirectEntity() instanceof ServerPlayer player)
                 || !isHeld(player) || !Rendezvous.hasRisen(player) || event.getEntity() == player
                 || event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION) <= 0
-                || MediadorAllies.isAlly(player, event.getEntity())) {
+                || Sweep.isSwept(player, event.getEntity(), source) || MediadorAllies.isAlly(player, event.getEntity())) {
             return;
         }
         LivingEntity target = event.getEntity();
