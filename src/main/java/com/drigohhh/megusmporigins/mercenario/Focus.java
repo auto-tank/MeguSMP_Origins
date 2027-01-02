@@ -38,11 +38,11 @@ import java.util.UUID;
 //   por 5s a cada acerto dele.
 // - Arco, besta e tridente carregam 50% mais rápido (no lugar dos 25% do Caçador: Mercenary.updateQuickDraw).
 // - Ele fica com Lentidão II, que é um modificador de velocidade: o leite não tira.
-// - Recarga de 90s depois dos 8s, salva com o jogador. O relógio (SkillClock.MERC_FOCUS) mostra os 8s e a recarga.
+// - Recarga de 30s depois dos 8s, salva com o jogador. O relógio (SkillClock.MERC_FOCUS) mostra os 8s e a recarga.
 @EventBusSubscriber(modid = MeguSMPOrigins.MODID)
 public final class Focus {
     private static final int ACTIVE_TICKS = 8 * 20;
-    private static final int COOLDOWN_TICKS = 90 * 20;
+    private static final int COOLDOWN_TICKS = 30 * 20;
     private static final double RADIUS = 30.0;
     private static final int SCAN_INTERVAL = 10;
     private static final int HEARTBEAT_INTERVAL = 20;
